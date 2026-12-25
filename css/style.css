@@ -1,0 +1,171 @@
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#14181f;color:#e8ecf2;font:14px/1.4 system-ui,sans-serif;display:flex;justify-content:center;user-select:none;-webkit-user-select:none}
+#app{width:min(100vw,600px);padding:6px}
+#top{display:flex;justify-content:space-between;font-weight:700}
+#bar{height:10px;background:#2b323e;border-radius:5px;overflow:hidden;margin:4px 0}
+#fill{height:100%;background:#f2c14e}
+canvas{width:100%;display:block;border-radius:10px;touch-action:none}
+.row{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;align-items:center}
+button{background:#2b323e;color:inherit;border:2px solid transparent;border-radius:8px;padding:7px 10px;font:inherit;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+button.on{border-color:#f2c14e}
+#shop{margin-top:6px}
+#tactics button,#miracles button{touch-action:none}
+#tactics button.on,#miracles button.on{border-color:#f2c14e}
+#miracles button:not(:disabled){background:#4a4128}
+.cats{display:flex;gap:6px}
+.cats button{flex:1;padding:5px 7px;font-weight:700}
+.tier{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:4px}
+.tier .label{flex:0 0 88px;letter-spacing:-.3px;font-size:12px;line-height:1.3;color:#aab4c3;white-space:pre-line}
+.tier button{position:relative;width:52px;padding:2px 0;line-height:1}
+.tier svg{display:block;width:28px;height:28px;margin:0 auto 1px}
+.tier .cost{font-size:12px}
+.tier button:disabled{opacity:1}
+.tier button:disabled svg,.tier button:disabled .cost{opacity:.35}
+.tier button:not(:disabled):hover{background:#3a4352}
+/* 퀘스트를 완료해야 살 수 있는 것 */
+.tier button.sealed::after{content:'🔒';position:absolute;right:2px;top:2px;font-size:12px}
+/* 왼쪽의 퀘스트 창. 빈 곳은 눌러도 지도에 닿음 */
+#quests{position:absolute;left:6px;top:6px;width:138px;display:flex;flex-direction:column;gap:5px;font-size:11px;line-height:1.35;word-break:keep-all;pointer-events:none;max-height:calc(100% - 12px);overflow-y:auto;scrollbar-width:none}
+#quests>*{flex-shrink:0}
+#quests .qtitle{align-self:flex-start;padding:1px 8px;border-radius:6px;background:#14181fd9;color:#f2c14e}
+#quests .qleft{align-self:flex-start;padding:1px 8px;border-radius:6px;background:#14181fd9;color:#aab4c3}
+#quests .qleft b{color:#f2c14e;white-space:nowrap}
+.quest{background:#14181fe6;border-left:4px solid #6d7a8c;border-radius:8px;padding:4px 6px;pointer-events:auto}
+.quest.on{border-color:#f2c14e}
+.quest.done{border-color:#4fdc6a}
+.quest .qhead{display:flex;align-items:center;gap:6px;width:100%;padding:0;border:0;background:none;text-align:left}
+.quest .qhead svg{flex:0 0 26px;width:26px;height:26px}
+.quest .qhead b,.quest .qhead small{display:block}
+.quest small,.quest p{color:#aab4c3;font-size:inherit}
+.quest ul{list-style:none;margin-top:4px}
+.quest li{padding:2px 0;border-top:1px solid #2b323e}
+.quest li b{color:#f2c14e;white-space:nowrap}
+.quest li.ok,.quest li.ok b{color:#8df09a}
+.quest .qgo{width:100%;margin-top:4px;padding:3px 0;border-color:#f2c14e;font-weight:700}
+.quest .qgo.alt{border-color:#4a5568;font-weight:400}
+/* 아이콘에 마우스를 올리면 뜨는 이름과 설명. 오른쪽 버튼은 화면 밖으로 나가지 않게 왼쪽으로 펼침 */
+.tip{display:none;position:absolute;left:-2px;bottom:calc(100% + 6px);z-index:5;width:max-content;max-width:180px;padding:6px 9px;border:1px solid #4a5568;border-radius:8px;background:#0d1016;color:#aab4c3;font-size:12px;line-height:1.4;text-align:left;word-break:keep-all;pointer-events:none}
+.tip b{display:block;color:#fff;font-size:14px}
+.tier .right .tip,#tray .right .tip{left:auto;right:-2px}
+#tray button:hover .tip,.tier button:hover .tip,.tier button:focus-visible .tip{display:block}
+#tray{min-height:42px;background:#1d222b;border-radius:8px;padding:2px 6px}
+#tray{gap:4px;flex:1;min-width:0;margin-top:0}
+/* 구매 창: 한 티어 안에서 같은 갈래(근접, 원거리, 축복…)끼리 묶음 */
+.tier .set{border-left:2px solid #3a4352;padding-left:6px;margin-right:4px}
+.tier .set>small{display:block;font-size:11px;line-height:1.3;color:#aab4c3}
+.tier .set>div{display:flex;flex-wrap:wrap;gap:4px}
+/* 설명: 갈래와 비용을 적는 줄, 스킬이라는 말, 아직 해금하지 않았을 때만 보이는 조건 */
+.tip small{display:block;margin-bottom:2px;color:#f2c14e;font-size:11px}
+.tip em{font-style:normal;font-weight:700;color:#8fd0ff}
+.tip .need{display:none;margin-top:3px;color:#ff9d9d}
+.sealed .tip .need{display:block}
+/* 이단심문관이 얻어 온 1회용 주문 */
+#tray button.loan{border-color:#ff9d6b;background:#54262c}
+#tray .once{position:absolute;right:1px;bottom:1px;font-size:11px;font-weight:700;color:#ffc9a3;text-shadow:0 0 3px #000,0 0 3px #000}
+/* 유닛과 건물을 끌어다 놓으면 팔리는 칸 */
+#dock{flex-wrap:nowrap;align-items:stretch}
+#sell{flex:0 0 76px;display:grid;place-content:center;text-align:center;white-space:pre-line;font-size:13px;font-weight:700;line-height:1.25;border:2px dashed #4a5568;border-radius:8px;color:#aab4c3}
+#sell.ready{border-color:#f2c14e;color:#f2c14e}
+#sell.over{background:#f2c14e;color:#14181f}
+#tray button{position:relative;touch-action:none;width:44px;padding:4px 0;line-height:1}
+#tray svg{display:block;width:28px;height:28px;margin:0 auto}
+#tray button:disabled{opacity:1}
+#tray button:disabled svg{opacity:.35}
+#tray .wait{position:absolute;inset:0;display:grid;place-content:center;font-size:13px;font-weight:700;text-shadow:0 0 3px #000,0 0 3px #000}
+#tray .mp{position:absolute;right:2px;bottom:1px;font-size:11px;font-weight:700;color:#8fc8ff;text-shadow:0 0 3px #000,0 0 3px #000}
+#tray .mp.over{color:#ff9d5c}
+/* 세력의 고유 자원(신앙심, 마나): 대기 칸 바로 위 */ #pool{display:flex;align-items:center;gap:10px;margin-top:6px;padding:3px 12px 3px 8px;border:2px solid #3d7ee0;border-radius:10px;background:linear-gradient(90deg,#1c3a6e,#1d222b)}
+#pool:empty{display:none} #pool.faith{border-color:#c9a03a;background:linear-gradient(90deg,#5a4517,#1d222b)} #pool.ready{box-shadow:0 0 12px #f2c14e} #pool svg{flex:0 0 38px;width:38px;height:38px} #pool .what{font-weight:700;color:#fff} #pool .amount{min-width:92px;font-size:26px;font-weight:800;line-height:1;color:#8fd0ff;white-space:nowrap} #pool.faith .amount{color:#ffe08a} #pool .amount small{font-size:14px;color:#aab4c3} #pool .side{flex:1;min-width:0;font-size:12px;line-height:1.3;color:#d3dae5} #pool .gauge{height:9px;margin-bottom:3px;border-radius:5px;background:#0d1016;overflow:hidden} #pool .gauge i{display:block;height:100%;background:#4da3ff} #pool.faith .gauge i{background:#f2c14e} #app:has(#pool:not(:empty)) #view{width:min(100%,max(340px,calc(100vh - 444px)))}
+#msg{color:#aab4c3;font-size:13px;margin-top:6px;min-height:36px}
+#view{position:relative;width:min(100%,max(340px,calc(100vh - 392px)));margin:0 auto}
+#view #c{position:absolute;left:0;top:0;width:100%;height:100%}
+#minibox{display:none}
+#over{position:fixed;inset:0;z-index:10;background:#000b;display:none;place-content:center;text-align:center;gap:14px;font-size:26px;font-weight:800}
+/* 기적을 썼을 때와 상대의 신앙심이 찼을 때 화면 가운데에 크게 뜨는 글, 그 뒤에 남는 작은 경고 */
+#omen{position:absolute;left:0;right:0;top:14%;display:none;justify-items:center;gap:2px;padding:6px 12px 10px;text-align:center;word-break:keep-all;pointer-events:none;background:linear-gradient(90deg,#0b0e1400 15%,#0b0e1499 38% 62%,#0b0e1400 85%);--glow:#f2c14e}
+#omen.show{display:grid;animation:omen 3.6s both}
+#omen.foe,#omen.warn{--glow:#ff4a3a}
+#omen svg{width:clamp(38px,4.5vw,60px);height:clamp(38px,4.5vw,60px);filter:drop-shadow(0 0 14px var(--glow))}
+#omen small{font-size:clamp(13px,1.5vw,18px);font-weight:700;color:#ffe9c0;text-shadow:0 0 4px #000,0 1px 3px #000}
+#omen b{font-size:clamp(28px,5vw,64px);line-height:1.15;font-weight:900;color:#fff3b0;text-shadow:0 0 24px var(--glow),0 0 6px var(--glow),0 0 5px #000,0 3px 4px #000}
+#omen.warn b{font-size:clamp(20px,3vw,36px)}
+#omen span{font-size:clamp(13px,1.5vw,18px);color:#fff;text-shadow:0 0 4px #000,0 1px 3px #000}
+@keyframes omen{0%{opacity:0;transform:scale(1.35)}9%{opacity:1;transform:none}82%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-14px)}}
+#warn{position:absolute;right:6px;top:6px;padding:4px 10px;border:2px solid #ff6b6b;border-radius:8px;background:#3a1216e6;color:#ffd0c8;font-size:12px;font-weight:700;pointer-events:none}
+@media (prefers-reduced-motion:reduce){#omen.show{animation:none}}
+/* 성국의 계시 화면: 준비 시간이 시작될 때 뜨는 카드 3장 */
+#vows{position:fixed;inset:0;z-index:9;display:none;place-content:safe center;justify-items:center;gap:16px;padding:20px 14px;overflow:auto;background:radial-gradient(ellipse at 50% 0,#6b5420cc,#0b0e14e8 60%)}
+#vowTitle{max-width:1000px;font-size:clamp(22px,3.4vw,42px);line-height:1.25;text-align:center;word-break:keep-all;color:#fff3b0;text-shadow:0 0 22px #f2c14eaa,0 2px 3px #000}
+#vowInfo{color:#d3dae5;font-size:15px;text-align:center}
+#vowCards{display:flex;gap:22px;justify-content:center;align-items:stretch}
+#vowCards>div{display:flex;flex-direction:column;align-items:center;gap:12px;width:270px}
+#vowCards .deal{animation:deal .5s calc(var(--i)*.13s) backwards cubic-bezier(.2,.8,.3,1.1)}
+@keyframes deal{from{opacity:0;transform:perspective(900px) translateY(40px) rotateY(90deg)}}
+.vow{flex:1;width:100%;display:flex;flex-direction:column;align-items:center;gap:12px;padding:26px 18px 16px;text-align:center;word-break:keep-all;border:2px solid #c9a03a;border-radius:16px;background:linear-gradient(170deg,#4a3d1c,#1d222b 45%,#14181f);box-shadow:inset 0 0 0 4px #14181f,inset 0 0 0 5px #c9a03a77,0 8px 26px #000a;transition:transform .15s,box-shadow .15s}
+.vow:not(:disabled):hover,.vow:not(:disabled):focus-visible{transform:translateY(-8px);box-shadow:inset 0 0 0 4px #14181f,inset 0 0 0 5px #fff3b0,0 0 34px #f2c14e99;outline:none}
+.vow:disabled{opacity:.75}
+.vow.on{opacity:1;border-color:#4fdc6a}
+.vow svg{width:84px;height:84px;filter:drop-shadow(0 0 12px #f2c14e88)}
+.vow b{font-size:22px;color:#fff}
+.vow .goal{color:#d3dae5}
+.vow em{font-style:normal;font-weight:700;color:#f2c14e;white-space:nowrap}
+.vow .prize{color:#8df09a}
+.vow small{display:block;color:#aab4c3;font-size:12px}
+.vow .note{font-size:12px;color:#ff9d9d}
+.vow .state{margin-top:auto;padding:5px 16px;border-radius:20px;background:#f2c14e;color:#14181f;font-weight:700}
+.vow:disabled .state{background:#3a4352;color:#d3dae5}
+.vow.on .state{background:#2f7d43;color:#fff}
+.again{display:flex;align-items:center;gap:6px;padding:7px 18px;border-color:#8fd0ff;border-radius:20px;font-weight:700}
+.again:disabled{border-color:#4a5568}
+.again svg{width:18px;height:18px}
+#vowClose{padding:9px 26px;border-color:#4a5568}
+@media (max-width:760px){
+ #vowCards{flex-direction:column;gap:12px}
+ #vowCards>div{width:min(100%,400px);gap:6px}
+ .vow{gap:6px;padding:14px}
+ .vow svg{width:44px;height:44px}
+ .vow b{font-size:18px}
+ .again svg{width:16px;height:16px}
+}
+@media (max-height:700px) and (min-width:761px){
+ .vow{gap:7px;padding:14px 16px}
+ .vow svg{width:56px;height:56px}
+ .again svg{width:18px;height:18px}
+}
+@media (prefers-reduced-motion:reduce){#vowCards .deal{animation:none}.vow{transition:none}}
+/* 게임을 시작할 때 뜨는 대전 방식과 세력 선택 화면 */
+#nation{position:fixed;inset:0;z-index:11;background:#0b0e14e6;display:none;place-content:safe center;justify-items:center;gap:18px;padding:16px;overflow:auto}
+#nation h1{font-size:24px;text-align:center}
+#nations{display:flex;flex-wrap:wrap;gap:14px;justify-content:center}
+#nations button{display:flex;flex-direction:column;align-items:center;gap:8px;width:250px;padding:18px 16px;border-color:#3a4352;border-radius:12px;color:#aab4c3;word-break:keep-all}
+#nations button:hover,#nations button:focus-visible{border-color:#f2c14e;background:#343d4b;outline:none}
+#nations:empty{display:none}
+#menuNote:empty{display:none}
+#menuNote{max-width:420px;text-align:center;color:#aab4c3;word-break:keep-all;white-space:pre-line;user-select:text;-webkit-user-select:text}
+#menuRoom{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+#roomCode{width:210px;padding:9px 12px;border:2px solid #3a4352;border-radius:8px;background:#0d1016;color:#fff;font:700 20px/1.2 system-ui,sans-serif;letter-spacing:2px;text-align:center;text-transform:uppercase;user-select:text;-webkit-user-select:text}
+#roomCode:focus{border-color:#f2c14e;outline:none}
+#roomGo:not(:disabled){border-color:#f2c14e}
+.pvp #pause,.pvp [data-speed]{display:none}
+#nations b{color:#fff;font-size:20px}
+#nations svg{width:60px;height:60px}
+#nations .kinds{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;margin-top:auto}
+#nations .kinds svg{width:24px;height:24px}
+/* 컴퓨터처럼 넓은 화면: 지도가 화면을 꽉 채우고 나머지는 그 위에 겹침 (camera.js의 wideQuery와 같은 조건) */
+@media (min-width:900px) and (min-height:500px){
+ body{overflow:hidden}
+ #app{width:100vw;height:100vh;padding:0}
+ #view,#app:has(#pool:not(:empty)) #view{position:fixed;inset:0;width:100vw;height:100vh}
+ canvas{border-radius:0}
+ #hud,#panel,#minibox{position:fixed;z-index:2;background:#14181fd9;border-radius:10px;padding:8px 10px}
+ #hud{top:10px;left:50%;width:440px;transform:translateX(-50%);pointer-events:none}
+ #quests{left:10px;top:80px;width:220px;font-size:13px;max-height:calc(100% - 90px)}
+ #omen{top:112px}
+ #warn{left:50%;right:auto;top:76px;transform:translateX(-50%);font-size:14px}
+ #bar{margin:4px 0 0}
+ #panel{bottom:10px;width:600px;left:max(10px,min(calc(50% - 300px),calc(100% - 840px)))}
+ #shop{margin-top:0}
+ #minibox{display:block;right:10px;bottom:10px;padding:8px;font-size:12px;color:#aab4c3;text-align:center}
+ #mini{width:200px;height:200px;border-radius:6px;cursor:pointer;margin-bottom:4px}
+}

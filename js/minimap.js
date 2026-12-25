@@ -1,0 +1,33 @@
+if(!window.THREE)throw new Error('three') // 3D 라이브러리가 없으면 여기서 멈춤 (안내 문구는 scene.js)
+// 미니맵: 넓은 화면의 오른쪽 아래. 누르거나 끌면 시점이 그곳으로 이동. 안개 속의 적은 표시하지 않음
+const mini=$('#mini'),mg=mini.getContext('2d'),MINI=200,MK=MAP/1000;
+const miniFog=document.createElement('canvas'),mf=miniFog.getContext('2d');
+{const d=Math.min(devicePixelRatio,2);for(const[c,x]of[[mini,mg],[miniFog,mf]]){c.width=c.height=MINI*d;x.scale(c.width/MAP,c.width/MAP)}} // 게임 좌표(0~MAP)로 그림
+function drawMini(){
+ if(!WIDE)return;
+ const mine=eyes(0),vis=o=>seenBy(mine,o);
+ const dot=(o,r,col)=>{r*=MK;mg.beginPath();mg.arc(o.x,o.y,r,0,7);mg.fillStyle=col;mg.fill();mg.lineWidth=6*MK;mg.strokeStyle='#10151d';mg.stroke()};
+ const sq=(o,r,col)=>{r*=MK;mg.fillStyle=col;mg.fillRect(o.x-r,o.y-r,r*2,r*2);mg.lineWidth=6*MK;mg.strokeStyle='#10151d';mg.strokeRect(o.x-r,o.y-r,r*2,r*2)};
+ mg.fillStyle='#4f8a52';mg.fillRect(0,0,MAP,MAP);
+ mg.strokeStyle='#cdae78';mg.lineWidth=70;mg.lineJoin=mg.lineCap='round';
+ for(const l of LANES){mg.beginPath();l.forEach(([x,y])=>mg.lineTo(x,y));mg.stroke()}
+ mf.globalCompositeOperation='copy';mf.fillStyle='#0a101ca8';mf.fillRect(0,0,MAP,MAP);
+ mf.globalCompositeOperation='destination-out';mf.fillStyle='#000';
+ for(const e of mine){mf.beginPath();mf.arc(e.x,e.y,e.v,0,7);mf.fill()}
+ mg.drawImage(miniFog,0,0,MAP,MAP);
+ // 길목 거점: 마름모
+ POSTS.forEach((q,i)=>{const o=S.posts[i].known[0],r=46*MK;mg.beginPath();mg.moveTo(q.x,q.y-r);mg.lineTo(q.x+r,q.y);mg.lineTo(q.x,q.y+r);mg.lineTo(q.x-r,q.y);mg.closePath();mg.fillStyle=o===null?'#c9ced8':COL[o];mg.fill();mg.lineWidth=8*MK;mg.strokeStyle='#10151d';mg.stroke()});
+ for(const P of S.p){
+  for(const t of P.towers)if(t.lane!==null&&(!t.side||vis(t)))sq(t,18,COL[t.side]);
+  sq(P.base,42,COL[P.base.side]);
+ }
+ if(S.dragon&&vis(S.dragon))dot(S.dragon,34,'#c58bff');
+ if(S.chest&&vis(S.chest))sq(S.chest,20,'#f2c14e');
+ for(const u of S.units)if(!u.side||vis(u))dot(u,20,COL[u.side]);
+ // 지금 화면에 보이는 범위
+ mg.beginPath();[[0,0],[VW,0],[VW,VH],[0,VH]].forEach(([x,y])=>{const p=ground({x,y});mg.lineTo(p.x,p.y)});mg.closePath();
+ mg.lineWidth=9*MK;mg.strokeStyle='#fff';mg.stroke();
+}
+function miniGo(e){const r=mini.getBoundingClientRect();moveLook((e.clientX-r.left)/r.width*MAP/50-MAP/100,(e.clientY-r.top)/r.height*MAP/50-MAP/100)}
+mini.addEventListener('pointerdown',e=>{e.preventDefault();mini.setPointerCapture(e.pointerId);miniGo(e)});
+mini.addEventListener('pointermove',e=>{if(mini.hasPointerCapture(e.pointerId))miniGo(e)});

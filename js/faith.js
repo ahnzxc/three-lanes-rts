@@ -1,0 +1,127 @@
+// 성국의 신앙심, 맹세, 기적. 종류와 수치는 config.js의 QUESTS(vow), BOON, MIRACLES
+// S.p[side]의 faith: 신앙심, vows: 나타난 맹세 이름, reroll: 맹세를 바꿀 수 있는 횟수(쓰지 않으면 쌓임), boons: 맹세마다 완료한 횟수
+const boon=(side,id)=>S.p[side]&&S.p[side].boons[id]||0; // 드래곤은 진영이 없어서 0
+function gainFaith(side,n,o){if(S.p[side].nation!='holy')return;S.p[side].faith+=n;if(o)note(o,'신앙심 +'+n,'#fff3b0')}
+// 유닛의 체력을 회복하고 실제로 회복한 양을 돌려줌. 헌신의 맹세에서 셈
+function healUnit(u,n){
+ n=Math.min(n,u.max-u.hp);if(!(n>0)||u.hp<=0)return 0;
+ u.hp+=n;questStep(u.side,(g,v)=>g.type=='heal'?v+n:v);return n;
+}
+// 본부의 체력을 최대 체력까지 회복 (헌신의 맹세에서는 세지 않음)
+function healBase(side,n){const b=S.p[side].base;n=Math.min(n,b.max-b.hp);if(!(n>0)||b.hp<=0)return 0;b.hp+=n;note(b,'+'+Math.ceil(n),'#8df09a');return n}
+// 만물 창조: 시간이 지나면 본부의 체력을 모두 회복. 준비 시간에는 흐르지 않고 다음 라운드에 이어짐
+function genesisStep(dt){
+ for(let side=0;side<2;side++){const P=S.p[side],b=P.base;if(!(P.genesis>0)||b.hp<=0||(P.genesis-=dt)>1e-6)continue;
+  P.genesis=0;healBase(side,b.max);S.fx.push({side,x:b.x,y:b.y,r:b.r+30,life:.8,line:'#fff3b0',fill:'#fff3b066'},{beam:'genesis',side,x:b.x,y:b.y,life:1.2,full:1.2});tell(side,'만물 창조로 본부의 체력이 모두 회복되었습니다.')}
+}
+// 성국의 기절(stun)과 수면(sleep). 자비의 맹세는 유닛마다 한 번만 셈
+function daze(side,t,key,time){
+ t[key]=time*(1+BOON.daze*boon(side,'mercy'));if(t.dazed||t.phantom)return;
+ questStep(side,(g,n)=>g.type=='daze'?(t.dazed=true,n+1):n);
+}
+// 이번에 죽은 유닛: 성국은 신앙심 1(해골 병사는 제외), 상대는 정의의 맹세. 환영은 제외. suicide: 자폭하거나 희생된 유닛은 처치로 세지 않음
+function mourn(){for(const u of S.units)if(u.hp<=0&&!u.phantom){if(!UNITS[u.kind].summon)gainFaith(u.side,1);if(!u.suicide)questStep(1-u.side,(g,n)=>g.type=='slay'?n+1:n);
+ questStep(u.side,(g,n)=>g.type=='fall'&&(g.kind?u.kind==g.kind:UNITS[u.kind].golem)?n+1:n)}} // 학회의 연구: 쓰러진 아군 골렘
+// 이번에 부서진 건물(설치물 제외)
+function razed(towers){for(const t of towers)if(t.hp<=0&&!BUILDINGS[t.kind].wall)questStep(1-t.side,(g,n)=>g.type=='raze'?n+1:n)}
+
+// 준비 시간이 시작될 때: 맹세를 바꿀 기회가 1회 늘어남. 처음에는 무작위로 VOW_SHOW개를 뽑음. PvP 참가자는 방장이 뽑은 것을 받음
+const vowIds=()=>Object.keys(QUESTS).filter(id=>QUESTS[id].vow);
+function vowPrep(side){
+ const P=S.p[side];if(P.nation!='holy'||isGuest())return;
+ for(const left=vowIds().filter(id=>!P.vows.includes(id));P.vows.length<VOW_SHOW;)P.vows.push(left.splice(rand(left.length),1)[0]);
+ P.reroll++;
+}
+const canReroll=(side,id)=>S.phase=='prep'&&!S.over&&S.p[side].reroll>0&&S.p[side].vows.includes(id);
+// 맹세 하나를 나타나지 않은 다른 맹세로 바꿈. 진행하던 것은 사라지고, 이미 받은 보상은 남음
+function rerollVow(side,id){
+ if(!canReroll(side,id))return false;
+ const P=S.p[side],left=vowIds().filter(v=>!P.vows.includes(v)),to=left[rand(left.length)];
+ P.vows[P.vows.indexOf(id)]=to;delete P.quests[id];P.reroll--;
+ tell(side,`'${QUESTS[id].name}'가 '${QUESTS[to].name}'로 바뀌었습니다.`);return true;
+}
+// 맹세 완료. 처음부터 다시 진행됨. 금지된 맹세는 다른 맹세가 이어질 수 있게 시작하기 전으로 돌아감
+function finishVow(side,id){
+ const P=S.p[side],q=QUESTS[id];P.boons[id]=boon(side,id)+1;
+ if(id=='forbidden')delete P.quests[id];else openQuest(side,id);
+ if(q.faith)gainFaith(side,q.faith,P.base);
+ if(id=='devotion')for(const u of S.units)if(u.side==side&&u.hp>0){const n=UNITS[u.kind].hp*BOON.hp;u.max+=n;u.hp+=n} // 이미 출격한 유닛에게도 적용
+ tell(side,`'${q.name}' 완료! ${q.reward}.`);
+}
+// 금지된 맹세를 완료하면 축복을 사거나 쓸 수 없음
+const blessShut=(side,k)=>!!(SPELLS[k]&&SPELLS[k].bless)&&boon(side,'forbidden')>0;
+// 축복을 쓰면 진행 중인 금지된 맹세가 처음으로 돌아감
+function blessUsed(side){questStep(side,(g,n)=>g.type=='raise'||g.type=='raze'?0:n)}
+
+const gravesIn=(x,y,r)=>S.graves.filter(q=>dist(q,{x,y})<=r);
+// 노쇠, 부패, 순간 결빙, 마나탄을 받을 대상: 범위 안에서 가장 가까운, 보이는 적 1명 또는 건물 1개. 없으면 null
+function cursed(side,k,x,y){
+ const sp=SPELLS[k],at={x,y},eye=eyes(side),list=[...(sp.foe=='building'?[]:S.units.filter(u=>u.side!=side)),...(sp.foe=='unit'?[]:S.p[1-side].towers.filter(t=>t.lane!==null&&(sp.foe=='any'||!BUILDINGS[t.kind].wall)))];
+ return list.filter(t=>t.hp>0&&dist(t,at)<sp.r+t.r&&seenBy(eye,t)&&!nulled(side,t)).sort((a,b)=>dist(a,at)-dist(b,at))[0]||null;
+}
+// 축복과 저주가 쓴 뒤 시간이 지나 효과를 냄
+function ripen({k,side,x,y}){
+ const sp=SPELLS[k];
+ if(k=='raise')raiseGraves(side,gravesIn(x,y,sp.r));
+ else if(k=='sanctum')S.sanctums.push({side,x,y,r:sp.r});
+ else for(const u of S.units)if(u.side==side&&u.hp>0&&dist(u,{x,y})<sp.r+u.r)u.regen=sp.time;
+ S.fx.push({spell:true,x,y,r:sp.r,life:SPELL_SHOW,side,line:sp.line,fill:sp.fill});
+}
+// 치유, 회복, 성역의 회복. 성역이 겹쳐도 한 번만 회복
+function faithStep(dt){
+ for(const u of S.units){if(u.hp<=0)continue;
+  if(u.regen>0){healUnit(u,SPELLS.heal.hp*mendRoll(u,'heal',Math.min(dt,u.regen)));u.regen-=dt}
+  if(u.recover>0){const sp=SPELLS.recover;healUnit(u,sp.hp/sp.time*mendRoll(u,'recover',Math.min(dt,u.recover)));u.recover-=dt}
+  if(S.sanctums.some(z=>z.side==u.side&&dist(z,u)<z.r+u.r))healUnit(u,SPELLS.sanctum.hp*mendRoll(u,'sanctum',dt))}
+}
+
+// 공양 제단: 매 턴 출격이 끝난 뒤, 제단마다 가장 가까운 아군 유닛 1명을 처치 (거리와 길은 상관없음). 강림 의식을 마치면 멈춤
+function altarTurn(side){
+ for(const t of S.p[side].towers){if(S.p[side].quests.ritual?.done)return;if(!BUILDINGS[t.kind].offer||t.lane===null||t.hp<=0)continue;
+  const u=S.units.filter(u=>u.side==side&&u.hp>0&&!u.phantom).sort((a,b)=>dist(a,t)-dist(b,t))[0];if(!u)continue;
+  u.hp=0;u.suicide=true;note(u,'공양!','#ff6b6b');S.fx.push({side,x:t.x,y:t.y,tx:u.x,ty:u.y,life:.6,col:'#ff4a5a',w:5});
+  questStep(side,(g,n)=>g.type=='offer'?n+1:n)}
+}
+// 대천사와 타천사의 스킬: 보고 있는 방향의 범위 안에 적 유닛이 없으면 쓰지 않고 에너지가 찬 채로 기다림(false)
+function ahead(u){const f=u.face||S.p[1-u.side].base,d=dist(u,f)||1;return{x:(f.x-u.x)/d,y:(f.y-u.y)/d}}
+const skillDmg=(u,n)=>n*(u.wither>0?SPELLS.wither.weak:1);
+function dropSwords(u,{len:L,half,n,dmg}){
+ const d=ahead(u),list=S.units.filter(o=>{const x=o.x-u.x,y=o.y-u.y,a=x*d.x+y*d.y;return o.side!=u.side&&o.hp>0&&a>=0&&a<=L+o.r&&Math.abs(x*d.y-y*d.x)<=half+o.r});
+ if(!list.length)return false;
+ for(const o of list)scorch(o,skillDmg(u,dmg),true);
+ S.fx.push({side:u.side,swords:n,half,x:u.x,y:u.y,tx:u.x+d.x*L,ty:u.y+d.y*L,life:.7});return true;
+}
+function openHell(u,{ahead:far,r,time,every,dmg}){
+ const d=ahead(u),z={side:u.side,x:u.x+d.x*far,y:u.y+d.y*far,r,t:time,every,next:every,dmg:skillDmg(u,dmg)};
+ if(!S.units.some(o=>o.side!=u.side&&o.hp>0&&dist(o,z)<r+o.r))return false;
+ S.hells.push(z);note(u,'지옥불!','#ff7a2e');return true;
+}
+// S.hells: 타천사의 지옥불과 거대 골렘의 지진(quake, 공중 유닛은 맞지 않음). 0.5초나 1초마다(every) 범위 안의 적 유닛에게 피해
+function hellStep(dt){
+ for(const z of S.hells){z.t-=dt;z.next-=dt;
+  if(z.next<=1e-6){z.next+=z.every;for(const o of S.units)if(o.side!=z.side&&o.hp>0&&!(z.quake&&flying(o))&&dist(o,z)<z.r+o.r)scorch(o,z.dmg)}}
+ S.hells=S.hells.filter(z=>z.t>1e-6);
+}
+
+// 부활할 무덤: 범위 안의 우리 무덤 중 유닛의 가격이 높은 것부터
+const reviveList=(side,x,y)=>gravesIn(x,y,MIRACLES.revive.r).filter(q=>q.side===side&&q.kind).sort((a,b)=>COST[b.kind]-COST[a.kind]).slice(0,MIRACLES.revive.count);
+// 불멸을 받을 유닛: 범위 안에서 가장 가까운, 아직 걸리지 않은 아군 1명
+const undyingPick=(side,x,y)=>S.units.filter(u=>u.side===side&&u.hp>0&&!(u.miracle>0)&&dist(u,{x,y})<MIRACLES.undying.r+u.r).sort((a,b)=>dist(a,{x,y})-dist(b,{x,y}))[0]||null;
+const canMiracle=(side,k)=>S.phase=='round'&&!S.over&&(NATIONS[S.p[side].nation]?.miracles||[]).includes(k)&&S.p[side].faith>=MIRACLE_COST&&(k!='genesis'||!(S.p[side].genesis>0)&&S.p[side].base.hp<S.p[side].base.max);
+// 기적 사용. 쓰지 못했으면 false
+function useMiracle(side,k,x=0,y=0){
+ if(!canMiracle(side,k))return false;
+ const P=S.p[side],m=MIRACLES[k];let at={x,y,r:m.r}; // at: 빛기둥이 내려오는 곳
+ if(k=='genesis'){const b=P.base;P.genesis=m.delay;note(b,m.name+'!','#fff3b0');at={x:b.x,y:b.y,r:b.r+60}}
+ else if(k=='undying'){
+  const u=undyingPick(side,x,y);if(!u)return false;
+  u.miracle=m.time;note(u,'불멸!','#ffe08a');at={x:u.x,y:u.y,r:m.r};
+ }else{
+  const list=reviveList(side,x,y);if(!list.length)return false;
+  S.graves=S.graves.filter(q=>!list.includes(q));
+  for(const q of list){sortie(side,q.kind,q.lane,q.x,q.y);note(q,'부활!','#fff3b0');S.fx.push({beam:k,side,x:q.x,y:q.y,life:1.8,full:1.8})}
+ }
+ // 화면 전체의 빛과 글은 상대에게도 늘 보이고, 빛기둥은 상대의 시야 안일 때만 보임 (miraclefx.js)
+ const life=MIRACLE_SHOW*(S.pvp?1:speed||1);S.fx.push({id:newId(),miracle:k,side,...at,life,full:life});
+ P.faith-=MIRACLE_COST;return true;
+}

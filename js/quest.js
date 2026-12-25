@@ -1,0 +1,55 @@
+// 퀘스트 (왕국은 '칙령', 성국은 '계시', 학회는 '연구'). 맹세를 뽑고 완료하는 것은 faith.js. 종류와 수치는 config.js의 QUESTS
+// S.p[side].quests[퀘스트 이름]: 시작한 퀘스트만 들어 있음. done: 완료했는지, got: 목표마다 채운 수 (목표의 n이 되면 달성)
+const unlocksOf=id=>[].concat(QUESTS[id].unlock||[]); // 퀘스트가 해금하는 것들
+const questLock=k=>Object.keys(QUESTS).find(id=>unlocksOf(id).includes(k)); // k를 해금하는 퀘스트 (없으면 처음부터 살 수 있음)
+const unlocked=(side,k)=>{const id=questLock(k),q=id&&S.p[side].quests[id];return!id||!!q&&q.done};
+const questWord=side=>NATIONS[S.p[side].nation].quest||'퀘스트';
+const josa=(w,a,b)=>w+((w.charCodeAt(w.length-1)-0xAC00)%28?a:b); // 받침이 있으면 a, 없으면 b를 붙임
+// 금지된 맹세를 진행하는 동안 다른 맹세는 중단됨 (채운 수는 그대로 남음)
+const questHalted=(side,id)=>!!QUESTS[id].vow&&id!='forbidden'&&!!S.p[side].quests.forbidden;
+const owned=(P,k)=>[...P.roster,...P.towers].filter(o=>o.kind==k).length;
+// 왼쪽 창에 보일지: 이미 시작했거나, 필요한 유닛이나 건물을 배치해 둔 경우. 연계 퀘스트는 앞의 퀘스트를 완료해 시작된 뒤에만 보임
+function questShown(side,id){
+ const P=S.p[side],q=QUESTS[id];if(P.quests[id])return true;if(q.vow)return P.vows.includes(id);
+ return q.nation==P.nation&&!q.after&&(!q.needs||[...P.roster,...P.towers].some(o=>o.lane!==null&&q.needs.includes(o.kind)));
+}
+const canQuest=(side,id)=>!S.over&&!S.waiting&&!S.p[side].quests[id]&&questShown(side,id)&&!questHalted(side,id)&&S.p[side].gold>=QUEST_COST;
+const openQuest=(side,id)=>{S.p[side].quests[id]={done:false,got:QUESTS[id].goals.map(()=>0)}};
+function startQuest(side,id){
+ if(!canQuest(side,id))return false;
+ S.p[side].gold-=QUEST_COST;openQuest(side,id);tell(side,`'${QUESTS[id].name}' ${josa(questWord(side),'을','를')} 시작했습니다.`);questStacks(side);return true;
+}
+// 진행 중인 퀘스트의 아직 달성하지 못한 목표마다 f(목표, 지금까지 채운 수)를 불러 새 값으로 바꾸고, 모두 달성했으면 완료
+function questStep(side,f){
+ const all=S.p[side].quests;
+ for(const id of Object.keys(all)){ // 도중에 시작되는 연계 퀘스트는 이번에 세지 않음
+  const q=all[id],{goals,any}=QUESTS[id];if(!q||q.done||questHalted(side,id))continue;
+  goals.forEach((g,i)=>{if(q.got[i]<g.n)q.got[i]=Math.min(g.n,f(g,q.got[i],id))});
+  const met=(g,i)=>q.got[i]>=g.n;if(any?goals.some(met):goals.every(met))(QUESTS[id].vow?finishVow:finishQuest)(side,id);
+ }
+}
+function finishQuest(side,id){
+ const P=S.p[side],{name,gold,next,gift,perk,evolve}=QUESTS[id];P.quests[id].done=true;
+ // 시골 용사의 진화: 이미 출격한 용사도 바로 바뀜
+ if(evolve){P.rank=evolve;for(const h of S.units)if(h.side==side&&h.kind=='hero'&&h.hp>0){note(h,nameOf('hero',side)+'!','#ffe08a');S.fx.push({side,x:h.x,y:h.y,r:60,life:.6,line:'#ffe08a',fill:'#ffe08a55'})}}
+ let m=`'${name}' ${questWord(side)} 완료!`;
+ if(perk)m+=` ${perk}.`;
+ if(gold){P.gold+=gold;m+=` ${gold}골드를 받았습니다.`}
+ if(gift){const k=gift[rand(gift.length)];P.roster.push({id:newId(),kind:k,lane:null,paid:0});m+=` '${nameOf(k)}'가 대기 칸에 왔습니다.`} // 받은 유닛은 팔아도 0골드
+ for(const unlock of unlocksOf(id))m+=` '${nameOf(unlock)}' 해금${tierOpen(unlock)?'':` (${tierOf(unlock)}티어라서 ${tierOf(unlock)-1}라운드가 끝난 뒤부터 구매 가능)`}.`;
+ if(next){openQuest(side,next);m+=` 이어서 '${QUESTS[next].name}' ${josa(questWord(side),'이','가')} 시작됩니다.`}
+ tell(side,m);
+}
+// 턴이 시작될 때(골드를 받기 전): 가지고 있는 수(own), 거점 점령(posts), 가진 골드(save), 놓아 둔 건물(keep)을 셈. save와 keep은 조건이 맞지 않은 턴에도 센 수가 남음
+const questTurn=side=>questStep(side,(g,n)=>g.type=='own'?(owned(S.p[side],g.kind)>=g.n?g.n:0):g.type=='posts'?(S.posts.every((p,i)=>p.owner===side||g.post!==undefined&&g.post!==i)?n+1:0)
+ :g.type=='hold'?n+S.posts.filter(p=>p.owner===side).length:g.type=='save'?n+(S.p[side].gold>=g.gold[S.round-1]):g.type=='keep'?n+(S.p[side].towers.filter(t=>(!g.kind||t.kind==g.kind)&&t.lane!==null&&t.hp>0).length>=g.min):n);
+// 방금 죽은 유닛마다: 살아 있는 상대 종자의 바로 근처였으면 1 (누가 처치했든, 종자가 여러 명이어도 1). 환영과 자폭, 희생은 세지 않음
+function questNear(){for(const d of S.units)if(d.hp<=0&&!d.phantom&&!d.suicide)questStep(1-d.side,(g,n)=>g.type=='near'&&S.units.some(u=>u.side!=d.side&&u.kind==g.kind&&u.hp>0&&dist(u,d)<=g.r)?n+1:n)}
+// 시골 용사의 스택 (퀘스트를 시작할 때 이미 쌓여 있던 것도 셈)
+const questStacks=side=>questStep(side,(g,n)=>g.type=='stack'?S.p[side].stacks:n);
+// 이번 턴에 출격한 유닛들(list): 딱 1기만 출격한 길이 있으면 1 (그런 길이 여러 개여도 1)
+const questLone=(side,list)=>questStep(side,(g,n)=>g.type=='lone'?n+[0,1,2].some(l=>list.filter(u=>u.lane===l).length==1):n);
+// 중립 몬스터 d가 죽었을 때: 근처에 살아 있는 kind가 있으면 1 (누가 처치했든)
+function questMonster(d){for(let side=0;side<2;side++)questStep(side,(g,n)=>g.type=='monster'&&S.units.some(u=>u.side==side&&u.kind==g.kind&&u.hp>0&&dist(u,d)<=g.r)?n+1:n)}
+// 거점(POSTS의 i번째)을 빼앗겼을 때: 이어서 세던 턴 수가 처음으로 돌아감
+const questLost=(side,i)=>questStep(side,(g,n,id)=>{if(g.type!='posts'||g.post!==undefined&&g.post!==i)return n;if(n)tell(side,`거점을 빼앗겨 '${QUESTS[id].name}' ${questWord(side)}의 진행이 초기화되었습니다.`);return 0});

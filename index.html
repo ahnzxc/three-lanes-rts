@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<!-- 비워 둘 것. 인터넷에 올릴 때 publish.ps1이 버전 번호를 채움 -->
+<meta name="build" content="20261226-045718">
+<title>3갈래 길 오토배틀</title>
+<link rel="stylesheet" href="css/style.css?v=20261226-045718">
+</head>
+<body>
+<div id="app">
+ <div id="hud"><div id="top"><span id="phase"></span><span id="time"></span><span id="gold"></span></div>
+ <div id="bar"><div id="fill"></div></div></div>
+ <div id="view"><canvas id="c"></canvas><div id="quests"></div><div id="warn" hidden></div><div id="omen" role="status"></div></div>
+ <div id="panel">
+ <div id="shop"></div>
+ <div id="tactics"></div>
+ <div id="miracles"></div>
+ <div id="pool"></div>
+ <div class="row" id="dock"><div class="row" id="tray"></div><div id="sell">판매</div></div>
+ <div class="row">
+  <button id="ready">준비 완료</button>
+  <button id="zoomOut">축소</button>
+  <button id="zoom">확대</button>
+  <button id="pause">일시정지</button>
+  <button data-speed="1" class="on">1배</button>
+  <button data-speed="2">2배</button>
+  <button data-speed="4">4배</button>
+  <button id="sound">소리 켜짐</button>
+ </div>
+ <div id="msg"></div>
+ </div>
+ <div id="minibox"><canvas id="mini"></canvas><span>화살표키나 미니맵으로 시점 이동</span></div>
+</div>
+<div id="nation"><h1 id="menuTitle"></h1><div id="nations"></div><form id="menuRoom" style="display:none"><input id="roomCode" aria-label="방 코드" placeholder="방 코드" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false"><button type="button" id="roomNew">새 코드 만들기</button><button id="roomGo">입장</button></form><p id="menuNote"></p><button id="menuBack">뒤로</button></div>
+<!-- 성국: 준비 시간이 시작될 때 뜨는 계시(맹세) 카드 -->
+<div id="vows" role="dialog" aria-labelledby="vowTitle"><h1 id="vowTitle"></h1><p id="vowInfo"></p><div id="vowCards"></div><button id="vowClose">닫고 배치하기</button></div>
+<div id="over"><div id="result"></div><button onclick="reset();homeCam()">다시 하기</button></div>
+<script src="js/update.js?v=20261226-045718"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<!-- 온라인 대전용. 없어도 PvE는 할 수 있음 -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<!-- 순서대로 불러와야 함. 더블클릭 실행을 위해 type="module"은 쓰지 않음 -->
+<script src="js/config.js?v=20261226-045718"></script>
+<script src="js/board.js?v=20261226-045718"></script>
+<script src="js/game.js?v=20261226-045718"></script>
+<script src="js/quest.js?v=20261226-045718"></script>
+<script src="js/faith.js?v=20261226-045718"></script>
+<script src="js/golem.js?v=20261226-045718"></script>
+<script src="js/skill.js?v=20261226-045718"></script>
+<script src="js/fog.js?v=20261226-045718"></script>
+<script src="js/neutral.js?v=20261226-045718"></script>
+<script src="js/ai.js?v=20261226-045718"></script>
+<script src="js/battle.js?v=20261226-045718"></script>
+<script src="js/scene.js?v=20261226-045718"></script>
+<script src="js/models.js?v=20261226-045718"></script>
+<script src="js/map.js?v=20261226-045718"></script>
+<script src="js/camera.js?v=20261226-045718"></script>
+<script src="js/draw.js?v=20261226-045718"></script>
+<script src="js/skillfx.js?v=20261226-045718"></script>
+<script src="js/sound.js?v=20261226-045718"></script>
+<script src="js/miraclefx.js?v=20261226-045718"></script>
+<script src="js/minimap.js?v=20261226-045718"></script>
+<script src="js/icons.js?v=20261226-045718"></script>
+<script src="js/ui.js?v=20261226-045718"></script>
+<script src="js/vows.js?v=20261226-045718"></script>
+<script src="js/input.js?v=20261226-045718"></script>
+<script src="js/net.js?v=20261226-045718"></script>
+<script src="js/menu.js?v=20261226-045718"></script>
+<script src="js/main.js?v=20261226-045718"></script>
+</body>
+</html>

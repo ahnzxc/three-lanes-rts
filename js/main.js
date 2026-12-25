@@ -1,0 +1,16 @@
+if(!window.THREE)throw new Error('three') // 3D 라이브러리가 없으면 여기서 멈춤 (안내 문구는 scene.js)
+let prev=null,acc=0;
+// 게임 시간을 지금까지 흘림. PvP는 배속이 없고, 화면이 잠깐 멈췄어도 밀린 시간을 따라잡음
+function advance(now){
+ const dt=prev===null?0:Math.max(0,Math.min(S.pvp?3:.1,(now-prev)/1000));prev=now;
+ if(isGuest())guestTick(dt);
+ else{S.fast=marching();acc+=dt*(S.pvp?1:speed)*(S.fast?MARCH_SPEED:1);while(acc>=.05){step(.05);acc-=.05}}
+ netTick(now);return Math.min(.1,dt);
+}
+// 다른 탭을 보는 동안에는 화면 그리기(loop)가 멈추므로, PvP는 타이머로 이어감
+setInterval(()=>{const now=performance.now();if(S.pvp&&now-prev>300)advance(now)},200);
+function loop(now){
+ keyPan(advance(now));
+ draw();drawMini();ui();requestAnimationFrame(loop);
+}
+reset();requestAnimationFrame(loop);
