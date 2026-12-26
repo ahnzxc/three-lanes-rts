@@ -48,7 +48,7 @@ function questUi(){
   const state=(on&&on.done?'완료':goals.map(g=>g.ok?'✓':g.n+'/'+g.of).join(q.any?' 또는 ':' · '))+(halt?' · 중단됨':'')+(times?` · ${times}회 완료`:'');
   return`<div class="quest${on&&!halt?on.done?' done':' on':''}"><button class="qhead" data-fold="${id}" aria-expanded="${!fold}">${icon(ICONS[id]?id:q.unlock)}<span><b>${q.name}</b><small>${state}</small></span></button>`+
    (fold?'':`<ul>${goals.map((g,i)=>`<li class="${g.ok?'ok':''}">${q.any&&i?'또는 ':''}${g.text} <b>${g.ok?'✓':g.n+'/'+g.of}</b></li>`).join('')}</ul><p>보상: ${q.reward||(q.perk?q.perk+', ':'')+(q.gift?q.gift.map(k=>nameOf(k)).join(' 또는 ')+' 1명을 무작위로 획득, ':'')+unlocksOf(id).map(k=>nameOf(k)).join(', ')+' 해금'}${q.next?`, '${QUESTS[q.next].name}' 시작`:''}</p>${q.note?`<p>${q.note}</p>`:''}`)+
-   (q.vow&&fold?'</div>':(on?'':`<button class="qgo" data-quest="${id}" ${canQuest(0,id)?'':'disabled'}>시작 (${QUEST_COST}G)</button>`)+
+   (q.vow&&fold?'</div>':(on?'':`<button class="qgo" data-quest="${id}" ${canQuest(0,id)?'':'disabled'}>${questRival(0,id)?questRival(0,id)+' 진행 중':`시작 (${QUEST_COST}G)`}</button>`)+
    (canReroll(0,id)?`<button class="qgo alt" data-reroll="${id}">다른 맹세로 바꾸기 (${P.reroll}회)</button>`:'')+'</div>')}).join(''); // 맹세는 늘 3개가 보이므로, 접으면 버튼도 숨겨 지도를 덜 가림
  if(html!==questKey){questKey=html;$('#quests').innerHTML=html}
 }

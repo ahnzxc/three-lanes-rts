@@ -54,10 +54,11 @@ const QUESTS={
  // mana는 한 번에 가지고 있는 마나. 보상의 효과는 CONDENSE와 game.js의 spellMax, manaMax
  condense:{nation:'academy',name:'마나 압축',reward:'쓸 수 있는 주문이 12종류로 증가, 마나 최대치 150으로 증가',perk:'이제 주문을 12종류까지 쓸 수 있고, 마나를 150까지 모을 수 있습니다',goals:[{type:'mana',n:100,text:'마나 100 달성'}]},
  critmax:{nation:'academy',name:'주문 극대화',reward:'치명타로 가하는 피해 +25%',perk:'이제 치명타로 가하는 피해가 25% 늘어납니다',goals:[{type:'crit',n:1000,text:'치명타로 피해를 모두 합쳐 1000 주기'}]},
- frostmaster:{nation:'academy',name:'냉기 통달',reward:'냉기 주문의 마나 -20%, 적 유닛 빙결 시 10% 확률로 기절, 눈보라와 순간 결빙이 2티어로 강화',perk:'냉기 주문의 마나 소모가 20% 줄고, 적 유닛을 빙결시킬 때 10% 확률로 기절시킵니다. 눈보라와 순간 결빙은 2티어 \'숙련된\' 주문으로 업그레이드되었습니다',
+ // rival: 이 퀘스트가 진행 중인 동안에는 시작할 수 없음 (서로 적어 둠. 완료하면 풀림)
+ frostmaster:{nation:'academy',name:'냉기 통달',rival:'firemaster',note:'화염 숙련과 동시에 진행할 수 없음',reward:'냉기 주문의 마나 -20%, 적 유닛 빙결 시 10% 확률로 기절, 눈보라와 순간 결빙이 2티어로 강화',perk:'냉기 주문의 마나 소모가 20% 줄고, 적 유닛을 빙결시킬 때 10% 확률로 기절시킵니다. 눈보라와 순간 결빙은 2티어 \'숙련된\' 주문으로 업그레이드되었습니다',
   goals:[{type:'cast',kind:'blizzard',n:1,text:'눈보라 시전'},{type:'chill',n:360,text:'적에게 건 빙결 시간을 모두 합쳐 360초 달성'}]},
  // elem은 속성(el) 피해의 합. raze: 적 구조물(건물과 설치물, 본부 제외)에게 준 것만. 보상의 효과는 EMBER와 game.js의 flareStep
- firemaster:{nation:'academy',name:'화염 숙련',reward:'적에게 걸린 화상이 끝날 때 폭발해 주변의 적에게 피해',perk:'이제 적에게 걸린 화상이 끝날 때 폭발해 주변의 적에게 피해를 줍니다',goals:[{type:'elem',el:'fire',raze:true,n:1000,text:'적 구조물(건물과 설치물)에 화염 속성 피해 1000 주기'}]},
+ firemaster:{nation:'academy',name:'화염 숙련',rival:'frostmaster',note:'냉기 통달과 동시에 진행할 수 없음',reward:'적에게 걸린 화상이 끝날 때 폭발해 주변의 적에게 피해',perk:'이제 적에게 걸린 화상이 끝날 때 폭발해 주변의 적에게 피해를 줍니다',goals:[{type:'elem',el:'fire',raze:true,n:1000,text:'적 구조물(건물과 설치물)에 화염 속성 피해 1000 주기'}]},
  // 맹세(vow): 게임을 시작할 때 VOW_SHOW개가 무작위로 나타남. 완료할 때마다 보상이 쌓이고(BOON) 처음부터 다시 진행됨. faith: 완료하면 받는 신앙심
  // 목표의 type: heal은 아군 유닛의 회복량, slay는 적 유닛 처치, daze는 기절하거나 잠든 적 유닛, save는 라운드마다 정해진 골드(gold)를 가지고 턴 시작,
  // hold는 턴이 시작될 때마다 차지하고 있는 거점의 수를 더함(이어지지 않아도 됨), keep은 놓아 둔 kind(없으면 건물과 설치물 모두)가 min개 이상인 채로 턴 시작, raise는 무덤에서 일으킨 해골 병사, raze는 부서진 적 건물(설치물 제외). any: 목표 중 하나만 달성하면 완료

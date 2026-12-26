@@ -13,7 +13,9 @@ function questShown(side,id){
  const P=S.p[side],q=QUESTS[id];if(P.quests[id])return true;if(q.vow)return P.vows.includes(id);
  return q.nation==P.nation&&!q.after&&(!q.needs||[...P.roster,...P.towers].some(o=>o.lane!==null&&q.needs.includes(o.kind)));
 }
-const canQuest=(side,id)=>!S.over&&!S.waiting&&!S.p[side].quests[id]&&questShown(side,id)&&!questHalted(side,id)&&S.p[side].gold>=QUEST_COST;
+// 함께 진행할 수 없는 퀘스트가 진행 중이면 그 이름 (없으면 null). 이미 완료한 것은 막지 않음
+const questRival=(side,id)=>{const r=QUESTS[id].rival,q=r&&S.p[side].quests[r];return q&&!q.done?QUESTS[r].name:null};
+const canQuest=(side,id)=>!S.over&&!S.waiting&&!S.p[side].quests[id]&&questShown(side,id)&&!questHalted(side,id)&&!questRival(side,id)&&S.p[side].gold>=QUEST_COST;
 const openQuest=(side,id)=>{S.p[side].quests[id]={done:false,got:QUESTS[id].goals.map(()=>0)}};
 function startQuest(side,id){
  if(!canQuest(side,id))return false;
