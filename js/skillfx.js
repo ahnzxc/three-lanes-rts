@@ -107,6 +107,15 @@ const SKILL_FX={
   for(let i=0;i<5;i++){const a=i*1.257+k*5,d=(12+30*near)*s,c={x:p.x+Math.cos(a)*d,y:p.y+Math.sin(a)*d*.55},h=15*s,w=3.2*s;path([{x:c.x,y:c.y-h},{x:c.x+w,y:c.y-h*.5},{x:c.x+w*.6,y:c.y+h*.6},{x:c.x-w*.6,y:c.y+h*.6},{x:c.x-w,y:c.y-h*.5}],'#f1eaff','#8a5fd0',1);path([{x:c.x-w*2,y:c.y+h*.6},{x:c.x+w*2,y:c.y+h*.6},{x:c.x+w*2,y:c.y+h*.75},{x:c.x-w*2,y:c.y+h*.75}],'#f2c14e')}
   const t=clamp01((k-.6)/.4);if(t>0)pillar(f.x,f.y,13,95*easeOut(t),'190,150,255',.8);
  },
+ // 마나 화수분: 항아리에서 마나가 솟구쳐 방울로 흩어지고, 커다란 마나 방울 하나가 위로 떠오름
+ pour(f,k){
+  const s=fxPx,o=easeOut(k*2.5),b=up(f.x,f.y,30);fade((1-k)*2);
+  ring(f.x,f.y,28*o,'#c9f1ff','#5fb4ff44');glow(b,28,'95,180,255',.7);pillar(f.x,f.y,9,75*o,'111,220,255',.7);
+  for(let i=0;i<9;i++){const t=clamp01(k*1.5-i%3*.12);if(t<=0||t>=1)continue;const a=i*.698,d=30*t*s;dot({x:b.x+Math.cos(a)*d,y:b.y+Math.sin(a)*d*.45-Math.sin(t*Math.PI)*26*s},3.2*(1-t*.5),i%2?'#6fdcff':'#2f7dff')}
+  const p=up(f.x,f.y,44+30*o),w=8*easeOut(k*4)*s;glow(p,20,'143,227,255',.8);
+  g.beginPath();g.moveTo(p.x,p.y-w*1.7);g.quadraticCurveTo(p.x+w*1.15,p.y-w*.2,p.x+w,p.y+w*.35);g.arc(p.x,p.y+w*.35,w,0,Math.PI);g.quadraticCurveTo(p.x-w*1.15,p.y-w*.2,p.x,p.y-w*1.7);g.closePath();
+  g.fillStyle='#5fb4ff';g.fill();g.strokeStyle='#ffffff';g.lineWidth=Math.max(1,1.6*s);g.stroke();
+ },
  // 이단심문관: 붉은 심문의 원 위에 펼쳐진 책으로 글자의 불씨들이 빨려 들어가고, 끝에 낙인이 찍힘
  seize(f,k){
   const o=easeOut(k*3),p=up(f.x,f.y,58+6*Math.sin(k*6)),s=fxPx;fade((1-k)*2.2);
@@ -115,6 +124,22 @@ const SKILL_FX={
   const w=20*o*s,h=13*s;for(const d of[-1,1]){path([{x:p.x,y:p.y-h*.7},{x:p.x+d*w,y:p.y-h},{x:p.x+d*w,y:p.y+h*.7},{x:p.x,y:p.y+h}],'#fff3dc','#6e1626',2.4);
    g.strokeStyle='#a0502e';g.lineWidth=Math.max(.8,1.2*s);g.beginPath();for(let i=0;i<3;i++){const y=p.y-h*.35+i*h*.4;g.moveTo(p.x+d*w*.2,y);g.lineTo(p.x+d*w*.8,y-h*.1)}g.stroke()}
   const t=clamp01((k-.5)/.3);if(t>0){glow(p,30*t,'255,90,50',.8);crossMark(p,26*(1.6-.6*easeOut(t)),'#d62f2f')}
+ },
+ // 대마법사: 서리, 화염, 번개의 세 구슬이 돌며 모여들어, 머리 위에 빛나는 두루마리가 펼쳐짐
+ echo(f,k){
+  const o=easeOut(k*3),p=up(f.x,f.y,62),s=fxPx,near=1-easeOut(k/.55);fade((1-k)*2.4);
+  ring(f.x,f.y,42*o,'#ffe08a','#7a5fd044');sigil(f.x,f.y,42*o,6,2,k*2.5,'#ffe08a',2);sigil(f.x,f.y,42*o,3,1,-k*3,'#d9c8ff',1.6);pillar(f.x,f.y,12,85*o,'200,170,255',.55);
+  if(near>.02)['143,227,255','255,122,46','255,224,138'].forEach((c,i)=>{const a=i*2.094+k*11,d=46*near*s;for(let j=0;j<4;j++){const b=a-j*.22;glow({x:p.x+Math.cos(b)*d,y:p.y+Math.sin(b)*d*.6},(13-j*2.5),c,1-j*.22)}});
+  const t=easeOut((k-.4)/.25);if(t>0){glow(p,46*t,'255,235,170',.85);const w=19*t*s,h=13*s;path([{x:p.x-w,y:p.y-h},{x:p.x+w,y:p.y-h},{x:p.x+w,y:p.y+h},{x:p.x-w,y:p.y+h}],'#fff6dc','#7a5fd0',2.2);
+   for(const d of[-1,1])path([{x:p.x+d*w-3*s,y:p.y-h*1.25},{x:p.x+d*w+3*s,y:p.y-h*1.25},{x:p.x+d*w+3*s,y:p.y+h*1.25},{x:p.x+d*w-3*s,y:p.y+h*1.25}],'#ffd65a','#7a5fd0',1.6);
+   if(t>.6){dot(p,5.5,'#7a5fd0');dot(p,2.8,'#ffe08a')}}
+ },
+ // 전설의 대장장이: 달궈진 망치 자국이 땅에 찍히고 불똥이 튀며, 불을 뿜을 쪽으로 열기가 번짐 (불길은 drawBreath)
+ breath(f,k){
+  const o=easeOut(k*3),p=up(f.x,f.y,30),s=fxPx,a=Math.atan2(f.ty-f.y,f.tx-f.x);fade((1-k)*2);
+  ring(f.x,f.y,34*o,'#ffb03a','#ff5a1e44');sigil(f.x,f.y,34*o,6,2,k*2,'#ffd65a',2);glow(p,48*(1-k*.5),'255,150,50',.9);
+  for(let i=0;i<3;i++){const t=clamp01(k*2-i*.2);if(t>0&&t<1){g.strokeStyle='#ffe9a0';g.lineWidth=Math.max(1,(5-i)*s*(1-t));g.beginPath();for(let j=0;j<=8;j++){const c=a+(j/4-1)*.7,q=scr(f.x+Math.cos(c)*130*t,f.y+Math.sin(c)*130*t,.3);j?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y)}g.stroke()}}
+  for(let i=0;i<14;i++){const c=i*2.4,d=(14+i%4*13)*o*s;dot({x:p.x+Math.cos(c)*d,y:p.y+Math.sin(c)*d*.7-Math.sin(clamp01(k*1.2)*Math.PI)*26*s},3*(1-k*.7),i%2?'#ffe9a0':'#ff7a2e')}
  },
  // 갈고리 선원: 쇠사슬 달린 갈고리가 적이 있던 곳까지 뻗었다가 감겨 돌아옴
  hook(f,k){
@@ -125,6 +150,16 @@ const SKILL_FX={
   for(const[w,col]of[[9,'#2a2f3a'],[5,'#f2f6ff']]){g.strokeStyle=col;g.lineWidth=w;g.beginPath();g.moveTo(-4,0);g.lineTo(10,0);g.arc(10,9,9,-Math.PI/2,Math.PI*.8);g.stroke()}g.restore();
  }
 };
+// 불을 뿜는 동안의 원뿔 불길. 입에서 흰빛으로 나와 멀어질수록 붉어지며 퍼짐
+function drawBreath(u,now){
+ const{r,arc}=UNITS[u.kind].skill.breath,f=u.face||{x:u.x+1,y:u.y},a=Math.atan2(f.y-u.y,f.x-u.x);setFxPx(u);g.save();
+ const o=scr(u.x,u.y,.1);g.beginPath();g.moveTo(o.x,o.y);for(let i=0;i<=12;i++){const c=a+arc*(i/6-1),p=scr(u.x+Math.cos(c)*r,u.y+Math.sin(c)*r,.1);g.lineTo(p.x,p.y)}g.closePath();g.fillStyle='#ff5a1e44';g.fill();g.strokeStyle='#ffb03a88';g.lineWidth=2;g.stroke();
+ const puffs=[];for(let i=0;i<60;i++){const t=(now*.11+i*.7549)%1,c=a+((i*.5698)%1*2-1)*arc*.92;puffs.push([t,c])}
+ puffs.sort((x,y)=>y[0]-x[0]);
+ for(const[t,c]of puffs){const d=u.r+(r-u.r)*t,p=up(u.x+Math.cos(c)*d,u.y+Math.sin(c)*d,22*(1-t)+8+t*t*16);
+  fade(t<.08?t/.08:(1-t)*2.2);glow(p,9+t*24,t<.3?'255,236,170':t<.65?'255,150,40':'230,60,20',.95)}
+ g.restore();
+}
 function setFxPx(f){const a=scr(f.x-20,f.y),b=scr(f.x+20,f.y);fxPx=Math.hypot(b.x-a.x,b.y-a.y)/40*(WIDE?.8:1.15)} // 좁은 화면은 지도가 작게 보여서 조금 키움
 function drawSkill(f){
  const draw=has(SKILL_FX,f.skill)&&SKILL_FX[f.skill];if(!draw)return;playSkill(f);setFxPx(f); // 효과음 (sound.js)

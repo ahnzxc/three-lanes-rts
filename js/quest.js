@@ -17,7 +17,7 @@ const canQuest=(side,id)=>!S.over&&!S.waiting&&!S.p[side].quests[id]&&questShown
 const openQuest=(side,id)=>{S.p[side].quests[id]={done:false,got:QUESTS[id].goals.map(()=>0)}};
 function startQuest(side,id){
  if(!canQuest(side,id))return false;
- S.p[side].gold-=QUEST_COST;openQuest(side,id);tell(side,`'${QUESTS[id].name}' ${josa(questWord(side),'을','를')} 시작했습니다.`);questStacks(side);return true;
+ S.p[side].gold-=QUEST_COST;openQuest(side,id);tell(side,`'${QUESTS[id].name}' ${josa(questWord(side),'을','를')} 시작했습니다.`);questStacks(side);questBase(side);questMana(side);return true;
 }
 // 진행 중인 퀘스트의 아직 달성하지 못한 목표마다 f(목표, 지금까지 채운 수)를 불러 새 값으로 바꾸고, 모두 달성했으면 완료
 function questStep(side,f){
@@ -36,7 +36,7 @@ function finishQuest(side,id){
  if(perk)m+=` ${perk}.`;
  if(gold){P.gold+=gold;m+=` ${gold}골드를 받았습니다.`}
  if(gift){const k=gift[rand(gift.length)];P.roster.push({id:newId(),kind:k,lane:null,paid:0});m+=` '${nameOf(k)}'가 대기 칸에 왔습니다.`} // 받은 유닛은 팔아도 0골드
- for(const unlock of unlocksOf(id))m+=` '${nameOf(unlock)}' 해금${tierOpen(unlock)?'':` (${tierOf(unlock)}티어라서 ${tierOf(unlock)-1}라운드가 끝난 뒤부터 구매 가능)`}.`;
+ for(const unlock of unlocksOf(id))m+=` '${nameOf(unlock)}' 해금${tierOpen(unlock,side)?'':` (${tierOf(unlock,side)}티어라서 ${tierOf(unlock,side)-1}라운드가 끝난 뒤부터 구매 가능)`}.`;
  if(next){openQuest(side,next);m+=` 이어서 '${QUESTS[next].name}' ${josa(questWord(side),'이','가')} 시작됩니다.`}
  tell(side,m);
 }
@@ -47,6 +47,10 @@ const questTurn=side=>questStep(side,(g,n)=>g.type=='own'?(owned(S.p[side],g.kin
 function questNear(){for(const d of S.units)if(d.hp<=0&&!d.phantom&&!d.suicide)questStep(1-d.side,(g,n)=>g.type=='near'&&S.units.some(u=>u.side!=d.side&&u.kind==g.kind&&u.hp>0&&dist(u,d)<=g.r)?n+1:n)}
 // 시골 용사의 스택 (퀘스트를 시작할 때 이미 쌓여 있던 것도 셈)
 const questStacks=side=>questStep(side,(g,n)=>g.type=='stack'?S.p[side].stacks:n);
+// 마나 순환: 마나 샘이나 마나 화수분에게서 마나를 got만큼 얻었을 때
+const questWell=(side,got)=>questStep(side,(g,n)=>g.type=='well'?n+got:n);
+// 지금 가진 마나 (마나를 얻을 때와 퀘스트를 시작할 때). 마나를 쓰면 줄어든 값이 화면에 보임
+const questMana=side=>questStep(side,(g,n)=>g.type=='mana'?S.p[side].mana:n);
 // 이번 턴에 출격한 유닛들(list): 딱 1기만 출격한 길이 있으면 1 (그런 길이 여러 개여도 1)
 const questLone=(side,list)=>questStep(side,(g,n)=>g.type=='lone'?n+[0,1,2].some(l=>list.filter(u=>u.lane===l).length==1):n);
 // 중립 몬스터 d가 죽었을 때: 근처에 살아 있는 kind가 있으면 1 (누가 처치했든)

@@ -1,0 +1,54 @@
+// 왕국의 장인: 장인과 대장간, 장인 아이템, 전설의 대장장이의 불 뿜기, '도시 설계'와 '장인 정신'. 수치는 config.js의 UNITS, BUILDINGS, ITEMS
+// S.p[side].items: 대기 칸에 있는 아이템 {id, kind}. 유닛에게 준 것은 배치한 유닛(roster)의 items에 들어가고, 출격할 때마다 그 유닛에게 그대로 적용됨(sortie)
+// 학회의 공중부양 빗자루도 같은 방식으로 줌. 대장간에서 나오지 않고 상점에서 삼
+// 유닛 u가 가진 아이템의 효과 key를 모두 더한 값 (없으면 0. 드래곤처럼 아이템이 없는 것도 0)
+const gearOf=(u,key)=>u.items?u.items.reduce((n,o)=>n+(ITEMS[o.kind][key]||0),0):0;
+// 아이템을 줄 수 있는 유닛: 배치했고 앞으로 더 출격할 유닛
+const canGear=(side,u)=>!locked()&&!S.over&&!S.waiting&&S.p[side].roster.includes(u)&&u.lane!==null&&!soleOut(side,u.kind);
+// 지팡이는 스킬이 없는 유닛에게 쓸모가 없음. 빗자루는 정해진 유닛에게 하나씩만
+const fitsGear=(k,u)=>{const{energy,users}=ITEMS[k];return users?users.includes(u.kind)&&!(u.items||[]).some(o=>o.kind==k):!energy||!!UNITS[u.kind].skill};
+// 유닛에게 아이템을 줌. ITEM_MAX개를 넘으면 가장 먼저 준 것이 대기 칸으로 돌아옴. 주지 못했으면 false
+function equip(side,o,u){
+ const P=S.p[side];if(!P.items.includes(o)||!canGear(side,u)||!fitsGear(o.kind,u))return false;
+ P.items=P.items.filter(i=>i!==o);u.items=[...(u.items||[]),o];
+ while(u.items.length>ITEM_MAX)P.items.push(u.items.shift());
+ return true;
+}
+// 팔거나 돌려보내는 유닛의 아이템은 대기 칸으로 돌아옴
+function ungear(side,u){if(u.items&&u.items.length)S.p[side].items.push(...u.items);u.items=[]}
+// 무작위 아이템 하나를 대기 칸에 만듦. o: 만든 대장간이나 대장장이
+function craft(side,o){
+ const kinds=Object.keys(ITEMS).filter(k=>!COST[k]),kind=kinds[rand(kinds.length)],name=ITEMS[kind].name;
+ S.p[side].items.push({id:newId(),kind,lane:null});note(o,name+' 완성!','#ffe08a');
+ tell(side,`'${name}'${josa(name,'이','가').slice(name.length)} 완성되었습니다. 대기 칸에서 배치한 유닛에게 끌어다 놓으세요.`);
+}
+// 턴 시작: 장인이 일하는 대장간마다
+function smithyTurn(side){for(const t of S.p[side].towers){const w=BUILDINGS[t.kind].work;if(w&&t.pupils>0&&t.lane!==null&&t.hp>0&&Math.random()<w.rate)craft(side,t)}}
+// 장인: 같은 길의 가까운, 다친 아군 건물 옆에 붙어 수리. 수리할 것이 없으면 false. 위치 사수로 멈춘 동안에는 자리를 떠나지 않음
+function tend(u,towers,dt){
+ const{hp,r}=UNITS[u.kind].tend;if(u.stand||u.phantom)return false;
+ const t=towers.filter(t=>!t.dir&&t.side==u.side&&t.lane===u.lane&&t.hp>0&&t.hp<t.max-1e-6&&dist(t,u)<=r).sort((a,b)=>dist(a,u)-dist(b,u))[0];if(!t)return false;
+ u.fix=t;if(gapTo(u,t)>6){walk(u,t,dt);return true}
+ u.halt=true;u.face={x:t.x,y:t.y};const n=Math.min(t.max-t.hp,hp*mendRoll(u,'fix',dt)*healRate(t));t.hp+=n;u.mended=(u.mended||0)+n;questMend(u.side,n);
+ u.fixed=(u.fixed||0)+dt;if(u.fixed>=.999){note(t,'수리 +'+Math.ceil(u.mended),'#8df09a');u.fixed=u.mended=0}
+ return true;
+}
+// 구조물을 회복한 양과 본부의 지금 체력을 퀘스트에 셈
+const questMend=(side,n)=>questStep(side,(g,v)=>g.type=='mend'?v+n:v);
+const questBase=side=>questStep(side,(g,v)=>g.type=='basehp'?Math.max(0,S.p[side].base.hp):v);
+// 전설의 대장장이의 불 뿜기. u.breath: 남은 시간, u.blow: 불을 뿜는 방향(쓸 때 정해지고 바뀌지 않음)
+// 원뿔 안의 적 유닛, 건물, 설치물이 맞고 본부와 드래곤은 맞지 않음
+function breathList(u,d,towers){
+ const{r,arc}=UNITS[u.kind].skill.breath,cos=Math.cos(arc);
+ return[...S.units.filter(o=>!immune(o)),...towers].filter(o=>{const x=o.x-u.x,y=o.y-u.y,k=Math.hypot(x,y);return o.side!=u.side&&o.hp>0&&k<=r+o.r&&(k<=u.r+o.r||x*d.x+y*d.y>=k*cos)});
+}
+function openBreath(u,s,foes,towers){
+ const d=ahead(u);if(u.whirl>0||!breathList(u,d,towers).length)return false; // 맞을 적이 없으면 에너지가 찬 채로 기다림
+ u.breath=s.time;u.blow=d;note(u,'불 뿜기!','#ff9d2e');return castFx(u,'breath',{tx:u.x+d.x*s.r,ty:u.y+d.y*s.r});
+}
+function breathe(u,towers,dt){
+ const s=UNITS[u.kind].skill.breath,beats=t=>Math.ceil(t/s.every-1e-6),was=u.breath;u.breath=was-dt>1e-6?was-dt:0;if(u.hp<=0)return;
+ u.face={x:u.x+u.blow.x*s.r,y:u.y+u.blow.y*s.r};
+ if(!stopped(u)&&beats(u.breath)<beats(was))for(const o of breathList(u,u.blow,towers))scorch(o,skillDmg(u,s.dmg));
+ if(!u.breath)craft(u.side,u);
+}

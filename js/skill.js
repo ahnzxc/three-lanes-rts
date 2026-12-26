@@ -3,8 +3,8 @@
 // 학회가 주문에 쓰는 진영의 마나(S.p[side].mana)와는 별개
 const energyOf=u=>u.energy||0;
 // 정화에 걸린 동안(silence)에는 차지 않음
-function addEnergy(u,n){if(UNITS[u.kind].skill&&!(u.silence>0))u.energy=Math.min(ENERGY.max,energyOf(u)+n)}
-const chargeEnergy=(u,dt)=>addEnergy(u,ENERGY.regen*dt);
+function addEnergy(u,n){if(UNITS[u.kind].skill&&!(u.silence>0))u.energy=Math.min(ENERGY.max,energyOf(u)+n*(1+gearOf(u,'energy')))}
+const chargeEnergy=(u,dt)=>addEnergy(u,ENERGY.regen*(u.haste>0?SPELLS.haste.rate:1)*dt);
 // 아군이 주문을 쓸 때마다 에너지를 얻는 유닛(비전 검사)
 function attuneAll(side){for(const u of S.units){const n=UNITS[u.kind].attune;if(n&&u.side===side&&u.hp>0&&!stopped(u))addEnergy(u,n)}}
 function gainEnergy(u){const s=UNITS[u.kind].skill;if(s)addEnergy(u,s.gain[0]+rand(s.gain[1]-s.gain[0]+1))}
@@ -14,7 +14,7 @@ function useSkill(u,foes,towers){
  const type=Object.keys(SKILLS).find(k=>s[k]);if(SKILLS[type](u,s[type],foes,towers))u.energy=0;
 }
 // 스킬 이펙트를 남김. 모양은 skillfx.js의 SKILL_FX, 숫자는 보이는 시간(초). o의 x, y는 이펙트의 중심(없으면 유닛의 자리), tx, ty는 이어지는 곳
-const FX_TIME={aura:1.2,heal:1.1,self:1,raise:1.3,swords:1,hell:1.1,quake:1,mirror:1,barrage:1.3,hook:.7,empower:1,seize:1.3};
+const FX_TIME={aura:1.2,heal:1.1,self:1,raise:1.3,swords:1,hell:1.1,quake:1,mirror:1,barrage:1.3,hook:.7,empower:1,seize:1.3,echo:1.2,breath:1,pour:.9};
 function castFx(u,skill,o){S.fx.push({id:newId(),skill,side:u.side,x:u.x,y:u.y,life:FX_TIME[skill],full:FX_TIME[skill],...o});return true}
 // 자신이나 r 안의 아군이 싸우고 있는지. 전진하는 동안 스킬을 헛되이 쓰지 않게 함
 const engaged=(u,r)=>u.fighting||S.units.some(o=>o.side==u.side&&o.hp>0&&o.fighting&&dist(o,u)<=r);
@@ -30,9 +30,11 @@ const SKILLS={
  swords:(u,s)=>{if(!dropSwords(u,s))return false;const d=ahead(u);return castFx(u,'swords',{n:s.n,tx:u.x+d.x*s.len,ty:u.y+d.y*s.len})}, // faith.js
  hell:(u,s)=>openHell(u,s)&&castFx(u,'hell',{x:S.hells.at(-1).x,y:S.hells.at(-1).y,r:s.r}),
  quake:(u,s)=>openQuake(u,s)&&castFx(u,'quake',{r:s.r}), // golem.js
- // 비전 검사: 싸우지 않을 때도 바로 씀. 방어막과 공격력 모두 사라지지 않고 쌓이므로 헛되지 않음
- empower(u,s){u.shield=(u.shield||0)+s.shield;u.rage=(u.rage||0)+s.atk;return castFx(u,'empower')},
- mirror:makePhantom,barrage,hook,seize
+ // 비전 검사: 싸우지 않을 때도 바로 씀. 방어막과 치명타 확률(u.edge) 모두 사라지지 않고 쌓이므로 헛되지 않음
+ empower(u,s){u.shield=(u.shield||0)+s.shield;u.edge=(u.edge||0)+s.crit;return castFx(u,'empower')},
+ // 마나 화수분: 진영의 마나를 채움. 마나가 이미 가득하면 에너지가 찬 채로 기다림. 싸우지 않을 때도 바로 씀
+ pour(u,s){const[lo,hi]=s.mana,got=gainPool(u.side,lo+rand(hi-lo+1));if(!got)return false;questWell(u.side,got);note(u,'마나 +'+got,'#8fc8ff');return castFx(u,'pour')},
+ mirror:makePhantom,barrage,hook,seize,echo,breath:openBreath // openBreath는 craft.js
 };
 // 이단심문관: 상대가 이번 라운드에 쓴 주문 중 하나를 1회용으로 얻음. 다음 턴이 시작되면 사라짐(startTurn). 이미 가지고 있거나 얻을 주문이 없으면 에너지가 찬 채로 기다림
 // 성국이 쓸 수 없는 주문은 제외: 골렘 창조(소모할 골렘이 없음), 금지된 맹세를 완료한 뒤의 축복
@@ -40,6 +42,12 @@ function seize(u){
  const P=S.p[u.side],list=P.loan?[]:S.p[1-u.side].used.filter(k=>k!='forge'&&!blessShut(u.side,k));if(!list.length)return false;
  P.loan=list[rand(list.length)];note(u,'이단 심문!','#ff9d6b');
  tell(u.side,`이단심문관이 '${SPELLS[P.loan].name}'의 1회용 주문을 얻었습니다. 다음 턴이 시작되면 사라집니다.`);return castFx(u,'seize');
+}
+// 대마법사: 우리 진영이 마지막으로 쓴 주문을 1회용으로 만듦. 마나는 들지 않지만 과부하는 늘어남(cast). 이미 1회용이 있거나 쓴 주문이 없으면 에너지가 찬 채로 기다림
+function echo(u){
+ const P=S.p[u.side],k=P.recent;if(P.loan||!k||blessShut(u.side,k))return false;
+ P.loan=k;note(u,'주문 메아리!','#ffe08a');
+ tell(u.side,`대마법사가 '${nameOf(k,u.side)}'의 1회용 주문을 만들었습니다. 다음 턴이 시작되면 사라집니다.`);return castFx(u,'echo');
 }
 // list에서 체력 비율이 가장 낮은 유닛을 회복
 function mendOne(u,list,hp){
@@ -53,7 +61,7 @@ const inAura=u=>S.units.some(c=>c.aura>0&&c.side==u.side&&c.hp>0&&dist(c,u)<=UNI
 function makePhantom(u,m){
  if(!engaged(u,m.r))return false;
  const t=S.units.filter(o=>o!==u&&o.side==u.side&&o.hp>0&&!o.phantom&&dist(o,u)<=m.r).sort((a,b)=>dist(a,u)-dist(b,u))[0];if(!t)return false;
- sortie(u.side,t.kind,t.lane,t.x+rand(21)-10,t.y+rand(21)-10);
+ sortie(u.side,t.kind,t.lane,t.x+rand(21)-10,t.y+rand(21)-10,t.items); // 빗자루를 탄 아군의 환영도 날아다님
  const p=S.units.at(-1);Object.assign(p,{hp:m.hp,max:m.hp,phantom:true,life:m.time});
  return castFx(u,'mirror',{tx:p.x,ty:p.y});
 }

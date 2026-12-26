@@ -3,16 +3,16 @@
 const boon=(side,id)=>S.p[side]&&S.p[side].boons[id]||0; // 드래곤은 진영이 없어서 0
 function gainFaith(side,n,o){if(S.p[side].nation!='holy')return;S.p[side].faith+=n;if(o)note(o,'신앙심 +'+n,'#fff3b0')}
 // 유닛의 체력을 회복하고 실제로 회복한 양을 돌려줌. 헌신의 맹세에서 셈
-function healUnit(u,n){
- n=Math.min(n,u.max-u.hp);if(!(n>0)||u.hp<=0)return 0;
+function healUnit(u,n){ // 화상에 걸려 있으면 줄어듦
+ n=Math.min(n*healRate(u),u.max-u.hp);if(!(n>0)||u.hp<=0)return 0;
  u.hp+=n;questStep(u.side,(g,v)=>g.type=='heal'?v+n:v);return n;
 }
 // 본부의 체력을 최대 체력까지 회복 (헌신의 맹세에서는 세지 않음)
-function healBase(side,n){const b=S.p[side].base;n=Math.min(n,b.max-b.hp);if(!(n>0)||b.hp<=0)return 0;b.hp+=n;note(b,'+'+Math.ceil(n),'#8df09a');return n}
+function healBase(side,n){const b=S.p[side].base;n=Math.min(n*healRate(b),b.max-b.hp);if(!(n>0)||b.hp<=0)return 0;b.hp+=n;note(b,'+'+Math.ceil(n),'#8df09a');return n}
 // 만물 창조: 시간이 지나면 본부의 체력을 모두 회복. 준비 시간에는 흐르지 않고 다음 라운드에 이어짐
 function genesisStep(dt){
  for(let side=0;side<2;side++){const P=S.p[side],b=P.base;if(!(P.genesis>0)||b.hp<=0||(P.genesis-=dt)>1e-6)continue;
-  P.genesis=0;healBase(side,b.max);S.fx.push({side,x:b.x,y:b.y,r:b.r+30,life:.8,line:'#fff3b0',fill:'#fff3b066'},{beam:'genesis',side,x:b.x,y:b.y,life:1.2,full:1.2});tell(side,'만물 창조로 본부의 체력이 모두 회복되었습니다.')}
+  P.genesis=0;healBase(side,b.max-b.hp);S.fx.push({side,x:b.x,y:b.y,r:b.r+30,life:.8,line:'#fff3b0',fill:'#fff3b066'},{beam:'genesis',side,x:b.x,y:b.y,life:1.2,full:1.2});tell(side,'만물 창조로 본부의 체력이 '+(b.hp<b.max-1e-6?'화상 때문에 절반만':'모두')+' 회복되었습니다.')}
 }
 // 성국의 기절(stun)과 수면(sleep). 자비의 맹세는 유닛마다 한 번만 셈
 function daze(side,t,key,time){
@@ -60,12 +60,16 @@ function cursed(side,k,x,y){
  return list.filter(t=>t.hp>0&&dist(t,at)<sp.r+t.r&&seenBy(eye,t)&&!nulled(side,t)).sort((a,b)=>dist(a,at)-dist(b,at))[0]||null;
 }
 // 축복과 저주가 쓴 뒤 시간이 지나 효과를 냄
+// 화염 장벽이 가로지르는 길의 방향. S.hells에 dir이 있으면 원이 아니라 길을 가로지르는 네모 범위
+const fireStrip=(x,y)=>({dir:onLane([0,1,2].map(l=>near(l,{x,y})).sort((a,b)=>a.d-b.d)[0].l,{x,y}).dir});
+const inHell=(z,o)=>z.dir?Math.abs(along(z,o))<SPELLS.firewall.half+o.r&&Math.abs((o.x-z.x)*z.dir.y-(o.y-z.y)*z.dir.x)<SPELLS.firewall.wide+o.r:dist(o,z)<z.r+o.r;
 function ripen({k,side,x,y}){
  const sp=SPELLS[k];
  if(k=='raise')raiseGraves(side,gravesIn(x,y,sp.r));
+ else if(k=='firewall')S.hells.push({side,x,y,r:sp.r,t:sp.time,every:sp.every,next:sp.every,dmg:sp.dmg,...fireStrip(x,y)});
  else if(k=='sanctum')S.sanctums.push({side,x,y,r:sp.r});
  else for(const u of S.units)if(u.side==side&&u.hp>0&&dist(u,{x,y})<sp.r+u.r)u.regen=sp.time;
- S.fx.push({spell:true,x,y,r:sp.r,life:SPELL_SHOW,side,line:sp.line,fill:sp.fill});
+ if(k!='firewall')S.fx.push({spell:true,x,y,r:sp.r,life:SPELL_SHOW,side,line:sp.line,fill:sp.fill});
 }
 // 치유, 회복, 성역의 회복. 성역이 겹쳐도 한 번만 회복
 function faithStep(dt){
@@ -86,20 +90,20 @@ function altarTurn(side){
 function ahead(u){const f=u.face||S.p[1-u.side].base,d=dist(u,f)||1;return{x:(f.x-u.x)/d,y:(f.y-u.y)/d}}
 const skillDmg=(u,n)=>n*(u.wither>0?SPELLS.wither.weak:1);
 function dropSwords(u,{len:L,half,n,dmg}){
- const d=ahead(u),list=S.units.filter(o=>{const x=o.x-u.x,y=o.y-u.y,a=x*d.x+y*d.y;return o.side!=u.side&&o.hp>0&&a>=0&&a<=L+o.r&&Math.abs(x*d.y-y*d.x)<=half+o.r});
+ const d=ahead(u),list=S.units.filter(o=>{const x=o.x-u.x,y=o.y-u.y,a=x*d.x+y*d.y;return o.side!=u.side&&o.hp>0&&!immune(o)&&a>=0&&a<=L+o.r&&Math.abs(x*d.y-y*d.x)<=half+o.r});
  if(!list.length)return false;
  for(const o of list)scorch(o,skillDmg(u,dmg),true);
  S.fx.push({side:u.side,swords:n,half,x:u.x,y:u.y,tx:u.x+d.x*L,ty:u.y+d.y*L,life:.7});return true;
 }
 function openHell(u,{ahead:far,r,time,every,dmg}){
  const d=ahead(u),z={side:u.side,x:u.x+d.x*far,y:u.y+d.y*far,r,t:time,every,next:every,dmg:skillDmg(u,dmg)};
- if(!S.units.some(o=>o.side!=u.side&&o.hp>0&&dist(o,z)<r+o.r))return false;
+ if(!S.units.some(o=>o.side!=u.side&&o.hp>0&&!immune(o)&&dist(o,z)<r+o.r))return false; // 피해를 받지 않는 가고일만 있으면 아낌
  S.hells.push(z);note(u,'지옥불!','#ff7a2e');return true;
 }
-// S.hells: 타천사의 지옥불과 거대 골렘의 지진(quake, 공중 유닛은 맞지 않음). 0.5초나 1초마다(every) 범위 안의 적 유닛에게 피해
+// S.hells: 타천사의 지옥불, 학회의 화염 장벽(dir), 거대 골렘의 지진(quake, 공중 유닛은 맞지 않음), 눈보라(ice, 건물과 설치물도 맞고 빙결에 걸림). 0.5초나 1초마다(every) 범위 안의 적 유닛에게 피해
 function hellStep(dt){
  for(const z of S.hells){z.t-=dt;z.next-=dt;
-  if(z.next<=1e-6){z.next+=z.every;for(const o of S.units)if(o.side!=z.side&&o.hp>0&&!(z.quake&&flying(o))&&dist(o,z)<z.r+o.r)scorch(o,z.dmg)}}
+  if(z.next<=1e-6){z.next+=z.every;for(const o of[...S.units,...(z.ice?S.p[1-z.side].towers.filter(t=>t.lane!==null):[])])if(o.side!=z.side&&o.hp>0&&!(z.quake&&flying(o))&&inHell(z,o)){scorch(o,z.dmg,false,false,z.ice?'ice':z.dir?'fire':'');if(z.ice)chillUp(o);if(z.dir)kindle(o)}}}
  S.hells=S.hells.filter(z=>z.t>1e-6);
 }
 

@@ -26,6 +26,6 @@ function forgeGolem(side,x,y){
 // 거대 골렘의 지진: 서 있는 곳에 피해를 주는 지역을 남김. 범위 안에 지상의 적 유닛이 없으면 에너지가 찬 채로 기다림(false)
 function openQuake(u,{r,time,every,dmg}){
  const z={side:u.side,x:u.x,y:u.y,r,t:time,every,next:every,dmg:skillDmg(u,dmg+(u.count||0)),quake:true};
- if(!S.units.some(o=>o.side!=u.side&&o.hp>0&&!flying(o)&&dist(o,z)<r+o.r))return false;
+ if(!S.units.some(o=>o.side!=u.side&&o.hp>0&&!flying(o)&&!immune(o)&&dist(o,z)<r+o.r))return false;
  S.hells.push(z);note(u,'지진!','#e8a95a');return true;
 }

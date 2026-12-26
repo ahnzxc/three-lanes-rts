@@ -21,6 +21,17 @@ const ICONS={
  holysword:`<path d="M13 9h6v15h-6z" fill="#8fdcff"/><path d="M16 9v15" stroke="#e2f8ff" stroke-width="2"/><path d="M8 7h16v3.500H8z" fill="#f2c14e"/><path d="M14.500 1h3v7h-3z" fill="#8a5a33"/><circle cx="16" cy="2" r="2" fill="#f2c14e"/><path d="M3 30l4-8 6-2 7 1 6 3 3 6z" fill="#8d929d"/><path d="M4 5l3 2M28 5l-3 2M5 14l3-1M27 14l-3-1" stroke="#ffe08a" stroke-width="2" stroke-linecap="round"/>`,
  // 공병: 안전모와 망치
  sapper:`<path d="M21 9l3-1 5 20-3 1z" fill="#b07a45"/><path d="M16 5l12-3 2 7-12 3z" fill="#aab4c3"/><circle cx="11" cy="19" r="7" fill="#ffd7ae"/><path d="M3 16Q3 8 11 8t8 8z" fill="#f2a03d"/><path d="M1 15h20v3H1z" fill="#d9822b"/><path d="M4 26h14l2 5H2z" fill="#4c8dff"/><g fill="#1d2433"><circle cx="8.500" cy="21" r="1"/><circle cx="13.500" cy="21" r="1"/></g>`,
+ // 장인: 두건과 보안경, 망치
+ artisan:`<path d="M22 12l3-1 4 18-3 1z" fill="#b07a45"/><path d="M17 8l11-3 2 6-11 3z" fill="#dfe6ee"/><circle cx="11" cy="17" r="7.500" fill="#ffd7ae"/><path d="M3 14Q3 5 11 5t8 9z" fill="#4c8dff"/><path d="M2 12h18v3H2z" fill="#4a3021"/><g fill="#8fdcff" stroke="#4a3021" stroke-width="1.200"><circle cx="8" cy="12.500" r="2.600"/><circle cx="14" cy="12.500" r="2.600"/></g><path d="M4 24h14l2 7H2z" fill="#e8dcc0"/><path d="M7 24h8v7H7z" fill="#7a4a2a"/><g fill="#1d2433"><circle cx="8.500" cy="19" r="1"/><circle cx="13.500" cy="19" r="1"/></g>`,
+ // 대장간: 화덕이 있는 돌집과 모루
+ smithy:`<path d="M23 3h5v12h-5z" fill="#6d7280"/><path d="M25.500 0q3 2 0 4-3-2 0-4z" fill="#ff7a2e"/><path d="M3 14h22v15H3z" fill="#8d929d"/><path d="M0 15l6-9h16l6 9z" fill="#4c8dff"/><path d="M6 29V19h10v10z" fill="#2b2320"/><path d="M11 29q-5-4 0-9 5 5 0 9z" fill="#ff7a2e"/><path d="M11 29q-2-2 0-5 2 3 0 5z" fill="#ffe08a"/><path d="M16 21h11q3 0 5-2-1 5-6 5v3h3v3H18v-3h3v-3q-4 0-5-3z" fill="#3a4150" stroke="#aab4c3" stroke-width="1"/>`,
+ // 전설의 대장장이: 불타는 머리와 수염, 달궈진 망치
+ mastersmith:`<path d="M12 0q6 5 3 9 5-1 5-5 4 6 0 12H4Q0 9 6 4q0 4 3 5-1-5 3-9z" fill="#ff9d2e"/><circle cx="12" cy="16" r="7.500" fill="#e8b088"/><path d="M4 12h16v3H4z" fill="#4c8dff"/><path d="M4 18q8 3 16 0 1 9-8 13-9-4-8-13z" fill="#d9541e"/><g fill="#1d2433"><circle cx="9" cy="17" r="1.100"/><circle cx="15" cy="17" r="1.100"/></g><path d="M24 14h3v17h-3z" fill="#8a5a33"/><path d="M19 7h13v8H19z" fill="#4a5160"/><path d="M28 7h4v8h-4z" fill="#ff7a2e"/><path d="M19 7h3v8h-3z" fill="#f2c14e"/>`,
+ // 장인 아이템: 금테를 두른 검, 방패, 지팡이, 활
+ itemsword:`<path d="M27 2l3 3-15 17-5-5z" fill="#eef4fb" stroke="#8793a5"/><path d="M27 4L13 19" stroke="#ff8a8a" stroke-width="1.600"/><path d="M6 15l11 11-2.500 2.500-11-11z" fill="#f2c14e"/><path d="M8 21l3 3-5 6-4-4z" fill="#8a5a33"/><circle cx="10.500" cy="21.500" r="2" fill="#e5534b"/>`,
+ itemshield:`<path d="M16 2q6 4 12 3 1 17-12 25Q3 22 4 5q6 1 12-3z" fill="#f2c14e"/><path d="M16 6q4 2.500 8.500 2.500Q24.500 20 16 26 7.500 20 7.500 8.500 12 8.500 16 6z" fill="#7d93b8"/><path d="M14 10h4v4h4v4h-4v5h-4v-5h-4v-4h4z" fill="#8df09a"/>`,
+ itemstaff:`<path d="M20 12L6 30" stroke="#8a5a33" stroke-width="3.500" stroke-linecap="round"/><path d="M15 12q-1-9 7-11 9 1 8 10-3 6-9 5" fill="none" stroke="#f2c14e" stroke-width="3" stroke-linecap="round"/><circle cx="22" cy="9" r="4.500" fill="#5fd4ff"/><circle cx="20.500" cy="7.500" r="1.500" fill="#fff"/><path d="M5 4v6M2 7h6M28 21v6M25 24h6" stroke="#8fe3ff" stroke-width="1.800" stroke-linecap="round"/>`,
+ itembow:`<path d="M8 3Q28 5 29 25" fill="none" stroke="#b07a45" stroke-width="4" stroke-linecap="round"/><path d="M14 5q9 4 13 13" fill="none" stroke="#f2c14e" stroke-width="2.500"/><path d="M8 3l21 22" stroke="#dfe6ee" stroke-width="1.200"/><path d="M4 28L24 8" stroke="#8a5a33" stroke-width="2.200"/><path d="M28 4l-2 8-6-6z" fill="#ff8a5a"/><path d="M4 28l1-6 5 5z" fill="#e5534b"/>`,
  // 일당백: 여러 자루의 창 앞에 홀로 선 검
  solo:`<circle cx="16" cy="17" r="13" fill="#ff7a2e44" stroke="#ffb36b" stroke-width="2"/><path d="M4 4l6 8M28 4l-6 8M2 14l7 3M30 14l-7 3" stroke="#aab4c3" stroke-width="2.500" stroke-linecap="round"/><path d="M13.500 20V6L16 2l2.500 4v14z" fill="#dfe6ee"/><path d="M9.500 20h13v3h-13z" fill="#f2c14e"/><path d="M14.500 23h3v6h-3z" fill="#8a5a33"/>`,
  // 휠윈드: 검을 휘감고 도는 바람
@@ -158,6 +169,8 @@ const ICONS={
  // 견습 법사: 마법사 모자와 별
  spellblade:`<path d="M27 1l3 3-15 17-4-4z" fill="#d9c8ff" stroke="#7a5fd0" stroke-width="1.500"/><path d="M7 14l11 11-2 2L5 16z" fill="#f2c14e"/><path d="M9 21l3 3-6 6-3-3z" fill="#4c8dff"/><path d="M8 1l1.500 4L14 6.500 9.500 8 8 12 6.500 8 2 6.500 6.500 5z" fill="#b48cff"/><path d="M26 19l1.200 3.300L30.500 23.500l-3.300 1.200L26 28l-1.200-3.300-3.300-1.200 3.300-1.200z" fill="#f1eaff"/>`,
  adept:`<path d="M1 23q15-7 28 0-14 7-28 0z" fill="#5b4fa0"/><path d="M6 21Q8 8 21 2q-3 5 4 19-10 4-19 0z" fill="#5b4fa0"/><path d="M6 20q9 4 19 0l-1-4q-9 4-17 0z" fill="#f2c14e"/><path d="M27 3l1.500 3.500L32 8l-3.500 1.500L27 13l-1.500-3.500L22 8l3.500-1.500z" fill="#ffe08a"/>`,
+ // 마나 화수분: 마나가 넘쳐흐르는 항아리
+ manapot:`<path d="M16 0q5 6 3.500 9.500-3.500 4-7 0Q11 6 16 0z" fill="#5fb4ff"/><path d="M9 13h14q8 6 6 12-2 6-8 6H11q-6 0-8-6-2-6 6-12z" fill="#8b80c4"/><path d="M3 20q13 5 26 0v5q-13 5-26 0z" fill="#4c8dff"/><ellipse cx="16" cy="13" rx="10" ry="3.500" fill="#f2c14e"/><ellipse cx="16" cy="12.500" rx="7.500" ry="2.200" fill="#6fdcff"/><path d="M22 13q5 1 4 7a2 2 0 0 1-4 0z" fill="#6fdcff"/><path d="M7 18q-2 3-1.500 6" fill="none" stroke="#d6cff5" stroke-width="2" stroke-linecap="round"/>`,
  // 찰흙 골렘: 네모난 얼굴과 주먹
  golem:`<path d="M7 5h18v13H7z" fill="#c99b78"/><path d="M3 16h26v13H3z" fill="#b98a68"/><path d="M0 17h8v12H0zM24 17h8v12h-8z" fill="#a4785a"/><path d="M10 10h4v4h-4zM18 10h4v4h-4z" fill="#8fe3ff"/><path d="M16 18l5 5-5 5-5-5z" fill="#4c8dff"/><path d="M7 5q4-5 8 0z" fill="#7fb35a"/>`,
  // 룬 골렘: 푸른 돌 골렘과 보랏빛 룬
@@ -169,8 +182,9 @@ const ICONS={
  philstone:`<path d="M12 1h8v9l9 16q1 5-4 5H7q-5 0-4-5l9-16z" fill="#bfeaff" opacity=".75"/><path d="M8 18h16l4.500 8q1 4-4 4h-17q-5 0-4-4z" fill="#8a3fc0"/><path d="M16 13l7 6-7 10-7-10z" fill="#e5354b"/><path d="M16 13l3 6-3 10-3-10z" fill="#ff8a98"/><path d="M11 0h10v3H11z" fill="#f2c14e"/>`,
  // 서리 마법사: 눈송이가 달린 지팡이
  froster:`<path d="M4 30L15 18" stroke="#8fb6d8" stroke-width="3.500" stroke-linecap="round"/><g stroke="#8fe3ff" stroke-width="2.800" stroke-linecap="round"><path d="M20 1v22M10.500 6.500l19 11M29.500 6.500l-19 11"/></g><g stroke="#fff" stroke-width="1.800" stroke-linecap="round" fill="none"><path d="M17 3l3 3 3-3M17 21l3-3 3 3"/></g><circle cx="20" cy="12" r="3" fill="#fff"/>`,
- // 빗자루 기수: 날아가는 빗자루
- broom:`<path d="M12 20L30 5" stroke="#b07a45" stroke-width="3.500" stroke-linecap="round"/><path d="M15 17L9 13Q3 18 1 30q12-1 18-8z" fill="#e8c765"/><path d="M8 14l11 9-2 2L6 16z" fill="#e5534b"/><path d="M3 5h9M1 10h6M24 25h7M21 30h7" stroke="#bfeaff" stroke-width="2" stroke-linecap="round"/>`,
+ // 공중부양 빗자루: 날아가는 빗자루
+ gargoyle:`<path d="M12 14Q6 3 0 6q1 6 3 8-1 5 2 6 1 5 8 4zM20 14q6-11 12-8-1 6-3 8 1 5-2 6-1 5-8 4z" fill="#4d5462"/><path d="M11 17h10l3 13H8z" fill="#7d8594"/><path d="M14 19h4v9h-4z" fill="#4c8dff"/><path d="M10 9L8 1l6 5zM22 9l2-8-6 5z" fill="#5b6270"/><circle cx="16" cy="11" r="6.500" fill="#949cab"/><circle cx="13.500" cy="10.500" r="1.400" fill="#7dffe0"/><circle cx="18.500" cy="10.500" r="1.400" fill="#7dffe0"/><path d="M13 14h6l-1 4-1-2h-2l-1 2z" fill="#f0e6d0"/>`,
+ skybroom:`<path d="M12 20L30 5" stroke="#b07a45" stroke-width="3.500" stroke-linecap="round"/><path d="M15 17L9 13Q3 18 1 30q12-1 18-8z" fill="#e8c765"/><path d="M8 14l11 9-2 2L6 16z" fill="#e5534b"/><path d="M3 5h9M1 10h6M24 25h7M21 30h7" stroke="#bfeaff" stroke-width="2" stroke-linecap="round"/>`,
  // 화염 마법사: 손 위의 불꽃
  pyro:`<path d="M16 1q9 7 8 15-1 8-8 8t-8-7q0-5 3-8 1 3 3 3 1-5 2-11z" fill="#ff7a2e"/><path d="M16 11q5 4 4 8-1 4-4 4t-4-4q1-4 4-8z" fill="#ffe08a"/><path d="M4 22q6 5 12 5t12-5l2 3q-6 7-14 7T2 25z" fill="#d99f6c"/>`,
  // 거울 환술사: 손거울과 비친 그림자
@@ -186,6 +200,12 @@ const ICONS={
  // 룬 장벽: 룬이 빛나는 두 기둥 사이의 벽
  runewall:`<path d="M7 9h18v19H7z" fill="#b48cff"/><path d="M1 7l4-5 4 5v23H1zM23 7l4-5 4 5v23h-8z" fill="#8b80aa"/><path d="M5 10v12M5 12l2 3M27 10v12M27 12l-2 3" stroke="#8fe3ff" stroke-width="2"/><path d="M16 12l6 7-6 7-6-7z" fill="#4c8dff"/><circle cx="16" cy="19" r="2.500" fill="#fff3b0"/>`,
  // 눈보라: 눈송이와 고드름
+ firewall:`<path d="M1 26h30v5H1z" fill="#8a5a3f"/><path d="M1 27Q0 17 6 9q1 6 4 8 0-9 6-16 1 9 5 13 2-3 4-6 7 9 6 19z" fill="#e5534b"/><path d="M4 27q0-6 4-10 2 5 4 5 0-8 4-13 2 9 5 12 2-1 3-4 5 5 4 10z" fill="#ff9d2e"/><path d="M8 27q0-4 2-5l3 3 3-8 4 8 3-3q2 2 1 5z" fill="#ffd65a"/>`,
+ ignite:`<path d="M3 31l3-6 3 3-5 3z" fill="#8a5a33"/><path d="M4 21l7 7-2 2-7-7z" fill="#f2c14e"/><path d="M8 24L24 7l2 2L11 26z" fill="#dfe6ee"/><path d="M12 21q-3-7 2-11 0 3 2 4-1-7 5-12 0 5 3 7 0-4 3-6 5 9-1 15-5 6-14 3z" fill="#ff7a2e"/><path d="M15 19q-1-4 2-6 0 2 2 3 0-5 3-8 1 4 3 5 1 4-3 6-4 2-7 0z" fill="#ffd65a"/>`,
+ condense:`<path d="M16 5l8 7-3 12H11L8 12z" fill="#6fdcff"/><path d="M16 5l3 8-3 11-3-11z" fill="#e8fbff"/><path d="M1 1l8 3-5 5zM31 1l-8 3 5 5zM1 31l8-3-5-5zM31 31l-8-3 5-5z" fill="#b48cff"/>`,
+ critmax:`<path d="M16 0l4 9 10-3-5 9 7 6-10 1-1 10-6-7-8 6 1-10-8-4 9-4-3-9 8 5z" fill="#b48cff"/><path d="M16 7l2 6 6-1-4 5 3 4-6 0-2 5-3-5-6 1 4-5-3-5 6 1z" fill="#ffd65a"/><circle cx="15.500" cy="16.500" r="3" fill="#fff"/>`,
+ firemaster:`<circle cx="16" cy="16" r="14.500" fill="#8f2a1c" stroke="#ffd65a" stroke-width="1.500"/><path d="M16 4q8 7 7 14-1 8-7 8t-7-8q0-4 3-6 0 3 2 4 2-6 2-12z" fill="#ff7a2e"/><path d="M16 14q4 4 3 8-1 3-3 3t-3-3q0-4 3-8z" fill="#ffe08a"/>`,
+ frostmaster:`<circle cx="16" cy="16" r="14.500" fill="#2f5fa8" stroke="#dff9ff" stroke-width="1.500"/><g stroke="#8fe3ff" stroke-width="2.400" stroke-linecap="round"><path d="M16 5v22M6.500 10.500l19 11M25.500 10.500l-19 11"/></g><g stroke="#fff" stroke-width="1.600" fill="none" stroke-linecap="round"><path d="M13 7l3 3 3-3M13 25l3-3 3 3M7 14l4-1-1-4M25 18l-4 1 1 4M7 18l4 1-1 4M25 14l-4-1 1-4"/></g>`,
  blizzard:`<path d="M2 31l4-13 4 13zM11 31l5-17 5 17zM22 31l4-12 4 12z" fill="#8fe3ff"/><g stroke="#fff" stroke-width="2.200" stroke-linecap="round"><path d="M8 2v10M3.500 4.500l9 5M12.500 4.500l-9 5M24 3v10M19.500 5.500l9 5M28.500 5.500l-9 5"/></g>`,
  // 연쇄 번개: 적 사이를 잇는 번개
  // 순간 결빙: 얼음덩이에 갇힌 사람
@@ -195,6 +215,10 @@ const ICONS={
  chain:`<path d="M12 0L4 14h6L6 26l9-5 2 6 8-9 1 7 6-6" fill="none" stroke="#ffe08a" stroke-width="3.500" stroke-linejoin="round"/><g fill="#e5534b"><circle cx="5" cy="27" r="3"/><circle cx="17" cy="28" r="3"/><circle cx="28" cy="25" r="3"/></g>`,
  // 공간 이동: 차원문과 뒤로 가는 화살표
  portal:`<path d="M5 30V15a11 12 0 0 1 22 0v15h-5V15a6 7 0 0 0-12 0v15z" fill="#8b93a6"/><path d="M10 30V15a6 7 0 0 1 12 0v15z" fill="#7a5fd0"/><path d="M16 11l6 7h-4v8h-4v-8h-4z" fill="#fff"/><circle cx="16" cy="4" r="2.500" fill="#f2c14e"/>`,
+ // 시간 가속: 뒤로 바람을 남기는 시계
+ haste:`<path d="M1 9h9M0 16h7M1 23h9" stroke="#c9b0ff" stroke-width="2.600" stroke-linecap="round"/><circle cx="20" cy="17" r="11" fill="#7a5fd0" stroke="#f2c14e" stroke-width="2.500"/><circle cx="20" cy="17" r="7.500" fill="#f4effc"/><path d="M20 12v5l4 3" fill="none" stroke="#33264f" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/><path d="M17 2h6v3h-6z" fill="#f2c14e"/>`,
+ // 마나 순환: 물방울을 감싸고 도는 화살표
+ manaflow:`<path d="M16 8q7 8 4 12-4 5-8 0-3-4 4-12z" fill="#6fdcff"/><g fill="none" stroke="#b48cff" stroke-width="3" stroke-linecap="round"><path d="M4 19A12.500 12.500 0 0 1 23 5"/><path d="M28 13A12.500 12.500 0 0 1 9 27"/></g><path d="M20 0l9 6-9 5zM12 32l-9-6 9-5z" fill="#b48cff"/>`,
  push:`<ellipse cx="22" cy="16" rx="9" ry="14" fill="#7a5fd0"/><ellipse cx="22" cy="16" rx="5.500" ry="10" fill="#d9c8ff"/><path d="M24 13H11V7L0 16l11 9v-6h13z" fill="#fff"/>`,
  // 유성 낙하: 불꼬리가 달린 바위
  meteor:`<path d="M32 0L8 13l8 14z" fill="#e5534b"/><path d="M30 3L10 14l6 10z" fill="#ff9d2e"/><path d="M4 17l7-6 8 2 3 8-4 8-9 2-6-6z" fill="#8a6a78"/><path d="M8 17l4-2 2 4-4 2zM14 24l4-1-2 4z" fill="#ffd65a"/>`,
