@@ -9,7 +9,7 @@ LANES.forEach((l,k)=>{const p=l.map(q=>W(...q));for(let i=1;i<p.length;i++){cons
  p.forEach(q=>add(new T.Mesh(cyl(.75,.75,.1,24),road),q.x,.045+k*.003,q.z))});
 for(const[x,y]of[[528,528],[416,688],[672,400],[1072,1072],[1200,928],[944,1200],[528,848],[1056,736],[360,480],[420,960],[620,680],[800,340],[960,460],[330,860],[1240,1120],[1180,640],[980,980],[800,1260],[640,1140],[1270,740]]){const p=W(x*MAP/1600,y*MAP/1600);
  add(build([[cyl(.15,.2,.6,8),'#7a5232',0,.3],[cone(.75,1.3,8),'#2f6b3c',0,1.1],[cone(.55,1,8),'#3c8049',0,1.8]]),p.x,0,p.z)}
-// 본부. 왕국은 성, 성국은 성당, 자유 도시 연합은 시청, 학회는 꼭대기에 태양이 있는 별탑. 진영마다 모두 만들어 두고 draw.js가 고른 세력의 것만 보이게 함
+// 본부. 왕국은 성, 성국은 성당, 학회는 꼭대기에 태양이 있는 별탑. 진영마다 모두 만들어 두고 draw.js가 고른 세력의 것만 보이게 함
 // 성: 네 귀퉁이에 둥근 탑이 있는 성벽, 앞쪽 성문, 가운데 높은 본성과 깃발
 const castle=c=>{const LIGHT='#e3e7ed',WALL='#cfd5de',DARK='#9aa3b1',parts=[
   [box(2.3,.2,2.2),'#a8987a',0,.1], // 안뜰
@@ -40,17 +40,6 @@ const cathedral=c=>{const GLASS='#5f8fd8',SLATE='#66708a',parts=[
  for(const dx of[-.88,.88])parts.push([box(.56,1.75,.56),HOLY_W,dx,1.01,.9],[box(.66,.1,.66),GOLD_C,dx,1.9,.9],[spire(.38,.9),c,dx,2.4,.9],...cross(dx,2.75,.9,.6),
   [box(.18,.5,.06),GLASS,dx,1.35,1.19],[box(.2,.5,.06),GLASS,dx,.7,-.01]);
  return build(parts)};
-// 시청: 가운데 시계탑, 아치가 늘어선 회관, 양옆의 상인 집과 부두 짐
-const cityhall=c=>{const parts=[
-  [box(2.7,.14,2.6),'#cbbfa8',0,.07],[box(1.7,1.05,1.2),CREAM,0,.66,-.15],[gable(1.35,.6,1.8).rotateY(Math.PI/2),c,0,1.48,-.15], // 회관
-  [box(.6,2.5,.6),'#f0dfbf',0,1.35,.35],[box(.74,.12,.74),GOLD_C,0,2.6,.35],[spire(.52,.95),c,0,3.13,.35],[cyl(.035,.035,.6,6),'#1d2433',0,3.8,.35],[box(.5,.28,.05),c,.27,3.95,.35], // 시계탑과 깃발
-  [cyl(.24,.24,.06,18),GOLD_C,0,2.15,.66,Math.PI/2],[cyl(.19,.19,.08,18),'#ffffff',0,2.15,.67,Math.PI/2],[box(.04,.16,.1),'#1d2433',0,2.21,.68],[box(.12,.04,.1),'#1d2433',.05,2.15,.68],
-  [box(.3,.5,.08),'#8a5a33',0,.4,.66],[cyl(.15,.15,.08,14),'#8a5a33',0,.65,.66,Math.PI/2]];
- for(const s of[-1,1]){
-  for(const x of[.42,.68])parts.push([box(.17,.42,.06),'#6d5a48',s*x,.4,.47],[box(.17,.24,.06),'#7cc4f0',s*x,.92,.47]);
-  parts.push([box(.7,.85,.7),s<0?'#e8c9a0':'#f3d9b8',s*.92,.56,.72],[gable(.85,.5,.8),c,s*.92,1.23,.72],[box(.2,.34,.06),'#8a5a33',s*.92,.34,1.09],[box(.16,.18,.06),'#ffe08a',s*.92,.75,1.09])}
- parts.push([box(.3,.3,.3),'#c79a62',-.32,.29,1.1],[box(.24,.24,.24),WOOD,-.28,.55,1.08],[cyl(.15,.15,.34,10),WOOD,.34,.3,1.1]);
- return build(parts)};
 // 별탑: 가운데 높은 마탑 위의 태양과 그 둘레를 도는 행성들, 양옆의 작은 탑과 수정, 뒤쪽의 둥근 천문대
 const magetower=c=>{const STONE_W='#f4effc',parts=[
   [cyl(1.35,1.42,.14,16),'#a99fc4',0,.07],[cyl(1.15,1.2,.12,16),'#d9d0ec',0,.18],
@@ -61,7 +50,7 @@ const magetower=c=>{const STONE_W='#f4effc',parts=[
  for(const s of[-1,1])parts.push([cyl(.3,.36,1.15,10),STONE_W,s*.98,.7,.35],[cyl(.38,.32,.12,10),GOLD_C,s*.98,1.3,.35],[cone(.46,.85,10),c,s*.98,1.78,.35],[box(.14,.26,.08),'#ffe9a0',s*.98,.85,.68],
   [cone(.13,.5,6),'#b48cff',s*.55,.48,1],[cone(.09,.32,6),ICE,s*.72,.4,1.05]);
  return build(parts)};
-const HQ=[[LO,HI,0],[HI,LO,1]].map(([x,y,s])=>{const p=W(x,y),o={};for(const[n,f]of Object.entries({kingdom:castle,holy:cathedral,league:cityhall,academy:magetower,union:hornhall})){const m=o[n]=add(f(COL[s]),p.x,0,p.z);m.scale.setScalar(.82);m.visible=n=='kingdom'}return o});
+const HQ=[[LO,HI,0],[HI,LO,1]].map(([x,y,s])=>{const p=W(x,y),o={};for(const[n,f]of Object.entries({kingdom:castle,holy:cathedral,academy:magetower,union:hornhall})){const m=o[n]=add(f(COL[s]),p.x,0,p.z);m.scale.setScalar(.82);m.visible=n=='kingdom'}return o});
 // 길목 거점의 깃발: 유닛을 가리지 않게 길 옆(위쪽)에 세움. 주인 없음, 내 진영, 상대 진영 순서로 만들어 두고 draw.js가 하나만 보이게 함
 const postFlags=POSTS.map(q=>{const p=W(q.x-44,q.y-44);return['#c9ced8',...COL].map(c=>{const m=add(build([
   [cyl(.62,.7,.2,8),'#8b919c',0,.1],[cyl(.42,.5,.22,8),'#b9bfca',0,.3],[cyl(.07,.08,2.9,8),'#7a5232',0,1.8],[ball(.15),'#f2c14e',0,3.3],[box(1.25,.8,.07),c,.68,2.75],[box(1.25,.14,.09),'#f7f3e6',.68,2.42]]),p.x,0,p.z);m.visible=false;return m})});

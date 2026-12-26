@@ -7,7 +7,7 @@ function dragonStep(dt){
  for(const u of S.units){if(u.hp<=0)continue;const k=dist(d,u)-d.r-u.r;if(k<=best){best=k;tg=u}}
  if(!tg)return;
  d.face={x:tg.x,y:tg.y};
- if(d.cd<=0){strike(d,tg,d.atk);d.cd=DRAGON.cd;S.fx.push({x:d.x,y:d.y,tx:tg.x,ty:tg.y,life:.25,col:'#ff8a3a',w:5})}
+ if(d.cd<=0){strike(d,tg,d.atk);d.cd=DRAGON.cd}
 }
 // 상자를 든 유닛은 싸우지 않고 길을 되돌아가 본부에 전달
 function carry(u,dt){
@@ -18,8 +18,7 @@ function carry(u,dt){
   questStep(u.side,(g,n)=>g.type=='chest'?n+1:n);
   return;
  }
- const s=project(u.lane,u)+(u.side?40:-40),p=point(u.lane,s);
- walk(u,s<40||s>len(u.lane)-40?home:{x:p.x+u.off.x,y:p.y+u.off.y},dt);
+ walk(u,nextSpot(u,u.side?1:-1)||home,dt);
 }
 function pickUp(u){
  u.chest=true;S.chest=null;reveal(u);

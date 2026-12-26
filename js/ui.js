@@ -71,7 +71,7 @@ function ui(){
  // 라운드 중에는 유닛과 주문만 살 수 있고, 유닛은 마지막 턴부터 살 수 없음
  const sells=c=>(!P.nation||NATIONS[P.nation].tiers.flat().some(k=>SHOP[c][1][k]))&&(prep||SHOP[c][1]===SPELLS||SHOP[c][1]===GOODS&&!locked());if(shopTab!==null&&!sells(shopTab))shopTab=null;
  document.querySelectorAll('[data-cat]').forEach(b=>{const c=+b.dataset.cat;b.classList.toggle('on',c===shopTab);b.style.display=sells(c)?'':'none';
-  const spell=SHOP[c][1]===SPELLS,t=SHOP[c][0]+(spell?` (사용 ${P.tried.length}/${spellMax(P)}종)`:'')+(prep?'':' 추가 구매'+(!spell&&fairPrice(0)?'':spell?' · 10% 비쌈':' (10% 비쌈)'));if(b.textContent!=t)b.textContent=t});
+  const spell=SHOP[c][1]===SPELLS,t=SHOP[c][0]+(spell?` (사용 ${P.tried.length}/${spellMax(P)}종)`:'')+(prep?'':' 추가 구매'+(spell?' · 10% 비쌈':' (10% 비쌈)'));if(b.textContent!=t)b.textContent=t});
  document.querySelectorAll('[data-tactic]').forEach(b=>{const k=b.dataset.tactic;
   if(TACTICS[k].toggle){const on=P.muster,t=on?'해제':TACTICS[k].short,c=b.querySelector('.cost');b.disabled=!canMuster(0);b.classList.toggle('on',on);if(c.textContent!=t){c.textContent=t;b.setAttribute('aria-label','전술: '+TACTICS[k].name+(on?' 해제':''))}return} // 총동원령
   b.disabled=prep||S.over||k=='stand'&&standOver();b.classList.toggle('on',!!aim&&aim.k==k)});

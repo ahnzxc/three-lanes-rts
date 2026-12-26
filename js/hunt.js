@@ -7,7 +7,7 @@ const HIDDEN=1e9;
 const sees=(u,o)=>!(o.veil>0)||u.veil>0;
 // 은신이 풀림. 이미 드러난 유닛도 다시 숨을 때까지의 시간을 처음부터 셈
 function reveal(u){u.veil=0;u.bare=VEIL.again}
-const hampered=u=>stopped(u)||u.root>0||u.chill>0||u.net>0||u.silence>0||u.wither>0; // 방해 효과를 받는 중
+const hampered=u=>stopped(u)||u.root>0||u.chill>0||u.silence>0||u.wither>0; // 방해 효과를 받는 중
 const exposed=u=>{const e=S.p[1-u.side];return dist(u,e.base)<VEIL.base||e.towers.some(t=>t.lane!==null&&t.hp>0&&dist(u,t)<VEIL.tower)}; // 적 건물, 설치물, 본부와 가까움
 const canVeil=u=>u.hp>0&&!u.phantom&&!u.chest&&!airUnit(u)&&!(u.prey>0)&&!hampered(u)&&!exposed(u);
 // 은신 중의 첫 공격이 기습인지 (반드시 치명타). 적 유닛에게만, 유닛마다 VEIL.ambush초에 한 번
@@ -63,6 +63,6 @@ function pierce(u,{len:L,half,dmg},foes){
  const t=foes.filter(f=>f.hp>0&&UNITS[f.kind]&&dist(u,f)<=L+f.r).sort((a,b)=>dist(u,a)-dist(u,b))[0];if(!t)return false;
  const d=dist(u,t)||1,x=(t.x-u.x)/d,y=(t.y-u.y)/d;u.face={x:t.x,y:t.y};
  for(const f of S.units){const a=(f.x-u.x)*x+(f.y-u.y)*y;if(f.side===u.side||f.hp<=0||a<0||a>L+f.r||Math.abs((f.x-u.x)*y-(f.y-u.y)*x)>half+f.r)continue;
-  scorch(f,skillDmg(u,dmg),true);track(f)}
+  scorch(f,skillDmg(u,dmg),true,'',{k:'arrow',from:u,lag:Math.min(.12,.02+a/2000)});track(f)}
  return castFx(u,'pierce',{tx:u.x+x*L,ty:u.y+y*L});
 }

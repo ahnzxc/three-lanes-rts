@@ -92,7 +92,7 @@ const skillDmg=(u,n)=>n*(u.wither>0?SPELLS.wither.weak:1);
 function dropSwords(u,{len:L,half,n,dmg}){
  const d=ahead(u),list=S.units.filter(o=>{const x=o.x-u.x,y=o.y-u.y,a=x*d.x+y*d.y;return o.side!=u.side&&o.hp>0&&!immune(o)&&a>=0&&a<=L+o.r&&Math.abs(x*d.y-y*d.x)<=half+o.r});
  if(!list.some(o=>!(o.veil>0)))return false;
- for(const o of list)scorch(o,skillDmg(u,dmg),true);
+ for(const o of list)scorch(o,skillDmg(u,dmg),true,'',{k:'holy',lag:.2}); // lag: 하늘에서 떨어지는 칼이 꽂히는 때
  S.fx.push({side:u.side,swords:n,half,x:u.x,y:u.y,tx:u.x+d.x*L,ty:u.y+d.y*L,life:.7});return true;
 }
 function openHell(u,{ahead:far,r,time,every,dmg}){
@@ -103,7 +103,7 @@ function openHell(u,{ahead:far,r,time,every,dmg}){
 // S.hells: 타천사의 지옥불, 학회의 화염 장벽(dir), 거대 골렘의 지진(quake, 공중 유닛은 맞지 않음), 눈보라(ice, 건물과 설치물도 맞고 빙결에 걸림). 0.5초나 1초마다(every) 범위 안의 적 유닛에게 피해
 function hellStep(dt){
  for(const z of S.hells){z.t-=dt;z.next-=dt;
-  if(z.next<=1e-6){z.next+=z.every;for(const o of[...S.units,...(z.ice?S.p[1-z.side].towers.filter(t=>t.lane!==null):[])])if(o.side!=z.side&&o.hp>0&&!(z.quake&&flying(o))&&inHell(z,o)){scorch(o,z.dmg,false,false,z.ice?'ice':z.dir?'fire':'');if(z.ice)chillUp(o);if(z.dir)kindle(o)}}}
+  if(z.next<=1e-6){z.next+=z.every;for(const o of[...S.units,...(z.ice?S.p[1-z.side].towers.filter(t=>t.lane!==null):[])])if(o.side!=z.side&&o.hp>0&&!(z.quake&&airUnit(o))&&inHell(z,o)){scorch(o,z.dmg,false,z.ice?'ice':z.dir?'fire':'',z.ice?{k:'frost',soft:true}:z.dir?{k:'fire',soft:true}:{k:z.quake?'rock':'fire'});if(z.ice)chillUp(o);if(z.dir)kindle(o)}}}
  S.hells=S.hells.filter(z=>z.t>1e-6);
 }
 

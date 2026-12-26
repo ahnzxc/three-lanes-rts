@@ -87,17 +87,6 @@ const SKILL_FX={
   }else{const t=(k-.35)/.65,o=easeOut(t);glow(p,50*(1-t),'230,220,255',1);ring(f.tx,f.ty,42*o,'#e3d6ff','#b48cff33');
    for(let i=0;i<16;i++){const c=i*2.4,d=(16+i%4*13)*o*s;chip({x:p.x+Math.cos(c)*d,y:p.y+Math.sin(c)*d*1.1+t*t*22*s},4+i%3*2.5,c+t*7,['#ffffff','#a9c4ff','#d9c8ff'][i%3])}}
  },
- // 대제독: 하늘에서 포탄이 잇따라 떨어져 터짐
- barrage(f,k){
-  fade((1-k)*3);ring(f.x,f.y,f.r,'#ff9d2e','#ff7a2e22');
-  glow(up(f.tx,f.ty,35),16*(1-clamp01(k*4)),'255,200,110',1);
-  for(let i=0;i<7;i++){const a=i*2.4,d=i?f.r*(.35+i%3*.22):0,x=f.x+Math.cos(a)*d,y=f.y+Math.sin(a)*d,t0=i*.075,t=(k-t0)/.16;
-   if(t<0)continue;
-   if(t<1){fade(1);const p=up(x,y,(1-t)*230),q=up(x,y,(1-t)*230+45);g.strokeStyle='#ffb03a99';g.lineWidth=Math.max(1,4*fxPx);g.beginPath();g.moveTo(q.x,q.y);g.lineTo(p.x,p.y);g.stroke();dot(p,6,'#20242e');dot({x:p.x-1.5*fxPx,y:p.y-1.5*fxPx},2,'#8a93a8');continue}
-   const b=clamp01((k-t0-.16)/.35);if(b>=1)continue;const p=up(x,y,10+b*22),z=i?1:1.4;
-   fade((1-b)*.7);for(let j=0;j<4;j++)dot({x:p.x+Math.cos(j*1.6+i)*14*b*fxPx,y:p.y-Math.sin(j*1.6+i)*9*b*fxPx},(9+b*9)*z,'#4a4550');
-   fade((1-b)*1.6);dot(p,20*z*easeOut(b*2+.3)*(1-b*.5),'#ff5a1e');dot(p,13*z*(1-b),'#ffb03a');dot(p,7*z*(1-b),'#fff3c4')}
- },
  // 비전 검사: 몸을 감싸는 보랏빛 방어막과, 둘레를 돌다가 몸으로 모여드는 마법 칼 다섯 자루
  empower(f,k){
   const o=easeOut(k*4),p=up(f.x,f.y,26),s=fxPx,r=30*o;fade((1-k)*2);
@@ -148,14 +137,6 @@ const SKILL_FX={
   if(k<.5){glow(p,20,'200,255,122',.9);const r=(x,y)=>({x:p.x+(Math.cos(c)*x-Math.sin(c)*y)*s,y:p.y+(Math.sin(c)*x+Math.cos(c)*y)*s});path([r(16,0),r(-6,-8),r(-1,0),r(-6,8)],'#f4ffe6','#3f7a3c',1.6)}
   for(let i=0;i<14;i++){const e=(i+.5)/14;if(e>h)continue;const m=at(e),w=i*2.4+k*9,d=(5+k*24)*s;chip({x:m.x+Math.cos(w)*d,y:m.y+Math.sin(w)*d*.6},3.4*(1-k*.6),w,i%3?'#7fc24a':'#e8b04a')}
   g.lineCap='butt';
- },
- // 갈고리 선원: 쇠사슬 달린 갈고리가 적이 있던 곳까지 뻗었다가 감겨 돌아옴
- hook(f,k){
-  const out=k<.2?easeOut(k/.2):1-easeOut((k-.2)/.8)*.85,a=up(f.x,f.y,20),e=up(f.tx,f.ty,20),b={x:a.x+(e.x-a.x)*out,y:a.y+(e.y-a.y)*out},d=Math.hypot(b.x-a.x,b.y-a.y),c=Math.atan2(e.y-a.y,e.x-a.x),s=fxPx;fade((1-k)*3);
-  if(k<.6){const t=k/.6;ring(f.tx,f.ty,10+24*t,'#ffe9c0','#d9b98144');for(let i=0;i<8;i++){const q=i*Math.PI/4;chip({x:e.x+Math.cos(q)*(10+26*t)*s,y:e.y+Math.sin(q)*(8+18*t)*s},3.5*(1-t),q,'#ffe08a')}}
-  const n=Math.max(1,Math.floor(d/(8*s)));for(let i=0;i<=n;i++){const t=i/n;g.beginPath();g.ellipse(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t,5.5*s,(i%2?1.5:3.5)*s,c,0,7);g.strokeStyle='#2a2f3a';g.lineWidth=Math.max(1.5,4*s);g.stroke();g.strokeStyle='#dfe6f2';g.lineWidth=Math.max(.8,2*s);g.stroke()}
-  g.save();g.translate(b.x,b.y);g.rotate(c);g.scale(s,s);g.lineCap='round';
-  for(const[w,col]of[[9,'#2a2f3a'],[5,'#f2f6ff']]){g.strokeStyle=col;g.lineWidth=w;g.beginPath();g.moveTo(-4,0);g.lineTo(10,0);g.arc(10,9,9,-Math.PI/2,Math.PI*.8);g.stroke()}g.restore();
  }
 };
 // 불을 뿜는 동안의 원뿔 불길. 입에서 흰빛으로 나와 멀어질수록 붉어지며 퍼짐

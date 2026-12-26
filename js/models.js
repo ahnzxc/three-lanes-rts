@@ -90,7 +90,6 @@ const batWing=(s,col,bone,k=1,x=.2,y=1.05,z=-.36)=>{const p=[[0,.1],[.45,.62],[1
 const beardOf=(col,y,z,w=.3,len=.5)=>[[ball(w).scale(1,.75,.8),col,0,y,z],[cone(w*.72,len,8).scale(1,1,.7),col,0,y-len*.42,z+.06,Math.PI-.12]];
 // 심지가 밝은 불꽃
 const flame=(x,y,z,k=1)=>[[cone(.24*k,.7*k,8),'#ff7a2e',x,y+.3*k,z],[ball(.23*k),'#ff7a2e',x,y+.02*k,z],...noInk([[cone(.14*k,.42*k,8),'#ffd65a',x,y+.17*k,z+.14*k],[ball(.13*k),'#ffd65a',x,y,z+.14*k]])];
-const plainLeg=build([[box(.22,.34,.3),'#5a3d2b',0,-.17,.02]]);
 // 보병: 챙이 있는 투구와 볏, 사슬 갑옷 위의 겉옷, 쇠테 두른 둥근 방패, 넓은 검
 const soldierParts=COL.map(c=>({
  body:sculpt([[cyl(.42,.47,.16),STEEL_D,0,.38],[cyl(.3,.43,.56,16),c,0,.66],...belt(.42,.5),...sleeves(STEEL_D,{left:[.46,.74,.2],hand:false}),...pads(STEEL,.18,.38,.96),[cyl(.25,.34,.12),STEEL_D,0,.95],
@@ -187,7 +186,7 @@ const wallParts=COL.map(c=>build([...[-.66,-.33,0,.33,.66].flatMap((x,i)=>[[cyl(
 // 성벽: 돌로 쌓고 위에 톱니 모양 흉벽
 const rampartParts=COL.map(c=>build([[box(1.64,.85,.36),'#aeb6c2',0,.42],...[-.66,-.22,.22,.66].map(x=>[box(.28,.26,.36),'#c3cad4',x,.98]),
  ...[[-.5,.62],[.1,.62],[.62,.5],[-.2,.28],[.4,.26],[-.66,.24]].map(([x,y])=>[box(.3,.13,.04),'#8a94a3',x,y,.19]),[box(1.66,.1,.4),c,0,.82],[box(.3,.4,.05),c,0,.42,.21]]));
-const makeWall=(side,ghost,kind)=>{const g=new T.Group();g.add(({barrier:barrierParts,rampart:rampartParts,powder:powderParts,runewall:runewallParts}[kind]||wallParts)[side].clone());if(ghost||kind=='barrier')asGhost(g,kind=='barrier');return g};
+const makeWall=(side,ghost,kind)=>{const g=new T.Group();g.add(({barrier:barrierParts,rampart:rampartParts,runewall:runewallParts}[kind]||wallParts)[side].clone());if(ghost||kind=='barrier')asGhost(g,kind=='barrier');return g};
 const faceWall=(m,dir)=>{m.rotation.y=Math.atan2(dir.x,dir.y)};
 // 공병: 챙이 둥근 안전모와 등불, 가죽 앞치마, 등에 멘 널빤지와 밧줄, 큰 망치
 const sapperParts=COL.map(c=>({
@@ -321,74 +320,7 @@ const STONE='#b4b8c0',statueParts=COL.map(c=>({
   [ball(.34),STONE,0,1.88],[cyl(.36,.36,.1,12),c,0,2.02],[box(.42,.08,.08),'#5d6370',0,1.9,.31]]),
  club:build([[box(.2,.5,.2),STONE,0,-.1,.05],[cyl(.2,.08,1.3,8),'#8a5a33',0,.7,.1],[cyl(.23,.23,.1,8),'#6b4529',0,1.15,.1]])
 }));
-// 자유 도시 연합 유닛
-const CREAM='#f3ecdd',WINE='#7a3148',IRON='#8793a5',DARK_C='#33384a',WOOD='#a9713f',dots=(y,z=.42)=>[[ball(.065),'#1d2433',-.17,y,z],[ball(.065),'#1d2433',.17,y,z]];
-// 장창 방패병: 챙 넓은 투구, 성탑 무늬 방패, 긴 창
-const pikeParts=COL.map((c,i)=>({
- body:build([[cyl(.31,.43,.62),CREAM,0,.62],[cyl(.42,.42,.12),c,0,.5],[ball(.45),SKIN,0,1.28],...dots(1.24),[new T.SphereGeometry(.47,14,8,0,7,0,1.4),'#9facc0',0,1.38],[cyl(.66,.7,.07,16),IRON,0,1.42],
-  [box(.78,1.05,.12),IRON,.38,.68,.48],[box(.62,.88,.06),c,.38,.68,.56],[box(.3,.4,.05),GOLD_C,.38,.66,.6]]),
- leg:plainLeg,
- arm:build([[cyl(.05,.05,2.5,8),WOOD,0,.55,0],[cone(.15,.45,4),'#dfe6ee',0,2,0],[cone(.17,.25,8),c,0,1.68,0],[ball(.14),SKIN]])
-}));
-// 화승총병: 깃털 달린 넓은 모자와 긴 총
-const musketParts=COL.map((c,i)=>({
- body:build([[cyl(.29,.43,.66),c,0,.63],[box(.2,.5,.08),CREAM,0,.7,.37],[cyl(.42,.42,.1),'#6f4824',0,.5],[ball(.45),SKIN,0,1.3],...dots(1.3),[box(.3,.08,.08),'#4a3021',0,1.16,.43],
-  [cyl(.56,.44,.2,14),WINE,0,1.68],[cone(.13,.75,8),'#ffffff',-.42,1.95,-.15,-.3,.8]]),
- leg:plainLeg,
- arm:build([[box(.14,.2,.55),'#8a5a33',0,0,.1],[cyl(.07,.07,1.05,8),'#6d7a8c',0,.07,.75,Math.PI/2],[cyl(.1,.1,.12,8),GOLD_C,0,.07,1.2,Math.PI/2],[ball(.13),SKIN,0,-.05,.05]])
-}));
-// 갈고리 선원: 줄무늬 옷, 두건, 어깨에 멘 밧줄, 큰 갈고리
-const sailorParts=COL.map(c=>({
- body:build([[cyl(.31,.42,.62),'#ffffff',0,.62],[cyl(.35,.36,.09),c,0,.82],[cyl(.39,.4,.09),c,0,.62],[cyl(.43,.43,.1),'#e5534b',0,.42],[ball(.45),'#d99f6c',0,1.3],...dots(1.32),[ball(.3),'#4a3021',0,1.1,.22],
-  [new T.SphereGeometry(.5,14,8,0,7,0,1.25),c,0,1.36,-.03],[cone(.15,.4,6),c,.35,1.4,-.4,-1.2],[new T.TorusGeometry(.3,.09,6,16),'#d9b981',.42,.78,.05,0,.5]]),
- leg:build([[box(.22,.34,.3),'#3d5a80',0,-.17,.02]]),
- arm:build([[cyl(.05,.05,.8,8),'#6d7a8c',0,.4,0],[new T.TorusGeometry(.26,.07,8,14,4.3),'#aab4c3',0,1.02,0,0,-.6],[ball(.15),'#d99f6c']])
-}));
-// 결투가: 깃털 모자, 짧은 망토, 가는 칼
-const duelistParts=COL.map(c=>({
- body:build([[cyl(.27,.42,.66),c,0,.63],[box(.16,.42,.08),'#ffffff',0,.76,.35],[cyl(.4,.4,.09),'#1d2433',0,.5],[box(.8,.85,.1),WINE,.12,.68,-.4,.22],[ball(.44),SKIN,0,1.3],...dots(1.28,.41),[box(.26,.07,.07),'#8a4a2a',0,1.15,.43],[ball(.3),'#8a4a2a',0,1.22,-.25],
-  [cyl(.74,.7,.07,18),DARK_C,0,1.6],[cyl(.32,.4,.28,14),DARK_C,0,1.75],[cone(.13,.85,8),'#e5534b',-.4,1.98,-.2,-.4,.9]]),
- leg:build([[box(.2,.36,.28),DARK_C,0,-.17,.02]]),
- arm:build([[box(.06,1.55,.05),'#eef2f5',0,.95,0],[cyl(.2,.08,.12,10),GOLD_C,0,.2,0],[ball(.13),'#ffffff']])
-}));
-// 이동 포병: 큰 바퀴 두 개가 달린 놋쇠 대포와 뒤에서 미는 포수
-const fieldgunParts=COL.map(c=>({
- body:build([[box(.18,.2,1.3),'#8a5a33',-.24,.42,-.1],[box(.18,.2,1.3),'#8a5a33',.24,.42,-.1],[box(.7,.14,.18),WOOD,0,.42,-.7],[cyl(.28,.38,.7),c,0,.62,-1.05],[ball(.38),'#d99f6c',0,1.22,-1.05],[ball(.055),'#1d2433',-.14,1.22,-.7],[ball(.055),'#1d2433',.14,1.22,-.7],
-  [cyl(.38,.42,.18,14),DARK_C,0,1.48,-1.05],[cyl(.42,.42,.06,14),GOLD_C,0,1.4,-1.05]]),
- leg:build([[cyl(.42,.42,.13,14),'#8a5a33',-.55,0,0,0,Math.PI/2],[cyl(.42,.42,.13,14),'#8a5a33',.55,0,0,0,Math.PI/2],[box(.16,.72,.1),'#e0c79a',-.55],[box(.16,.72,.1),'#e0c79a',.55],[box(.16,.1,.72),'#e0c79a',-.55],[box(.16,.1,.72),'#e0c79a',.55]]),
- arm:build([[cyl(.2,.29,1.4,12),'#c9973f',0,.05,.2,1.4],[cyl(.27,.27,.14,12),GOLD_C,0,.16,.86,1.4],[cyl(.31,.31,.12,12),c,0,0,-.2,1.4],[ball(.28),'#c9973f',0,-.07,-.5]])
-}));
-// 열기구 폭격병: 진영 색의 줄무늬 기구(위에서 봐도 진영이 보이게), 바구니에 탄 사람, 손에 든 폭탄
-const balloonParts=COL.map(c=>({
- body:build([[ball(.88),c,0,2.45],[cyl(.91,.91,.3,16),CREAM,0,2.45],[cyl(.5,.66,.12,16),CREAM,0,3.08],[cone(.62,.7,14),CREAM,0,1.72,0,Math.PI],[ball(.16),GOLD_C,0,3.32],[cyl(.025,.025,.85,5),'#6b4529',-.3,1.3,.3],[cyl(.025,.025,.85,5),'#6b4529',.3,1.3,.3],[cyl(.025,.025,.85,5),'#6b4529',-.3,1.3,-.3],[cyl(.025,.025,.85,5),'#6b4529',.3,1.3,-.3],
-  [box(.85,.55,.85),'#b07a45',0,.62],[box(.92,.1,.92),'#8a5a33',0,.9],[ball(.27),SKIN,0,1.12],[ball(.045),'#1d2433',-.1,1.14,.25],[ball(.045),'#1d2433',.1,1.14,.25],[new T.SphereGeometry(.31,12,8,0,7,0,1.3),WINE,0,1.16]]),
- leg:build([[ball(.12),'#d9b981',-.2,-.12,.15]]),
- arm:build([[cyl(.05,.05,.35,6),CREAM,0,.15,.1,.6],[ball(.24),'#2b2f3a',0,-.12,.2],[cyl(.03,.03,.16,6),'#d8b07a',0,.16,.2],[ball(.07),'#ffb03a',0,.27,.2]])
-}));
-// 대제독: 넓은 이각모, 금색 어깨 장식, 흰 수염
-const admiralParts=COL.map(c=>({
- body:build([[cyl(.34,.54,.78),c,0,.66],[box(.3,.66,.1),'#ffffff',0,.68,.42],[box(.07,.66,.12),GOLD_C,-.19,.68,.42],[box(.07,.66,.12),GOLD_C,.19,.68,.42],[cyl(.51,.51,.09),GOLD_C,0,.4],[ball(.22),GOLD_C,-.45,1],[ball(.22),GOLD_C,.45,1],[box(.95,.95,.1),c,0,.62,-.44,.16],
-  [ball(.47),SKIN,0,1.42],...dots(1.48,.43),[ball(.3),'#eef2f5',0,1.2,.24],[box(1.3,.3,.42),DARK_C,0,1.86,.04],[box(1.34,.09,.46),GOLD_C,0,1.73,.04],[box(.75,.28,.36),DARK_C,0,2.12,.04],[ball(.1),'#e5534b',0,1.95,.28]]),
- leg:build([[box(.25,.36,.32),DARK_C,0,-.17,.02]]),
- arm:build([[box(.11,1.3,.05),'#e6edf5',0,.85,0],[cone(.08,.22,4),'#e6edf5',0,1.6,0],[box(.36,.1,.2),GOLD_C,0,.2,0],[ball(.15),'#ffffff']])
-}));
-// 자유 도시 연합 건물. 사격 망루: 돌탑 위의 나무 초소와 총 두 자루
-const watchParts=COL.map(c=>({
- foot:build([[cyl(.46,.62,1.05,8),'#e6d6b6',0,.52],[box(.3,.5,.1),'#8a5a33',0,.25,.55],[cyl(.68,.6,.14,8),c,0,1.08]]),
- head:build([[box(1,.4,.9),'#b07a45',0,1.33],...[[-.42,-.36],[.42,-.36],[-.42,.36],[.42,.36]].map(([x,z])=>[box(.09,.6,.09),'#8a5a33',x,1.75,z]),[cone(.86,.6,4),c,0,2.3],[ball(.2),SKIN,-.24,1.7,.1],[ball(.2),SKIN,.24,1.7,.1],[cyl(.21,.21,.08,10),WINE,-.24,1.84,.1],[cyl(.21,.21,.08,10),WINE,.24,1.84,.1],
-  [cyl(.05,.05,.9,8),'#6d7a8c',-.24,1.6,.65,Math.PI/2],[cyl(.05,.05,.9,8),'#6d7a8c',.24,1.6,.65,Math.PI/2]])
-}));
-// 등대: 흰 탑에 진영 색 띠, 빛나는 등
-const beaconParts=COL.map(c=>build([[cyl(.6,.72,.2,10),'#8793a5',0,.1],[cyl(.32,.5,1.7,12),'#ffffff',0,1.02],[cyl(.45,.47,.26,12),c,0,.6],[cyl(.38,.4,.26,12),c,0,1.25],[cyl(.46,.46,.1,12),'#6d7a8c',0,1.9],[cyl(.25,.25,.36,10),'#ffe08a',0,2.12],[cone(.4,.4,12),'#e5534b',0,2.5],[box(.26,.42,.1),'#8a5a33',0,.4,.47]]));
-// 용병 여관: 경사 지붕, 불 켜진 창, 간판과 술통
-const innParts=COL.map(c=>build([[box(1.15,.62,.85),'#e6d6b6',0,.35],[box(1.3,.46,.98),CREAM,0,.88],[box(.09,.46,1),'#8a5a33',-.42,.88],[box(.09,.46,1),'#8a5a33',.42,.88],[box(1.32,.08,1),'#8a5a33',0,.66],[cone(1.02,.7,4),'#d9805f',0,1.46],[box(.2,.55,.2),'#b5653a',.42,1.6,-.2],[box(.28,.42,.08),'#8a5a33',0,.24,.43],
- [box(.22,.22,.06),'#ffe08a',-.36,.4,.43],[box(.22,.22,.06),'#ffe08a',0,.9,.5],[box(.4,.34,.06),c,.72,.86,.5],[cyl(.2,.2,.4,10),WOOD,.62,.2,.5],[cyl(.21,.21,.07,10),'#6d7a8c',.62,.2,.5]]));
-// 교역소: 줄무늬 천막을 친 좌판, 상자와 금화
-const marketParts=COL.map(c=>build([...[[-.6,.38],[.6,.38],[-.6,-.38],[.6,-.38]].map(([x,z])=>[cyl(.05,.05,1.25,6),WOOD,x,.62,z]),[box(1.2,.4,.5),'#8a5a33',0,.25,.2],[box(1.3,.08,.6),WOOD,0,.48,.2],...[-.56,-.28,0,.28,.56].map((x,i)=>[box(.28,.1,1.1),i%2?'#ffffff':c,x,1.3,0,.2]),
- [ball(.23),'#d99f6c',0,.86,-.1],[cyl(.24,.24,.1,10),WINE,0,1.02,-.1],[cyl(.13,.13,.18,12),GOLD_C,.36,.6,.25],[cyl(.13,.13,.1,12),GOLD_C,.12,.56,.32],[ball(.1),'#e5534b',-.4,.58,.25],[ball(.1),'#e5534b',-.24,.58,.3],[box(.36,.36,.36),'#c79a62',-.75,.18,.55],[box(.3,.3,.3),'#a9713f',.78,.15,.5]]));
-// 화약통 방책: 엇갈린 말뚝 사이의 붉은 화약통
-const powderParts=COL.map(c=>build([...[-.55,0,.55].flatMap(x=>[[cyl(.22,.22,.6,10),'#b5563a',x,.32,0],[cyl(.24,.24,.07,10),'#6d7a8c',x,.18,0],[cyl(.24,.24,.07,10),'#6d7a8c',x,.47,0]]),[cyl(.2,.2,.5,10),'#b5563a',-.27,.88],[cyl(.2,.2,.5,10),'#b5563a',.27,.88],[cyl(.22,.22,.06,10),'#6d7a8c',-.27,.88],[cyl(.22,.22,.06,10),'#6d7a8c',.27,.88],
- ...[-.78,.78].flatMap(x=>[[cyl(.06,.06,1.2,6),WOOD,x,.5,0,.5],[cyl(.06,.06,1.2,6),WOOD,x,.5,0,-.5]]),[box(1.66,.1,.1),c,0,.62,.26],[box(1.66,.1,.1),c,0,.62,-.26],[cyl(.03,.03,.25,6),'#d8b07a',.27,1.22],[ball(.09),'#ffb03a',.27,1.38]]));
+const WINE='#7a3148',WOOD='#a9713f';
 // 학회 유닛
 const NAVY='#3d3470',ICE='#8fe3ff',ICE_L='#dff1fb',CLAY='#c99b78',CLAY_D='#a4785a';
 // 마법사 모자: 살짝 처진 챙, 뒤로 꺾인 끝. w는 챙의 반지름
@@ -571,9 +503,9 @@ const plutoParts=COL.map(c=>{const body=new T.Group(),K='#2a1a66',flesh=sculpt([
  orbit.add(sculpt([...noInk([[new T.TorusGeometry(R1,.018,6,64).rotateX(Math.PI/2),'#ffe9a0']]),...[['#b7b3b8',.1],['#3fb4de',.13],['#dc4a30',.12],['#ecc796',.21],['#e3c98f',.17],['#8fe6df',.15],['#2f57d8',.15]].map(([col,r],i)=>[ball(r),col,...at(i,R1)]),[new T.TorusGeometry(.27,.03,6,28).rotateX(Math.PI/2),GOLD_C,...at(4,R1),.3,.3]]));
  return{body,leg:new T.Group(),arm:new T.Group()}});
 const AIR_H=1,liftOf=kind=>UNITS[kind]&&UNITS[kind].air?AIR_H:0,liftBy=u=>airUnit(u)?AIR_H:0; // 공중 유닛이 떠 있는 높이. liftBy는 공중부양 빗자루까지 셈
-const unitParts={artisan:artisanParts,mastersmith:mastersmithParts,inquisitor:inquisitorParts,spellblade:spellbladeParts,manapot:manapotParts,royal:royalParts,sapper:sapperParts,squire:squireParts,marshal:marshalParts,adept:adeptParts,golem:golemParts,runegolem:runegolemParts,minigolem:minigolemParts,giantgolem:giantgolemParts,froster:frosterParts,gargoyle:gargoyleParts,pyro:pyroParts,mirror:mirrorParts,archmage:archmageParts,pluto:plutoParts,pike:pikeParts,musket:musketParts,sailor:sailorParts,duelist:duelistParts,fieldgun:fieldgunParts,balloon:balloonParts,admiral:admiralParts,seraph:seraphParts,fallen:fallenParts,angel:angelParts,templar:templarParts,priest:priestParts,zealot:zealotParts,paladin:paladinParts,necro:necroParts,skeleton:skeletonParts,commander:commanderParts,hero:heroParts,inf:soldierParts,archer:archerParts,knight:knightParts,king:kingParts,catapult:catapultParts};
+const unitParts={artisan:artisanParts,mastersmith:mastersmithParts,inquisitor:inquisitorParts,spellblade:spellbladeParts,manapot:manapotParts,royal:royalParts,sapper:sapperParts,squire:squireParts,marshal:marshalParts,adept:adeptParts,golem:golemParts,runegolem:runegolemParts,minigolem:minigolemParts,giantgolem:giantgolemParts,froster:frosterParts,gargoyle:gargoyleParts,pyro:pyroParts,mirror:mirrorParts,archmage:archmageParts,pluto:plutoParts,seraph:seraphParts,fallen:fallenParts,angel:angelParts,templar:templarParts,priest:priestParts,zealot:zealotParts,paladin:paladinParts,necro:necroParts,skeleton:skeletonParts,commander:commanderParts,hero:heroParts,inf:soldierParts,archer:archerParts,knight:knightParts,king:kingParts,catapult:catapultParts};
 const HERO_SIZE=[1,1.2,1.35]; // 시골 용사의 진화 단계마다의 크기
-const HEAD={artisan:2.4,mastersmith:3.4,inquisitor:2.8,spellblade:2.7,manapot:2.2,royal:2.6,sapper:2.4,squire:2.2,marshal:3.3,adept:2.8,golem:2.4,runegolem:2.4,minigolem:1.3,giantgolem:4.1,froster:2.7,gargoyle:2.5+AIR_H,pyro:2.7,mirror:2.3,archmage:3.2,pluto:8.6,pike:2.4,musket:2.6,sailor:2.4,duelist:2.7,fieldgun:2.2,balloon:3.8+AIR_H,admiral:2.9,seraph:3.1+AIR_H,fallen:3.2,angel:2.5+AIR_H,templar:2.4,priest:2.9,zealot:2.3,paladin:2.6,necro:2.7,skeleton:2.2,commander:3,hero:2.6,inf:2.4,archer:2.4,knight:2.6,king:3.2,catapult:2.3}; // 체력 막대 높이
+const HEAD={artisan:2.4,mastersmith:3.4,inquisitor:2.8,spellblade:2.7,manapot:2.2,royal:2.6,sapper:2.4,squire:2.2,marshal:3.3,adept:2.8,golem:2.4,runegolem:2.4,minigolem:1.3,giantgolem:4.1,froster:2.7,gargoyle:2.5+AIR_H,pyro:2.7,mirror:2.3,archmage:3.2,pluto:8.6,seraph:3.1+AIR_H,fallen:3.2,angel:2.5+AIR_H,templar:2.4,priest:2.9,zealot:2.3,paladin:2.6,necro:2.7,skeleton:2.2,commander:3,hero:2.6,inf:2.4,archer:2.4,knight:2.6,king:3.2,catapult:2.3}; // 체력 막대 높이
 // 움직이는 부분이 없는 건물
 // 기도실: 박공지붕의 작은 예배당, 지붕 위의 십자가, 문 앞의 촛불
 const prayerParts=COL.map(c=>build([[box(.8,.6,1),'#f3efe2',0,.3],[cone(.78,.6,4),c,0,.9],[box(.08,.5,.08),'#f2c14e',0,1.4],[box(.3,.08,.08),'#f2c14e',0,1.48],[box(.28,.42,.06),'#8a5a33',0,.21,.51],
@@ -581,7 +513,7 @@ const prayerParts=COL.map(c=>build([[box(.8,.6,1),'#f3efe2',0,.3],[cone(.78,.6,4
 // 공양 제단: 계단 위의 검은 돌 제단, 붉은 천, 양옆의 촛대
 const altarParts=COL.map(c=>build([[box(1.3,.16,1.1),'#6d7280',0,.08],[box(1.05,.16,.85),'#8d929d',0,.24],[box(.85,.5,.55),'#3a3440',0,.56],[box(1,.12,.68),'#57505f',0,.86],[box(.34,.6,.7),c,0,.66],[box(.3,.05,.42),'#a02438',0,.95],
  [cone(.07,.45,4),'#dfe6ee',0,1.2,0,Math.PI],[box(.26,.06,.08),'#f2c14e',0,1.42],[cyl(.05,.05,.2,6),'#8a5a33',0,1.54],...[-.55,.55].flatMap(x=>[[cyl(.05,.08,.9,8),'#f2c14e',x,.6,.3],[cone(.09,.26,6),'#ff5a1e',x,1.18,.3]])]));
-const plainParts={smithy:smithyParts,altar:altarParts,prayer:prayerParts,school:schoolParts,supply:supplyParts,engineer:engineerParts,wardstone:wardstoneParts,beacon:beaconParts,inn:innParts,market:marketParts,icespire:icespireParts,mercury:mercuryParts,jupiter:jupiterParts,saturn:saturnParts,uranus:uranusParts,neptune:neptuneParts,manawell:manawellParts};
+const plainParts={smithy:smithyParts,altar:altarParts,prayer:prayerParts,school:schoolParts,supply:supplyParts,engineer:engineerParts,wardstone:wardstoneParts,icespire:icespireParts,mercury:mercuryParts,jupiter:jupiterParts,saturn:saturnParts,uranus:uranusParts,neptune:neptuneParts,manawell:manawellParts};
 const makeSupply=(side,ghost,kind)=>{const g=new T.Group();g.add(plainParts[kind][side].clone());if(ghost)asGhost(g);blob(g,side,1.3);return g};
 const makeDragon=()=>{const m=dragonParts.clone();m.scale.setScalar(1.15);return m};
 const makeChest=()=>chestParts.clone();
@@ -604,10 +536,9 @@ function makeSoldier(side,ghost,kind){
  const p=unitParts[kind][side],g=new T.Group(),fly=new T.Group(),body=p.body.clone(),l=p.leg.clone(),r=p.leg.clone(),arm=p.arm.clone();
  l.position.set(-.18,.36,0);r.position.set(.18,.36,0);arm.position.set(-.52,.75,.15);fly.add(body,l,r,arm);fly.position.y=liftOf(kind);g.add(fly); // 바닥의 원(blob)은 뜨지 않음
  if(kind=='catapult'){l.position.set(0,.3,.55);r.position.set(0,.3,-.55);arm.position.set(0,.6,.1);arm.rotation.x=-1}
- if(kind=='fieldgun'){l.position.set(0,.42,.25);r.position.set(0,.42,.25);arm.position.set(0,.72,.3)}
  if(TILT.has(kind))arm.rotation.z=.2;
  const fr=FRAMES[kind];if(fr){l.position.set(-fr.legX,fr.legY,0);r.position.set(fr.legX,fr.legY,0);arm.position.set(fr.armX,fr.armY,fr.armZ)}
  const glow=kind=='hero'?heroGlow.map(o=>o.clone()):null;if(glow){body.add(glow[0],glow[2]);arm.add(glow[1],glow[3])}
- if(ghost)asGhost(g);blob(g,side,kind=='catapult'||kind=='fieldgun'?1.4:1);g.userData={l,r,arm,body,glow,fly,side,ghost,orbit:body.getObjectByName('orbit')};return g;
+ if(ghost)asGhost(g);blob(g,side,kind=='catapult'?1.4:1);g.userData={l,r,arm,body,glow,fly,side,ghost,orbit:body.getObjectByName('orbit')};return g;
 }
-function makeTower(side,ghost,kind){const p=({statue:statueParts,watch:watchParts,cannon:cannonParts,flame:flameParts,crystal:crystalParts}[kind]||towerParts)[side],g=new T.Group(),head=p.head.clone();g.add(p.foot.clone(),head);const club=p.club&&p.club.clone();if(club){club.position.set(-.55,1.45,.1);head.add(club)}if(ghost)asGhost(g);blob(g,side,1.3);g.userData={head,club};return g}
+function makeTower(side,ghost,kind){const p=({statue:statueParts,cannon:cannonParts,flame:flameParts,crystal:crystalParts}[kind]||towerParts)[side],g=new T.Group(),head=p.head.clone();g.add(p.foot.clone(),head);const club=p.club&&p.club.clone();if(club){club.position.set(-.55,1.45,.1);head.add(club)}if(ghost)asGhost(g);blob(g,side,1.3);g.userData={head,club};return g}

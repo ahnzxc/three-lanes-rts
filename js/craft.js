@@ -49,6 +49,6 @@ function openBreath(u,s,foes,towers){
 function breathe(u,towers,dt){
  const s=UNITS[u.kind].skill.breath,beats=t=>Math.ceil(t/s.every-1e-6),was=u.breath;u.breath=was-dt>1e-6?was-dt:0;if(u.hp<=0)return;
  u.face={x:u.x+u.blow.x*s.r,y:u.y+u.blow.y*s.r};
- if(!stopped(u)&&beats(u.breath)<beats(was))for(const o of breathList(u,u.blow,towers))scorch(o,skillDmg(u,s.dmg));
+ if(!stopped(u)&&beats(u.breath)<beats(was))for(const o of breathList(u,u.blow,towers))scorch(o,skillDmg(u,s.dmg),false,'',{k:'fire',from:u});
  if(!u.breath)craft(u.side,u);
 }

@@ -25,7 +25,7 @@ function noiseBuf(c){
  if(!noiseData||noiseData.sampleRate!==c.sampleRate){noiseData=c.createBuffer(1,c.sampleRate*2,c.sampleRate);const d=noiseData.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
  return noiseData;
 }
-// 스킬마다 소리. r은 이펙트의 장면에 소리를 맞추기 위한 배율(배속이면 짧아짐). 칼, 거울, 포탄의 시각은 skillfx.js와 draw.js의 장면에 맞춤
+// 스킬마다 소리. r은 이펙트의 장면에 소리를 맞추기 위한 배율(배속이면 짧아짐). 칼과 거울의 시각은 skillfx.js와 draw.js의 장면에 맞춤
 const SKILL_SOUNDS={
  // 지휘관: 나팔 신호
  aura({tone},r){[[392,0,.16],[523,.13,.16],[659,.26,.6]].forEach(([f,at,dur])=>{tone({f,type:'sawtooth',at:at*r,dur,vol:.2,rise:.03,cut:1900});tone({f:f*1.005,type:'square',at:at*r,dur,vol:.07,rise:.03,cut:1300})});tone({f:784,type:'sawtooth',at:.26*r,dur:.6,vol:.09,rise:.04,cut:1700})},
@@ -45,8 +45,6 @@ const SKILL_SOUNDS={
  quake({tone,noise},r){tone({f:92,to:27,dur:.8,vol:.65});noise({f:170,to:70,dur:.95,vol:.75});noise({f:900,to:200,dur:.18,vol:.4});for(let i=0;i<6;i++)noise({f:480+i%3*230,pass:'bandpass',q:7,at:(.28+i*.095)*r,dur:.07,vol:.5-i*.05})},
  // 거울 환술사: 유리가 울리다가 깨짐
  mirror({tone,noise},r){tone({f:1200,to:1900,dur:.36*r,vol:.11,rise:.12,wobble:[13,45]});tone({f:1807,to:2850,dur:.36*r,vol:.06,rise:.12});const at=.35*r;noise({f:3600,pass:'highpass',at,dur:.32,vol:.27});for(let i=0;i<9;i++)tone({f:2300+(i*733)%3100,at:at+i*.028,dur:.17,vol:.075})},
- // 대제독: 포탄이 날아드는 휘파람과 이어지는 폭발
- barrage({tone,noise},r){noise({f:750,dur:.14,vol:.3});tone({f:1500,to:420,dur:.24*r,vol:.08,rise:.03});for(let i=0;i<7;i++){const at=(.21+i*.0975)*r,v=i?1:1.5;tone({f:125+i%3*18,to:38,at,dur:.3,vol:.27*v});noise({f:1500-i%3*300,to:160,at,dur:.32,vol:.28*v})}},
  // 비전 검사: 칼이 뽑히는 울림과 위로 모이는 마력
  empower({tone,noise},r){noise({f:2600,to:5200,pass:'bandpass',q:4,dur:.2,vol:.22,rise:.05});[880,1320,1980].forEach((f,i)=>tone({f,to:f*1.2,at:i*.05*r,dur:.5,vol:.09,rise:.03}));tone({f:220,to:660,type:'triangle',at:.1*r,dur:.55*r,vol:.16,rise:.2,wobble:[9,12]});tone({f:1760,at:.6*r,dur:.35,vol:.11})},
  // 마나 화수분: 물방울이 퐁퐁 솟는 소리와 맑은 종소리 (자주 나므로 작게)
@@ -56,9 +54,7 @@ const SKILL_SOUNDS={
  // 대마법사: 세 원소의 음이 차례로 올라가다가, 두루마리가 펼쳐지며 메아리처럼 되풀이되는 종소리
  echo({tone,noise},r){[523,659,784].forEach((f,i)=>tone({f,to:f*1.5,type:'triangle',at:i*.12*r,dur:.4,vol:.13,rise:.04,wobble:[8,9]}));noise({f:900,to:3600,pass:'bandpass',q:3,dur:.5*r,vol:.16,rise:.2});for(let i=0;i<3;i++){const at=(.48+i*.17)*r;[1047,1568].forEach(f=>tone({f,at,dur:.5,vol:.13/(i+1)}))}noise({f:3000,to:1400,pass:'bandpass',q:1.5,at:.48*r,dur:.16,vol:.2})},
  // 전설의 대장장이: 망치가 모루를 치는 소리, 이어서 3초 동안 불을 뿜는 소리
- breath({tone,noise},r){[1240,2310,3480].forEach((f,i)=>tone({f,dur:.5-i*.12,vol:.12-i*.03}));tone({f:110,to:48,at:.05,dur:.35,vol:.35});for(let i=0;i<7;i++){const at=(.06+i*.38)*r,dur=.8*r;noise({f:700+i%3*250,to:380,at,dur,vol:.3,rise:.15});noise({f:220,to:120,at,dur,vol:.34,rise:.2});noise({f:2600-i%2*500,pass:'bandpass',q:1.5,at,dur,vol:.07,rise:.15})}},
- // 갈고리 선원: 휙 던지는 바람 소리, 쩔렁이는 쇠사슬, 걸리는 소리
- hook({tone,noise},r){noise({f:600,to:2700,pass:'bandpass',q:2,dur:.15,vol:.45,rise:.05});tone({f:240,to:85,at:.13*r,dur:.14,vol:.4});for(let i=0;i<8;i++){const at=(.05+i*.062)*r;tone({f:2050+(i*617)%1150,type:'square',at,dur:.045,vol:.05,cut:5500});noise({f:4300,pass:'bandpass',q:6,at,dur:.035,vol:.22})}}
+ breath({tone,noise},r){[1240,2310,3480].forEach((f,i)=>tone({f,dur:.5-i*.12,vol:.12-i*.03}));tone({f:110,to:48,at:.05,dur:.35,vol:.35});for(let i=0;i<7;i++){const at=(.06+i*.38)*r,dur=.8*r;noise({f:700+i%3*250,to:380,at,dur,vol:.3,rise:.15});noise({f:220,to:120,at,dur,vol:.34,rise:.2});noise({f:2600-i%2*500,pass:'bandpass',q:1.5,at,dur,vol:.07,rise:.15})}}
 };
 // 브라우저는 사용자가 화면을 누르기 전에는 소리를 막으므로, 처음 누를 때 준비함
 function wakeSound(){
@@ -67,16 +63,21 @@ function wakeSound(){
  if(audio.state!='running')audio.resume().catch(()=>{});
 }
 addEventListener('pointerdown',wakeSound);addEventListener('keydown',wakeSound);
-// 이펙트 f의 소리를 한 번만 냄. 화면 왼쪽의 일은 왼쪽에서 들리고, 화면 밖이면 멀수록 작아짐
+// (x,y)에서 나는 소리를 내보낼 곳. 화면 왼쪽의 일은 왼쪽에서 들리고, 화면 밖이면 멀수록 작아짐. 너무 멀면 null. end: 다 쓴 뒤 정리
+function soundAt(x,y,vol=1){
+ const p=scr(x,y),a=p.x/VW*2-1,b=p.y/VH*2-1,far=Math.max(0,Math.abs(a)-1,Math.abs(b)-1);if(!(far<=2))return null;
+ const v=audio.createGain();v.gain.value=vol/(1+far*3);let last=v;
+ if(audio.createStereoPanner){const s=audio.createStereoPanner();s.pan.value=Math.max(-1,Math.min(1,a))*.6;v.connect(s);last=s}
+ last.connect(soundOut);return{to:v,end:()=>last.disconnect()};
+}
+// 이펙트 f의 소리를 한 번만 냄
 function playSkill(f){
  if(!f.id||heard.has(f.id))return;heard.add(f.id);if(heard.size>400)heard.delete(heard.values().next().value);
  if(!soundOn||!audio||audio.state!='running'||!has(SKILL_SOUNDS,f.skill)||f.life<f.full*.6)return; // 이미 한참 지난 것이 뒤늦게 보이면 소리는 생략
  const now=audio.currentTime;if(now-(soundLast[f.skill]??-9)<SOUND_GAP||soundLive>=SOUND_MAX)return;
- const p=scr(f.x,f.y),x=p.x/VW*2-1,y=p.y/VH*2-1,far=Math.max(0,Math.abs(x)-1,Math.abs(y)-1);if(far>2)return;
- soundLast[f.skill]=now;const v=audio.createGain();v.gain.value=1/(1+far*3);let to=v;
- if(audio.createStereoPanner){const s=audio.createStereoPanner();s.pan.value=Math.max(-1,Math.min(1,x))*.6;v.connect(s);to=s}
- to.connect(soundOut);SKILL_SOUNDS[f.skill](soundKit(audio,v,now+.01),1/Math.max(1,S.pvp?1:speed));
- soundLive++;setTimeout(()=>{soundLive--;to.disconnect()},f.skill=='breath'?3400:1800);
+ const out=soundAt(f.x,f.y);if(!out)return;
+ soundLast[f.skill]=now;SKILL_SOUNDS[f.skill](soundKit(audio,out.to,now+.01),1/Math.max(1,S.pvp?1:speed));
+ soundLive++;setTimeout(()=>{soundLive--;out.end()},f.skill=='breath'?3400:1800);
 }
 // 화면 어디를 보고 있어도 들리는 소리: 기적(miracle)과 상대의 신앙심 경고(omen)
 const WIDE_SOUNDS={

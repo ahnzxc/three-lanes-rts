@@ -28,8 +28,7 @@ const AI_SPELL_FIT={
  fire:e=>1.2+e.swarm+Math.min(1,e.forts*.3),firewall:e=>1+e.swarm,blizzard:e=>1+e.swarm,chain:e=>1+e.swarm,meteor:e=>2+e.swarm,whirl:e=>1+e.swarm,dream:e=>1+e.swarm*.5,
  ignite:()=>1.1,freeze:e=>.8+1.4*e.heavy,bolt:e=>.8+e.heavy,wither:e=>.6+1.4*e.heavy,purge:e=>.2+2.5*e.skill,banish:e=>S.p[0].nation=='holy'?.2+4*e.race:0,
  rot:e=>e.forts?1.3:.4,nullify:()=>S.mind.fields?1.6:.4,rush:e=>.8+.6*e.ranged,solo:()=>1.5,
- portal:()=>S.posts.some(p=>p.owner===1)?1.4:.2,forge:()=>S.p[1].roster.filter(u=>UNITS[u.kind].golem).length>=4?2.5:.2,push:()=>.8,sanctum:()=>.7,
- net:e=>.5+2*e.air};
+ portal:()=>S.posts.some(p=>p.owner===1)?1.4:.2,forge:()=>S.p[1].roster.filter(u=>UNITS[u.kind].golem).length>=4?2.5:.2,push:()=>.8,sanctum:()=>.7};
 // k가 지금까지 본 상대에게 얼마나 잘 맞는지. 1이 보통, 클수록 좋음
 function aiFit(k,e=aiRead()){
  if(SPELLS[k])return(AI_SPELL_FIT[k]?AI_SPELL_FIT[k](e):1)*(SPELLS[k].dmg?1-.8*e.immune:1); // 가고일에게는 피해 주문이 통하지 않음
@@ -67,8 +66,10 @@ function aiLane(k){
  if(k=='squire'){const s=P.towers.find(t=>t.kind=='school'&&ok(t.lane));if(s)return s.lane}
  if(k=='artisan'){const w=P.towers.find(t=>BUILDINGS[t.kind].work&&!t.pupils&&ok(t.lane))||P.towers.find(t=>!t.dir&&t.hp<t.max&&ok(t.lane));if(w)return w.lane} // 빈 대장간이나 다친 건물이 있는 길로
  if(k=='hero'&&P.rank==1&&S.dragon&&ok(2))return 2; // 성검 찾기: 깨어난 용사를 드래곤에게 보냄
- return openLanes().filter(ok).map(l=>[(aiForce(l)+worth(k)/2)/aiNeed(l)*(.85+Math.random()*.3),l]).sort((a,b)=>a[0]-b[0])[0][1];
+ return openLanes().filter(ok).map(l=>[(aiForce(l)+worth(k)/2)/aiNeed(l)*aiJam(l,k)*(.85+Math.random()*.3),l]).sort((a,b)=>a[0]-b[0])[0][1];
 }
+// 밀집을 피하려고, 같은 종류(근접 또는 원거리)가 이미 많은 길은 덜 고르게 하는 배수
+const aiJam=(l,k)=>1+Math.max(0,S.p[1].roster.filter(u=>u.lane===l&&isFar(u)===isFar({kind:k})).length+1-CROWD.free)*(isFar({kind:k})?CROWD.far:CROWD.near)*2;
 // 근접 유닛은 배치 범위의 앞쪽에, 원거리 유닛은 뒤쪽에 세움
 function aiPlace(u,lane=aiLane(u.kind)){
  const l=sideLane(1,lane),q=point(l,(UNITS[u.kind].range<50?165:95)+Math.random()*50);
@@ -123,9 +124,8 @@ const AI_WEIGHT={
  inf:10,squire:3,archer:22,sapper:5,artisan:5,knight:14,catapult:9,commander:7,tower:9,cannon:6,flame:5,supply:7,engineer:4,wall:4,rampart:4,
  templar:18,priest:14,zealot:13,necro:11,paladin:9,inquisitor:7,angel:10,statue:7,wardstone:6,prayer:5,
  adept:12,spellblade:9,manapot:8,golem:12,runegolem:12,froster:9,skybroom:9,gargoyle:9,pyro:11,mirror:6,crystal:9,icespire:6,manawell:6,mercury:6,jupiter:5,saturn:8,uranus:12,neptune:9,runewall:5,
- pike:14,musket:16,sailor:8,duelist:10,fieldgun:12,balloon:9,watch:9,beacon:3,inn:5,market:5,powder:5,
  hound:14,gladeguard:12,thornsprite:10,gladebow:16,rogue:9};
-const AI_ACE={kingdom:['marshal','king','mastersmith'],holy:['seraph','fallen'],academy:['archmage','pluto'],league:['admiral'],union:[]};
+const AI_ACE={kingdom:['marshal','king','mastersmith'],holy:['seraph','fallen'],academy:['archmage','pluto'],union:[]};
 const AI_SPELLS=n=>n=='academy'?[2,4,spellMax(S.p[1])]:[1,3,5]; // 라운드마다 갖추려는 주문의 수. 학회는 마나로 쓰므로 더 많이
 // 가중치에 비례해 하나를 고름. 모두 0이면 undefined
 function aiPick(list,f){const w=list.map(k=>Math.max(0,f(k)));let r=Math.random()*w.reduce((a,b)=>a+b,0);return list.find((k,i)=>w[i]>0&&(r-=w[i])<0)}
@@ -293,10 +293,6 @@ function aiCast(watch){
  use('dream',seen.filter(u=>!stopped(u)),90,3);use('dream',seen.filter(u=>u.chest&&!stopped(u)),1,1);
  // 퇴치는 싸우는 강한 대상 1명이나 약한 대상 3명에게
  const unholy=foes.filter(u=>UNITS[u.kind].race);use('banish',unholy.filter(u=>u.fighting&&u.max>=100),1,1);use('banish',unholy,100,3);
- // 그물은 모여 있는 적이나 아군과 싸우는 공중 유닛에게, 상륙은 가장 앞에서 싸우는 아군 옆에
- use('net',seen.filter(u=>!(u.net>0)&&!stopped(u)),90);
- use('net',seen.filter(u=>flying(u)&&u.fighting),90,1);
- if(!done&&spellReady(P,'landing')){const q=own.filter(u=>u.fighting).map(u=>point(u.lane,project(u.lane,u))).filter(q=>landLane(1,q.x,q.y)!==null).sort((a,b)=>dist(a,base)-dist(b,base))[0];if(q)done=cast(1,'landing',q.x,q.y)}
  // 골렘 창조는 싸우는 골렘이 있고 4기 이상 모인 곳에
  const golems=own.filter(u=>UNITS[u.kind].golem&&!u.count&&!u.phantom);if(golems.some(u=>u.fighting))use('forge',golems,SPELLS.forge.r);
  // 눈보라는 영역이 남으므로, 싸우느라 그 자리에 머물 무리와 그 옆의 구조물에. 이미 내 눈보라가 있는 곳은 피함
