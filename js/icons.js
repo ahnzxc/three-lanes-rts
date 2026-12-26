@@ -79,8 +79,6 @@ const ICONS={
  stand:`<path d="M9 3v26" stroke="#8a5a33" stroke-width="3" stroke-linecap="round"/><path d="M10 4h17l-5 5.500 5 5.500H10z" fill="#ffd27a"/><path d="M3 29h26" stroke="#ffd27a" stroke-width="3" stroke-linecap="round"/><path d="M18 19h10v4q0 4-5 6-5-2-5-6z" fill="#5f73b8" stroke="#e8ecf2" stroke-width="1.500"/>`,
  advance:`<path d="M4 29L20 13" stroke="#8a5a33" stroke-width="3" stroke-linecap="round"/><path d="M13 4h15v15l-5-5-8 8-5-5 8-8z" fill="#a8ffb0"/><path d="M16 29l12-1M21 24l8-1" stroke="#4fdc6a" stroke-width="2.500" stroke-linecap="round"/>`,
  rush:`<path d="M10 5h6l9 11-9 11h-6l8-11z" fill="#4fdc6a"/><path d="M18 5h5l8 11-8 11h-5l8-11z" fill="#a8ffb0"/><path d="M2 10h7M1 16h11M2 22h7" stroke="#dfe6ee" stroke-width="2.500" stroke-linecap="round"/>`,
- // 방진 전개: 나란히 세운 방패
- hold:`<g stroke="#e8ecf2" stroke-width="1.500"><path d="M1.500 9h11v8q0 7-5.500 10-5.500-3-5.500-10zM19.500 9h11v8q0 7-5.500 10-5.500-3-5.500-10z" fill="#5f73b8"/><path d="M9 5h14v11q0 9-7 13-7-4-7-13z" fill="#8ea6f0"/></g><path d="M16 9v14M12 14h8" stroke="#fff" stroke-width="2.500"/>`,
  // 성전 경비: 금빛 무늬가 있는 큰 흰 방패
  templar:`<path d="M27 4v24" stroke="#b07a45" stroke-width="3" stroke-linecap="round"/><circle cx="27" cy="6" r="4" fill="#aab4c3"/><path d="M3 4h20v14q0 8-10 12Q3 26 3 18z" fill="#f3efe2" stroke="#4c8dff" stroke-width="2.500"/><path d="M13 8v17M7 14h12" stroke="#f2c14e" stroke-width="3"/>`,
  // 사제: 해 모양 지팡이와 회복 표시
@@ -146,8 +144,8 @@ const ICONS={
  purge:`<path d="M16 2q9 11 9 18a9 9 0 0 1-18 0Q7 13 16 2z" fill="#d9f3ff" stroke="#7cc4f0" stroke-width="1.500"/><path d="M16 11l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" fill="#f2c14e"/><path d="M3 6v6M0 9h6M28 3v6M25 6h6" stroke="#fff3b0" stroke-width="1.800"/>`,
  // 혼혈 천사: 흰 날개와 어두운 날개, 머리 위의 고리
  angel:`<path d="M13 15Q8 5 1 6q0 5 2 8 0 4 3 6 1 4 8 4z" fill="#f3efe2"/><path d="M19 15q5-10 12-9 0 5-2 8 0 4-3 6-1 4-8 4z" fill="#8672c4"/><path d="M12 17h8l3 13H9z" fill="#f3efe2"/><path d="M11 22h10v2.500H11z" fill="#4c8dff"/><circle cx="16" cy="12" r="5.500" fill="#ffd7ae"/><path d="M10.500 12Q11 6 16 6t5.500 6q-5-3-11 0z" fill="#e8c765"/><ellipse cx="16" cy="3" rx="6" ry="2" fill="none" stroke="#f2c14e" stroke-width="1.800"/>`,
- // 보호: 빛나는 막에 싸인 사람
- shield:`<circle cx="16" cy="16" r="14" fill="#7cc4f0" fill-opacity=".35" stroke="#bfeaff" stroke-width="2.500"/><circle cx="16" cy="11" r="4.500" fill="#f3efe2"/><path d="M8 25q0-8 8-8t8 8q-8 4-16 0z" fill="#f3efe2"/><path d="M6 13q2-6 7-8" fill="none" stroke="#fff" stroke-width="2.500" stroke-linecap="round"/>`,
+ // 방패 들기: 머리 위로 치켜든 둥근 방패
+ shield:`<path d="M13 31V20h6v11z" fill="#f3c9a0" stroke="#3a2a1c" stroke-width="1.500"/><circle cx="16" cy="13" r="11.500" fill="#3d7ee0" stroke="#dfe6ee" stroke-width="3"/><path d="M16 4v18M7 13h18" stroke="#8fc0ff" stroke-width="2"/><circle cx="16" cy="13" r="4" fill="#f2c14e" stroke="#8a6a1c" stroke-width="1.500"/>`,
  // 기적 '불멸': 빛줄기 속의 심장
  undying:`<path d="M16 0v32M0 16h32M5 5l22 22M27 5L5 27" stroke="#f2c14e" stroke-width="2.500"/><path d="M16 27Q5 20 5 13q0-6 5.500-6Q14 7 16 10q2-3 5.500-3Q27 7 27 13q0 7-11 14z" fill="#e5534b" stroke="#fff3b0" stroke-width="2"/><path d="M16 12v9M12 15.500h8" stroke="#fff3b0" stroke-width="2.800"/>`,
  // 견습 법사: 마법사 모자와 별

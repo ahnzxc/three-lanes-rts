@@ -34,7 +34,9 @@ function fit(){
  for(dist3=30;dist3<200&&!whole();)dist3+=.5;
  zoom=ZOOMS[Math.min(level,1)];look.copy(was);aimCam();
 }
+// 창이 가려져 크기가 0이면 계산하지 않고 기다림. 크기가 돌아오면 main.js의 loop가 다시 부름
 function resize(){
+ if(!$('#view').clientWidth||wideQuery.matches&&!$('#view').clientHeight){VW=VH=0;return}
  const was=WIDE;WIDE=wideQuery.matches;outside.visible=WIDE;
  VW=$('#view').clientWidth;VH=WIDE?$('#view').clientHeight:VW;R.setSize(VW,VH);const d=Math.min(devicePixelRatio,2);cv.width=VW*d;cv.height=VH*d;g.setTransform(d,0,0,d,0,0);cam.aspect=VW/VH;fit();
  if(was!==WIDE)homeCam();

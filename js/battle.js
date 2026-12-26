@@ -1,5 +1,5 @@
-// u.hold: 방진 전개로 멈춰 있는 시간, u.root: 속박(움직이지 못하지만 공격과 스킬은 씀)이 남은 시간, u.rush: 전속력 돌파가 남은 시간
-function walk(u,goal,dt){u.face=goal;if(u.hold>0||u.root>0)return;const d=dist(u,goal)||1,v=SPEED*(u.rush>0?SPELLS.rush.speed:1)*(u.haste>0?SPELLS.haste.rate:1)*(u.whirl>0?SPELLS.whirl.speed:1)*(u.chill>0?CHILL.move:1)*(u.wither>0?SPELLS.wither.weak:1)*dt;u.x+=(goal.x-u.x)/d*v;u.y+=(goal.y-u.y)/d*v}
+// u.root: 속박(움직이지 못하지만 공격과 스킬은 씀)이 남은 시간, u.rush: 전속력 돌파가 남은 시간
+function walk(u,goal,dt){u.face=goal;if(u.root>0)return;const d=dist(u,goal)||1,v=SPEED*(u.rush>0?SPELLS.rush.speed:1)*(u.haste>0?SPELLS.haste.rate:1)*(u.whirl>0?SPELLS.whirl.speed:1)*(u.chill>0?CHILL.move:1)*(u.wither>0?SPELLS.wither.weak:1)*dt;u.x+=(goal.x-u.x)/d*v;u.y+=(goal.y-u.y)/d*v}
 // 길을 따라 걸어갈 다음 지점. dir: 길 번호의 거리가 늘어나는 쪽이면 1, 줄어드는 쪽이면 -1. 본부 앞이면 null
 // 길 안쪽으로 치우친 유닛은 모서리에서 다음 지점이 제자리와 겹쳐 영원히 멈추므로, 충분히 떨어질 때까지 더 앞을 봄
 function nextSpot(u,dir){
@@ -33,11 +33,17 @@ function shoot(b,dt){
  if(!tg)return;
  b.aim=tg;b.cd=st.cd*(b.shift&&st.orbit?BUILDINGS.uranus.shift.cd:1);
  if(st.stun){if(shot(b,tg,st.atk)&&tg.hp>0)daze(b.side,tg,'stun',st.stun);S.fx.push({x:tg.x,y:tg.y,r:tg.r+10,life:.2,line:'#fff3b0',fill:'#fff3b066'});return}
+ if(st.nova){ // 사랑의 금성: 사방으로 퍼지는 얼음 파동. 길은 상관없고 맞은 적마다 따로 굴림
+  for(const u of foes)if(dist(b,u)<=st.range+u.r&&shot(b,u,st.atk,false,'ice',b))chillUp(u);
+  S.fx.push({nova:.6,x:b.x,y:b.y,r:st.range,life:.6,side:b.side});return}
+ if(st.pool){ // 갈등의 화성: 겨눈 적이 있는 길 가운데에 용암 바닥을 만듦. 피해는 faith.js의 hellStep
+  const{r,time,every}=st.pool,q=point(tg.lane,project(tg.lane,tg));S.hells.push({side:b.side,x:q.x,y:q.y,r,t:time,every,next:every,dmg:st.atk,lava:true,from:b});
+  S.fx.push({side:b.side,x:b.x,y:b.y,tx:q.x,ty:q.y,life:.25,col:'#ff7a2e',w:7},{id:newId(),clash:'blast',res:'hit',w:.7,a:0,to:0,side:b.side,x:q.x,y:q.y,life:.3,full:.3});return}
  if(st.splash){ // 대포: 맞은 적 주변의 다른 적에게도 피해
   const{r,atk}=st.splash;shot(b,tg,st.atk); // 맞은 적마다 따로 굴리므로, 겨눈 적이 빗나가도 주변은 맞을 수 있음
   for(const u of foes)if(u!==tg&&dist(tg,u)<=r)shot(b,u,atk,false,'',tg);
   S.fx.push({boom:true,x:tg.x,y:tg.y,r,life:.6,side:b.side});return}
- if(!st.arc){if(shot(b,tg,st.atk,st.thaw&&tg.chill>0,st.sear?'fire':st.chill&&'ice')){if(st.thaw)thaw(tg);if(st.sear)kindle(tg);if(st.chill)chillUp(tg)}return}
+ if(!st.arc){if(shot(b,tg,st.atk,false,st.chill&&'ice')&&st.chill)chillUp(tg);return}
  const a=Math.atan2(tg.y-b.y,tg.x-b.x);
  for(const u of foes){const k=Math.atan2(u.y-b.y,u.x-b.x)-a;if(dist(b,u)<=st.range+u.r&&Math.cos(k)>=Math.cos(st.arc))shot(b,u,st.atk)}
  S.fx.push({x:b.x,y:b.y,tx:tg.x,ty:tg.y,cone:a,arc:st.arc,reach:st.range,life:.35});
@@ -57,8 +63,15 @@ function shockwave(u,tg,foes,done){
 }
 // 휠윈드: 주변의 적 유닛(길은 상관없음)과 드래곤을 모두 벰. 건물, 설치물, 본부는 맞지 않음. 일반 공격처럼 대상마다 명중 굴림을 함
 function whirlHit(u){
- const{rate,reach}=SPELLS.whirl;
+ const{rate,reach,crit}=SPELLS.whirl;u.gust=crit; // gust: 휠윈드의 공격에만 더해지는 치명타 확률 (game.js의 strike)
  for(const f of[...S.units.filter(o=>o.side!=u.side&&canHit(u,o)),...(S.dragon?[S.dragon]:[])])if(f.hp>0&&gapTo(u,f)<=reach)strike(u,f,atkOf(u)*rate,power(),false,false);
+ u.gust=0;
+}
+// u.whirl: 남은 공격 횟수, u.spun: 지난 공격부터 흐른 시간. 맞을 적이 없어도 한 번으로 셈. 빙결과 시간 가속은 기본 공격처럼 간격에 적용됨
+function whirlStep(u,dt){
+ const every=UNITS[u.kind].cd*SPELLS.whirl.pace;u.spun=(u.spun||0)+dt*tempo(u);
+ if(u.spun<every-1e-6)return;
+ u.spun-=every;whirlHit(u);if(--u.whirl<=0)u.whirl=u.spun=0;
 }
 // 공병: 앞쪽 가까이에 있는 다친 아군 설치물 바로 뒤로 가서 수리함. 수리할 것이 없으면 false. 위치 사수로 멈췄을 때는 앞을 막은 설치물만 수리
 function repair(u,towers,dt){
@@ -118,9 +131,11 @@ function attack(u,tg,foes,far){
  const st=UNITS[u.kind],mv=st.cycle?st.cycle[u.spin=((u.spin??-1)+1)%st.cycle.length]:st,mult=t=>siege(st,t)*power();
  const el=mv.sear?'fire':mv.chill||st.golem&&golemChill(u.side)?'ice':''; // 피해의 속성
  const blow=(t,atk,sure,from)=>{const ok=strike(u,t,atk,mult(t),sure||!!mv.thaw&&t.chill>0,true,el,from);if(ok&&mv.thaw)thaw(t);if(ok&&mv.sear)kindle(t);return ok}; // 화염은 빙결에 걸린 적에게 반드시 치명타. 빗나가면 false
- const shatter=tg.chill>0&&st.shatter,ambush=pounce(u,tg);reveal(u);u.slip=0; // 연합의 기습. 빗나가도 은신은 풀림
- const landed=blow(tg,(st.cycle?mv.atk:atkOf(u)),!!shatter||ambush);gainEnergy(u);
- if(shatter){for(const f of foes)if(f!==tg&&f.hp>0&&dist(tg,f)<=shatter.r){blow(f,atkOf(u)*shatter.rate,true,tg);S.fx.push({shard:true,x:tg.x,y:tg.y,tx:f.x,ty:f.y,life:.5,side:u.side})}S.fx.push({emerald:true,x:tg.x,y:tg.y,r:shatter.r,life:.6,side:u.side})} // 견습 법사: 에메랄드 빛이 터지며 주변 적에게 파편이 튐
+ const shatter=st.shatter&&tg.chill>0,ambush=pounce(u,tg);reveal(u);u.slip=0; // 연합의 기습. 빗나가도 은신은 풀림
+ const landed=blow(tg,(st.cycle?mv.atk:atkOf(u)),!!shatter||ambush),crit=landed&&rolled===ROLL.crit;gainEnergy(u);
+ if(crit&&st.shatter){ // 견습 법사: 치명타마다 에메랄드 빛이 터지고, 투사체가 주변의 다른 적 유닛에게 이어짐
+  const{r,lag}=st.shatter;S.fx.push({emerald:true,x:tg.x,y:tg.y,r,life:.6,side:u.side});
+  for(const f of foes)if(f!==tg&&UNITS[f.kind]&&f.hp>0&&dist(tg,f)<=r){S.chips.push({u,tg:f,x:tg.x,y:tg.y,t:lag});S.fx.push({shard:lag,x:tg.x,y:tg.y,tx:f.x,ty:f.y,life:lag+.25,side:u.side})}}
  if(landed){ // 맞았을 때만 생기는 효과
   if(mv.chill||st.golem&&golemChill(u.side))chillUp(tg);
   if(st.hunt&&!u.hunted&&track(tg))u.hunted=true} // 사냥개
@@ -130,6 +145,12 @@ function attack(u,tg,foes,far){
   .forEach(f=>blow(f,mv.atk));
  if(st.stack&&awake(u.side)){const done=cleave(u,tg,foes);if(S.p[u.side].rank>1)shockwave(u,tg,foes,done)}
  u.cd=st.cd;
+}
+// 견습 법사의 이어진 투사체(S.chips): 정해진 시간 뒤 대상에게서 폭발. 그 전에 대상이 쓰러지면 사라지고, 쏜 유닛이 쓰러져도 폭발함. 이 치명타로는 다시 이어지지 않음
+function chipStep(dt){
+ for(const c of S.chips){c.t-=dt;if(c.t>1e-6||c.tg.hp<=0)continue;
+  strike(c.u,c.tg,atkOf(c.u)*UNITS[c.u.kind].shatter.rate,power(),true,true,'',c);S.fx.push({emerald:true,x:c.tg.x,y:c.tg.y,r:26,life:.6,side:c.u.side})}
+ S.chips=S.chips.filter(c=>c.t>1e-6);
 }
 // 명왕신: 적을 쫓지 않고 적 본부로만 나아감(설치물에는 막힘). 주변의 모든 적에게 별똥별을 떨어뜨리고, 적이 있으면 느려짐. 길은 상관없음
 function starWalk(u,towers,dt){
@@ -148,24 +169,25 @@ function starMana(){
   const got=gainPool(side,mana);if(got)note(d,'마나 +'+got,'#8fc8ff')}
 }
 function step(dt){
- if(S.over||paused||S.waiting)return;
+ if(S.over||S.waiting)return;
+ autoQuest(0);autoQuest(1);if(paused)return; // 멈춘 동안에 배치해도 퀘스트는 바로 시작됨
  S.fx.forEach(f=>f.life-=dt);S.fx=S.fx.filter(f=>f.life>0);watchLit(dt);
  if(S.phase=='prep'){S.t-=dt;if(S.t<=0)startRound();return}
- spellStep(dt);
+ spellStep(dt);chipStep(dt);
  if(standOver()&&S.orders.length){for(const side of new Set(S.orders.map(o=>o.side)))tell(side,'마지막 턴이 길어져 위치 사수가 풀렸습니다. 모든 유닛이 전진합니다.');endStand(S.orders)}
  const towers=[...S.p[0].towers,...S.p[1].towers].filter(t=>t.lane!==null);
  veilStep(dt);crowdStep();
  for(const u of S.units){
   const cc=dt/tough(u); // 방해 효과는 궁극의 용사에게서 두 배로 빨리 끝남
   u.fighting=u.halt=false;u.school=u.fix=null;if(u.silence>0)u.silence-=cc;
-  if(u.hold>0)u.hold-=dt;if(u.rush>0)u.rush-=dt;if(u.haste>0)u.haste-=dt;if(u.ignite>0)u.ignite-=dt;if(u.aura>0)u.aura-=dt;if(u.sparkT>0&&(u.sparkT-=dt)<=1e-6)sparkUp(u,0,0);if(u.miracle>0)u.miracle-=dt;if(u.chill>0)u.chill-=cc;if(u.root>0)u.root-=cc;if(u.wither>0)u.wither-=cc;joinZones(u);
-  const spin=u.whirl>0?u.whirl:0,beats=t=>Math.ceil(t/SPELLS.whirl.every-1e-6);if(spin)u.whirl=Math.max(0,spin-dt); // spin: 이번 순간에 휠윈드 중인지
+  if(u.rush>0)u.rush-=dt;if(u.haste>0)u.haste-=dt;if(u.ignite>0)u.ignite-=dt;if(u.aura>0)u.aura-=dt;if(u.sparkT>0&&(u.sparkT-=dt)<=1e-6)sparkUp(u,0,0);if(u.miracle>0)u.miracle-=dt;if(u.chill>0)u.chill-=cc;if(u.root>0)u.root-=cc;if(u.wither>0)u.wither-=cc;
+  const spin=u.whirl>0; // 이번 순간에 휠윈드 중인지
   if(u.phantom&&(u.life-=dt)<=0){u.hp=0;continue}
   const hot=u.breath>0;if(hot)breathe(u,towers,dt); // 불 뿜기. 기절하거나 자는 동안에는 시간만 흐름
-  if(stopped(u)){if(u.sleep>0)u.sleep-=cc;if(u.stun>0)u.stun-=cc;continue}
+  if(stopped(u)){u.whirl=u.spun=0;if(u.sleep>0)u.sleep-=cc;if(u.stun>0)u.stun-=cc;continue}
   u.cd-=dt*tempo(u);if(hot){u.fighting=u.halt=true;continue} // 불을 뿜는 동안에는 움직이거나 때리지 않고 에너지도 차지 않음
-  chargeEnergy(u,dt);if(u.chest){u.whirl=0;carry(u,dt);continue}
-  if(spin&&u.hp>0&&beats(u.whirl)<beats(spin))whirlHit(u); // every초마다 한 번. 기절하거나 자는 동안에는 시간만 흐름
+  chargeEnergy(u,dt);if(u.chest){u.whirl=u.spun=0;carry(u,dt);continue}
+  if(spin&&u.hp>0)whirlStep(u,dt); // 기절하거나 자면 위의 stopped에서 끝남
   if(UNITS[u.kind].star&&!u.phantom){starWalk(u,towers,dt);continue}
   joinStand(u);
   const st=UNITS[u.kind],D=u.phantom?null:S.dragon;
@@ -196,7 +218,7 @@ function step(dt){
   const a=S.units[i],b=S.units[j];if(a.side!=b.side||a.lane!=b.lane)continue;
   let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);if(d>=18)continue;
   if(d<.1){dx=Math.random()-.5;dy=Math.random()-.5;d=Math.hypot(dx,dy)}
-  const k=(18-d)/d*.15;if(!(a.hold>0||a.root>0||stopped(a))){a.x-=dx*k;a.y-=dy*k}if(!(b.hold>0||b.root>0||stopped(b))){b.x+=dx*k;b.y+=dy*k}
+  const k=(18-d)/d*.15;if(!(a.root>0||stopped(a))){a.x-=dx*k;a.y-=dy*k}if(!(b.root>0||stopped(b))){b.x+=dx*k;b.y+=dy*k}
  }
  blockWalls(towers);keepBehind();postStep();
  for(const b of [...towers.filter(t=>BUILDINGS[t.kind].atk),S.p[0].base,S.p[1].base])shoot(b,dt);
@@ -209,7 +231,7 @@ function step(dt){
  S.p.forEach(P=>P.towers=P.towers.filter(t=>t.hp>0));wardStep(dt);
  const a=S.p[0].base.hp<=0,b=S.p[1].base.hp<=0;
  if(a||b){S.lose=[a,b];gameOver(a&&b?'무승부':b?'승리!':'패배');return}
- S.t-=dt;
+ S.t-=dt;spellRest(0,dt);spellRest(1,dt);
  const last=S.round<3&&S.turn>=10;
  if(last){
   if(!S.units.length){if(!S.stones.length)endRound()} // 떨어지고 있는 토성의 운석은 마저 떨어짐

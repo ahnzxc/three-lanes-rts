@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <!-- 비워 둘 것. 인터넷에 올릴 때 publish.ps1이 버전 번호를 채움 -->
-<meta name="build" content="20261226-211610">
+<meta name="build" content="20261227-002818">
 <title>3갈래 길 오토배틀</title>
-<link rel="stylesheet" href="css/style.css?v=20261226-211610">
+<link rel="stylesheet" href="css/style.css?v=20261227-002818">
 </head>
 <body>
 <div id="app">
@@ -27,6 +27,7 @@
   <button data-speed="1" class="on">1배</button>
   <button data-speed="2">2배</button>
   <button data-speed="4">4배</button>
+  <button id="chatBtn">대화 (Enter)</button>
   <button id="sound">소리 켜짐</button>
  </div>
  <div id="msg"></div>
@@ -37,41 +38,45 @@
 <!-- 성국: 준비 시간이 시작될 때 뜨는 계시(맹세) 카드 -->
 <div id="vows" role="dialog" aria-labelledby="vowTitle"><h1 id="vowTitle"></h1><p id="vowInfo"></p><div id="vowCards"></div><button id="vowClose">닫고 배치하기</button></div>
 <div id="over"><div id="result"></div><button onclick="reset();homeCam()">다시 하기</button></div>
-<script src="js/update.js?v=20261226-211610"></script>
+<!-- PvP 대화. Enter로 열고 보냄 -->
+<div id="chat" hidden><div id="chatLog" role="log" aria-label="대화"></div><input id="chatText" aria-label="상대에게 보낼 말" placeholder="Enter로 보내기, Esc로 닫기" maxlength="100" autocomplete="off" enterkeyhint="send" hidden></div>
+<script src="js/update.js?v=20261227-002818"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <!-- 온라인 대전용. 없어도 PvE는 할 수 있음 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 <!-- 순서대로 불러와야 함. 더블클릭 실행을 위해 type="module"은 쓰지 않음 -->
-<script src="js/config.js?v=20261226-211610"></script>
-<script src="js/board.js?v=20261226-211610"></script>
-<script src="js/game.js?v=20261226-211610"></script>
-<script src="js/quest.js?v=20261226-211610"></script>
-<script src="js/faith.js?v=20261226-211610"></script>
-<script src="js/golem.js?v=20261226-211610"></script>
-<script src="js/craft.js?v=20261226-211610"></script>
-<script src="js/hunt.js?v=20261226-211610"></script>
-<script src="js/skill.js?v=20261226-211610"></script>
-<script src="js/fog.js?v=20261226-211610"></script>
-<script src="js/neutral.js?v=20261226-211610"></script>
-<script src="js/ai.js?v=20261226-211610"></script>
-<script src="js/battle.js?v=20261226-211610"></script>
-<script src="js/scene.js?v=20261226-211610"></script>
-<script src="js/models.js?v=20261226-211610"></script>
-<script src="js/union-models.js?v=20261226-211610"></script>
-<script src="js/map.js?v=20261226-211610"></script>
-<script src="js/camera.js?v=20261226-211610"></script>
-<script src="js/draw.js?v=20261226-211610"></script>
-<script src="js/skillfx.js?v=20261226-211610"></script>
-<script src="js/sound.js?v=20261226-211610"></script>
-<script src="js/impact.js?v=20261226-211610"></script>
-<script src="js/miraclefx.js?v=20261226-211610"></script>
-<script src="js/minimap.js?v=20261226-211610"></script>
-<script src="js/icons.js?v=20261226-211610"></script>
-<script src="js/ui.js?v=20261226-211610"></script>
-<script src="js/vows.js?v=20261226-211610"></script>
-<script src="js/input.js?v=20261226-211610"></script>
-<script src="js/net.js?v=20261226-211610"></script>
-<script src="js/menu.js?v=20261226-211610"></script>
-<script src="js/main.js?v=20261226-211610"></script>
+<script src="js/config.js?v=20261227-002818"></script>
+<script src="js/board.js?v=20261227-002818"></script>
+<script src="js/game.js?v=20261227-002818"></script>
+<script src="js/quest.js?v=20261227-002818"></script>
+<script src="js/faith.js?v=20261227-002818"></script>
+<script src="js/golem.js?v=20261227-002818"></script>
+<script src="js/craft.js?v=20261227-002818"></script>
+<script src="js/hunt.js?v=20261227-002818"></script>
+<script src="js/skill.js?v=20261227-002818"></script>
+<script src="js/fog.js?v=20261227-002818"></script>
+<script src="js/neutral.js?v=20261227-002818"></script>
+<script src="js/ai.js?v=20261227-002818"></script>
+<script src="js/battle.js?v=20261227-002818"></script>
+<script src="js/scene.js?v=20261227-002818"></script>
+<script src="js/models.js?v=20261227-002818"></script>
+<script src="js/union-models.js?v=20261227-002818"></script>
+<script src="js/map.js?v=20261227-002818"></script>
+<script src="js/camera.js?v=20261227-002818"></script>
+<script src="js/draw.js?v=20261227-002818"></script>
+<script src="js/skillfx.js?v=20261227-002818"></script>
+<script src="js/sound.js?v=20261227-002818"></script>
+<script src="js/impact.js?v=20261227-002818"></script>
+<script src="js/miraclefx.js?v=20261227-002818"></script>
+<script src="js/ritefx.js?v=20261227-002818"></script>
+<script src="js/minimap.js?v=20261227-002818"></script>
+<script src="js/icons.js?v=20261227-002818"></script>
+<script src="js/ui.js?v=20261227-002818"></script>
+<script src="js/vows.js?v=20261227-002818"></script>
+<script src="js/input.js?v=20261227-002818"></script>
+<script src="js/chat.js?v=20261227-002818"></script>
+<script src="js/net.js?v=20261227-002818"></script>
+<script src="js/menu.js?v=20261227-002818"></script>
+<script src="js/main.js?v=20261227-002818"></script>
 </body>
 </html>

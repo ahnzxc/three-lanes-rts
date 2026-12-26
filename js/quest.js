@@ -15,15 +15,24 @@ function questShown(side,id){
 }
 // 함께 진행할 수 없는 퀘스트가 진행 중이면 그 이름 (없으면 null). 이미 완료한 것은 막지 않음
 const questRival=(side,id)=>{const r=QUESTS[id].rival,q=r&&S.p[side].quests[r];return q&&!q.done?QUESTS[r].name:null};
-const canQuest=(side,id)=>!S.over&&!S.waiting&&!S.p[side].quests[id]&&questShown(side,id)&&!questHalted(side,id)&&!questRival(side,id)&&S.p[side].gold>=QUEST_COST;
+// 시작 버튼을 누를 수 있는지: 제약이 생기는 퀘스트(manual)만
+const canQuest=(side,id)=>!S.over&&!S.waiting&&!S.p[side].quests[id]&&questShown(side,id)&&!!QUESTS[id].manual&&!questRival(side,id);
 const openQuest=(side,id)=>{S.p[side].quests[id]={done:false,got:QUESTS[id].goals.map(()=>0)}};
+const questNow=side=>{questStacks(side);questBase(side);questMana(side)}; // 시작할 때 이미 채워져 있는 목표를 셈
 function startQuest(side,id){
  if(!canQuest(side,id))return false;
- S.p[side].gold-=QUEST_COST;openQuest(side,id);tell(side,`'${QUESTS[id].name}' ${josa(questWord(side),'을','를')} 시작했습니다.`);questStacks(side);questBase(side);questMana(side);return true;
+ openQuest(side,id);tell(side,`'${QUESTS[id].name}' ${josa(questWord(side),'을','를')} 시작했습니다.`);questNow(side);return true;
 }
-// 학회의 연구를 그만둠: 채운 수가 사라지고 골드는 돌려받지 못함. 다시 시작하려면 처음부터 골드를 내야 함
-// 앞의 연구를 마쳐 자동으로 시작된 연구(after)는 다시 시작할 방법이 없으므로 그만둘 수 없음
-const canQuit=(side,id)=>{const q=S.p[side].quests[id];return!S.over&&!!q&&!q.done&&QUESTS[id].nation=='academy'&&!QUESTS[id].after};
+// 조건을 갖춘 퀘스트를 저절로 시작 (battle.js의 step이 매번 부름). 처음부터 있는 것과 맹세는 알리지 않음
+function autoQuest(side){
+ const list=Object.keys(QUESTS).filter(id=>!QUESTS[id].manual&&!S.p[side].quests[id]&&questShown(side,id));if(!list.length)return;
+ list.forEach(id=>openQuest(side,id));
+ const news=list.filter(id=>QUESTS[id].needs).map(id=>`'${QUESTS[id].name}'`);if(news.length)tell(side,`${news.join(', ')} ${josa(questWord(side),'이','가')} 시작되었습니다.`);
+ questNow(side);
+}
+// 퀘스트를 그만둠: 채운 수가 사라지고, 다시 시작하면 처음부터 셈
+// 저절로 시작된 퀘스트는 그만두어도 바로 다시 시작되므로, 직접 시작한 것만 그만둘 수 있음
+const canQuit=(side,id)=>{const q=S.p[side].quests[id];return!S.over&&!!q&&!q.done&&!!QUESTS[id].manual};
 function quitQuest(side,id){
  if(!canQuit(side,id))return false;
  delete S.p[side].quests[id];tell(side,`'${QUESTS[id].name}' ${josa(questWord(side),'을','를')} 그만두었습니다.`);return true;
@@ -50,8 +59,15 @@ function finishQuest(side,id){
  tell(side,m);
 }
 // 턴이 시작될 때(골드를 받기 전): 가지고 있는 수(own), 거점 점령(posts), 가진 골드(save), 놓아 둔 건물(keep)을 셈. save와 keep은 조건이 맞지 않은 턴에도 센 수가 남음
-const questTurn=side=>questStep(side,(g,n,id)=>g.type=='planets'?planetTurn(side,g,n,id):g.type=='own'?(owned(S.p[side],g.kind)>=g.n?g.n:0):g.type=='posts'?(S.posts.every((p,i)=>p.owner===side||g.post!==undefined&&g.post!==i)?n+1:0)
- :g.type=='hold'?n+S.posts.filter(p=>p.owner===side).length:g.type=='save'?n+(S.p[side].gold>=g.gold[S.round-1]):g.type=='keep'?n+(S.p[side].towers.filter(t=>(!g.kind||t.kind==g.kind)&&t.lane!==null&&t.hp>0).length>=g.min):n);
+const questTurn=side=>{autoQuest(side);questStep(side,(g,n,id)=>g.type=='planets'?planetTurn(side,g,n,id):g.type=='own'?(owned(S.p[side],g.kind)>=g.n?g.n:0):g.type=='posts'?(S.posts.every((p,i)=>p.owner===side||g.post!==undefined&&g.post!==i)?n+1:0)
+ :g.type=='hold'?n+S.posts.filter(p=>p.owner===side).length:g.type=='save'?n+(S.p[side].gold>=g.gold[S.round-1]):g.type=='keep'?n+(S.p[side].towers.filter(t=>(!g.kind||t.kind==g.kind)&&t.lane!==null&&t.hp>0).length>=g.min):n)};
+// 상대에게 보여 줄 퀘스트. 상대가 지은 건물을 짐작할 수 있는 것은 PvP에서 보내지도 않음
+// foeHides: 건물을 놓아야 나타나는 것과 그 연계는 나타난 것만으로 건물이 드러나므로 통째로 숨김
+// foeBlurs: 누구에게나 나타나지만 채운 수로 건물이 드러나는 것(공양의 맹세의 기도실, 마나 압축의 마나 샘)은 이름만 보여 줌
+const foeHides=id=>{const q=QUESTS[id];return(q.needs||[]).some(k=>BUILDINGS[k])||!!q.after&&foeHides(q.after)};
+const foeBlurs=id=>QUESTS[id].goals.some(g=>['keep','planets','mana','well','basehp','mend','offer'].includes(g.type));
+const foeView=P=>({quests:Object.fromEntries(Object.entries(P.quests).filter(([id])=>!foeHides(id)).map(([id,q])=>[id,foeBlurs(id)?{done:q.done,got:q.got.map(()=>0)}:q])),
+ boons:Object.fromEntries(Object.entries(P.boons).filter(([id])=>!foeHides(id)&&!foeBlurs(id)))});
 const planetCount=(P,kinds)=>kinds.filter(k=>P.towers.some(t=>t.kind==k&&t.lane!==null&&t.hp>0)).length; // 놓아 둔 행성의 종류 수
 function planetTurn(side,g,n,id){
  if(g.round&&(S.round!==g.round||S.turn!==1))return n;

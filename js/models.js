@@ -433,9 +433,9 @@ const runewallParts=COL.map(c=>build([[box(1.35,.95,.16),'#b48cff',0,.6],[box(1.
 const HIDE='#8a5f3c',FUR='#5b4030',FELT='#efe3c8';
 const meteorParts=build([[new T.IcosahedronGeometry(.75,0),'#8a6a78',0,.3],[ball(.22),'#ff9d2e',.35,.3,.45],[ball(.18),'#ffd65a',-.35,.1,.5]]);
 const makeMeteor=()=>{const g=makeFire();g.scale.setScalar(1.5);g.add(meteorParts.clone());return g};
-// 무덤: 흙더미와 둥근 비석
-const graveParts=build([[box(.62,.14,.9),'#6b4f38',0,.07,.2],[box(.56,.55,.16),'#a4a9b3',0,.35,-.26],[cyl(.28,.28,.16,14),'#a4a9b3',0,.62,-.26,Math.PI/2],[box(.08,.36,.06),'#6f7580',0,.5,-.17],[box(.26,.08,.06),'#6f7580',0,.56,-.17]]);
-const makeGrave=()=>graveParts.clone();
+// 무덤: 흙더미와 둥근 비석. 비석의 머리와 십자가, 흙더미를 덮은 천이 묻힌 유닛의 진영 색
+const graveParts=COL.map(c=>build([[box(.62,.14,.9),'#6b4f38',0,.07,.2],[box(.56,.55,.16),'#a4a9b3',0,.35,-.26],[cyl(.32,.32,.2,14),c,0,.62,-.26,Math.PI/2],[box(.1,.4,.08),'#fff6dc',0,.52,-.14],[box(.3,.1,.08),'#fff6dc',0,.6,-.14],[box(.68,.1,.5),c,0,.12,.28]]));
+const makeGrave=side=>graveParts[side].clone();
 // 위치 사수 깃발: 돌무더기에 꽂은 깃대와 진영 색 깃발. 깃발 천(cloth)은 깃대를 축으로 펄럭임
 const standFlagParts=COL.map(c=>({
  pole:build([[ball(.24),'#8d929d',-.16,.08,.08],[ball(.2),'#aeb4bd',.18,.06,.1],[ball(.2),'#9aa1ab',.02,.06,-.18],[cyl(.06,.07,2.7,8),WOOD,0,1.35],[ball(.13),GOLD_C,0,2.76]]),

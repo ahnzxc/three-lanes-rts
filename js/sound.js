@@ -71,13 +71,13 @@ function soundAt(x,y,vol=1){
  last.connect(soundOut);return{to:v,end:()=>last.disconnect()};
 }
 // 이펙트 f의 소리를 한 번만 냄
-function playSkill(f){
+function playSkill(f,name=f.skill,sounds=SKILL_SOUNDS){ // 성국의 주문도 씀 (ritefx.js)
  if(!f.id||heard.has(f.id))return;heard.add(f.id);if(heard.size>400)heard.delete(heard.values().next().value);
- if(!soundOn||!audio||audio.state!='running'||!has(SKILL_SOUNDS,f.skill)||f.life<f.full*.6)return; // 이미 한참 지난 것이 뒤늦게 보이면 소리는 생략
- const now=audio.currentTime;if(now-(soundLast[f.skill]??-9)<SOUND_GAP||soundLive>=SOUND_MAX)return;
+ if(!soundOn||!audio||audio.state!='running'||!has(sounds,name)||f.life<f.full*.6)return; // 이미 한참 지난 것이 뒤늦게 보이면 소리는 생략
+ const now=audio.currentTime;if(now-(soundLast[name]??-9)<SOUND_GAP||soundLive>=SOUND_MAX)return;
  const out=soundAt(f.x,f.y);if(!out)return;
- soundLast[f.skill]=now;SKILL_SOUNDS[f.skill](soundKit(audio,out.to,now+.01),1/Math.max(1,S.pvp?1:speed));
- soundLive++;setTimeout(()=>{soundLive--;out.end()},f.skill=='breath'?3400:1800);
+ soundLast[name]=now;sounds[name](soundKit(audio,out.to,now+.01),1/Math.max(1,S.pvp?1:speed),f);
+ soundLive++;setTimeout(()=>{soundLive--;out.end()},name=='breath'?3400:2200);
 }
 // 화면 어디를 보고 있어도 들리는 소리: 기적(miracle)과 상대의 신앙심 경고(omen)
 const WIDE_SOUNDS={

@@ -11,6 +11,8 @@ function advance(now){
 setInterval(()=>{const now=performance.now();if(S.pvp&&now-prev>300)advance(now)},200);
 function loop(now){
  keyPan(advance(now));
- draw();drawMini();ui();requestAnimationFrame(loop);
+ if(!VW)resize();
+ if(VW){draw();drawMini()} // 크기가 0인 캔버스를 그리면 오류로 루프가 멈추므로 건너뜀
+ ui();requestAnimationFrame(loop);
 }
 reset();requestAnimationFrame(loop);

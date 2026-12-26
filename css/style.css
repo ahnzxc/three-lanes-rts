@@ -28,11 +28,17 @@ button.on{border-color:#f2c14e}
 /* 왼쪽의 퀘스트 창. 빈 곳은 눌러도 지도에 닿음 */
 #quests{position:absolute;left:6px;top:6px;width:138px;display:flex;flex-direction:column;gap:5px;font-size:11px;line-height:1.35;word-break:keep-all;pointer-events:none;max-height:calc(100% - 12px);overflow-y:auto;scrollbar-width:none}
 #quests>*{flex-shrink:0}
-#quests .qtitle{align-self:flex-start;padding:1px 8px;border-radius:6px;background:#14181fd9;color:#f2c14e}
+#quests>button{pointer-events:auto}
+/* 내 퀘스트와 상대 퀘스트를 바꿔 보는 버튼 */
+.qtabs{display:flex;gap:4px;pointer-events:auto}
+.qtabs button{flex:1;padding:3px 0;border-color:#3a4352;background:#14181fe6;font-size:inherit;font-weight:700;color:#aab4c3}
+.qtabs button.on{border-color:#4da3ff;color:#fff}
+.qtabs button.on[data-side="1"]{border-color:#ff6b6b}
 #quests .qleft{align-self:flex-start;padding:1px 8px;border-radius:6px;background:#14181fd9;color:#aab4c3}
 #quests .qleft b{color:#f2c14e;white-space:nowrap}
 .quest{background:#14181fe6;border-left:4px solid #6d7a8c;border-radius:8px;padding:4px 6px;pointer-events:auto}
 .quest.on{border-color:#f2c14e}
+.quest.foe.on{border-color:#ff6b6b}
 .quest.done{border-color:#4fdc6a}
 .quest .qhead{display:flex;align-items:center;gap:6px;width:100%;padding:0;border:0;background:none;text-align:left}
 .quest .qhead svg{flex:0 0 26px;width:26px;height:26px}
@@ -81,6 +87,8 @@ button.on{border-color:#f2c14e}
 #tray .tip .new{display:block;color:#5fe3a1}
 #tray .wait{position:absolute;inset:0;display:grid;place-content:center;font-size:13px;font-weight:700;text-shadow:0 0 3px #000,0 0 3px #000}
 #tray .mp{position:absolute;right:2px;bottom:1px;font-size:11px;font-weight:700;color:#8fc8ff;text-shadow:0 0 3px #000,0 0 3px #000}
+#tray .left{position:absolute;right:3px;bottom:1px;font-size:12px;font-weight:700;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000}
+#tray .left.none{color:#ff7b7b}
 #tray .mp.over{color:#ff9d5c}
 /* 세력의 고유 자원(신앙심, 마나): 대기 칸 바로 위 */ #pool{display:flex;align-items:center;gap:10px;margin-top:6px;padding:3px 12px 3px 8px;border:2px solid #3d7ee0;border-radius:10px;background:linear-gradient(90deg,#1c3a6e,#1d222b)}
 #pool:empty{display:none} #pool.faith{border-color:#c9a03a;background:linear-gradient(90deg,#5a4517,#1d222b)} #pool.ready{box-shadow:0 0 12px #f2c14e} #pool svg{flex:0 0 38px;width:38px;height:38px} #pool .what{font-weight:700;color:#fff} #pool .amount{min-width:92px;font-size:26px;font-weight:800;line-height:1;color:#8fd0ff;white-space:nowrap} #pool.faith .amount{color:#ffe08a} #pool .amount small{font-size:14px;color:#aab4c3} #pool .side{flex:1;min-width:0;font-size:12px;line-height:1.3;color:#d3dae5} #pool .gauge{height:9px;margin-bottom:3px;border-radius:5px;background:#0d1016;overflow:hidden} #pool .gauge i{display:block;height:100%;background:#4da3ff} #pool.faith .gauge i{background:#f2c14e} #app:has(#pool:not(:empty)) #view{width:min(100%,max(340px,calc(100vh - 444px)))}
@@ -105,8 +113,8 @@ button.on{border-color:#f2c14e}
 #vows{position:fixed;inset:0;z-index:9;display:none;place-content:safe center;justify-items:center;gap:16px;padding:20px 14px;overflow:auto;background:radial-gradient(ellipse at 50% 0,#6b5420cc,#0b0e14e8 60%)}
 #vowTitle{max-width:1000px;font-size:clamp(22px,3.4vw,42px);line-height:1.25;text-align:center;word-break:keep-all;color:#fff3b0;text-shadow:0 0 22px #f2c14eaa,0 2px 3px #000}
 #vowInfo{color:#d3dae5;font-size:15px;text-align:center}
-#vowCards{display:flex;gap:22px;justify-content:center;align-items:stretch}
-#vowCards>div{display:flex;flex-direction:column;align-items:center;gap:12px;width:270px}
+#vowCards{display:flex;gap:clamp(10px,1.6vw,22px);justify-content:center;align-items:stretch;max-width:100%}
+#vowCards>div{display:flex;flex-direction:column;align-items:center;gap:12px;flex:0 1 270px;min-width:0}
 #vowCards .deal{animation:deal .5s calc(var(--i)*.13s) backwards cubic-bezier(.2,.8,.3,1.1)}
 @keyframes deal{from{opacity:0;transform:perspective(900px) translateY(40px) rotateY(90deg)}}
 .vow{flex:1;width:100%;display:flex;flex-direction:column;align-items:center;gap:12px;padding:26px 18px 16px;text-align:center;word-break:keep-all;border:2px solid #c9a03a;border-radius:16px;background:linear-gradient(170deg,#4a3d1c,#1d222b 45%,#14181f);box-shadow:inset 0 0 0 4px #14181f,inset 0 0 0 5px #c9a03a77,0 8px 26px #000a;transition:transform .15s,box-shadow .15s}
@@ -124,12 +132,17 @@ button.on{border-color:#f2c14e}
 .vow:disabled .state{background:#3a4352;color:#d3dae5}
 .vow.on .state{background:#2f7d43;color:#fff}
 .again{display:flex;align-items:center;gap:6px;padding:7px 18px;border-color:#8fd0ff;border-radius:20px;font-weight:700}
+#vowCards .ask{font-size:12px;color:#ff9d9d}
+.asks{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.asks .again{padding:7px 12px}
+.again.stop{border-color:#e5534b;color:#ff9d96}
+span.again{border:1px solid transparent;color:#aab4c3}
 .again:disabled{border-color:#4a5568}
 .again svg{width:18px;height:18px}
 #vowClose{padding:9px 26px;border-color:#4a5568}
 @media (max-width:760px){
- #vowCards{flex-direction:column;gap:12px}
- #vowCards>div{width:min(100%,400px);gap:6px}
+ #vowCards{flex-direction:column;align-items:center;gap:12px;width:100%}
+ #vowCards>div{flex:none;width:min(100%,400px);gap:6px}
  .vow{gap:6px;padding:14px}
  .vow svg{width:44px;height:44px}
  .vow b{font-size:18px}
@@ -154,7 +167,19 @@ button.on{border-color:#f2c14e}
 #roomCode{width:210px;padding:9px 12px;border:2px solid #3a4352;border-radius:8px;background:#0d1016;color:#fff;font:700 20px/1.2 system-ui,sans-serif;letter-spacing:2px;text-align:center;text-transform:uppercase;user-select:text;-webkit-user-select:text}
 #roomCode:focus{border-color:#f2c14e;outline:none}
 #roomGo:not(:disabled){border-color:#f2c14e}
-.pvp #pause,.pvp [data-speed]{display:none}
+.pvp #pause,.pvp [data-speed],body:not(.pvp) #chatBtn{display:none}
+/* PvP 대화: 넓은 화면은 미니맵 위, 좁은 화면은 지도의 오른쪽 위. 빈 곳은 눌러도 지도에 닿음 */
+#chat{position:fixed;z-index:10;right:12px;top:64px;width:min(280px,calc(100vw - 170px));display:flex;flex-direction:column;gap:5px;font-size:14px;pointer-events:none}
+#chat[hidden],#chatText[hidden]{display:none}
+#chatLog{display:flex;flex-direction:column;gap:3px;max-height:190px;overflow:hidden}
+#chatLog p{flex-shrink:0;padding:3px 9px;border-radius:8px;background:#0d1016d9;overflow-wrap:anywhere}
+#chatLog p.old{display:none}
+#chatLog b{margin-right:6px;color:#4da3ff}
+#chatLog .foe b{color:#ff6b6b}
+#chatLog .note{color:#aab4c3}
+#chat.open #chatLog{overflow-y:auto;pointer-events:auto}
+#chat.open #chatLog p.old{display:block}
+#chatText{width:100%;padding:8px 10px;border:2px solid #f2c14e;border-radius:8px;outline:none;background:#0d1016;color:#fff;font:16px/1.3 system-ui,sans-serif;pointer-events:auto;user-select:text;-webkit-user-select:text}
 #nations b{color:#fff;font-size:20px}
 #nations svg{width:60px;height:60px}
 #nations .kinds{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;margin-top:auto}
@@ -169,6 +194,7 @@ button.on{border-color:#f2c14e}
  #hud{top:10px;left:50%;width:440px;transform:translateX(-50%);pointer-events:none}
  #quests{left:10px;top:80px;width:220px;font-size:13px;max-height:calc(100% - 90px)}
  #omen{top:112px}
+ #chat{top:auto;bottom:262px;width:280px}
  #warn{left:50%;right:auto;top:76px;transform:translateX(-50%);font-size:14px}
  #bar{margin:4px 0 0}
  #panel{bottom:10px;width:600px;left:max(10px,min(calc(50% - 300px),calc(100% - 840px)))}

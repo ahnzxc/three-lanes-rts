@@ -14,10 +14,11 @@ function genesisStep(dt){
  for(let side=0;side<2;side++){const P=S.p[side],b=P.base;if(!(P.genesis>0)||b.hp<=0||(P.genesis-=dt)>1e-6)continue;
   P.genesis=0;healBase(side,b.max-b.hp);S.fx.push({side,x:b.x,y:b.y,r:b.r+30,life:.8,line:'#fff3b0',fill:'#fff3b066'},{beam:'genesis',side,x:b.x,y:b.y,life:1.2,full:1.2});tell(side,'만물 창조로 본부의 체력이 '+(b.hp<b.max-1e-6?'화상 때문에 절반만':'모두')+' 회복되었습니다.')}
 }
-// 성국의 기절(stun)과 수면(sleep). 자비의 맹세는 유닛마다 한 번만 셈
+// 자비의 맹세: 못 움직이게 된 적 유닛을 셈 (유닛마다 한 번만). 기절, 수면, 속박처럼 이동을 막는 효과를 새로 만들면 부를 것
+function snared(side,t){if(!t.dazed&&!t.phantom)questStep(side,(g,n)=>g.type=='daze'?(t.dazed=true,n+1):n)}
+// 기절(stun)과 수면(sleep)
 function daze(side,t,key,time){
- t[key]=time*(1+BOON.daze*boon(side,'mercy'));if(t.dazed||t.phantom)return;
- questStep(side,(g,n)=>g.type=='daze'?(t.dazed=true,n+1):n);
+ t[key]=time*(1+BOON.daze*boon(side,'mercy'));snared(side,t);
 }
 // 이번에 죽은 유닛: 성국은 신앙심 1(해골 병사는 제외), 상대는 정의의 맹세. 환영은 제외. suicide: 자폭하거나 희생된 유닛은 처치로 세지 않음
 function mourn(){for(const u of S.units)if(u.hp<=0&&!u.phantom){if(!UNITS[u.kind].summon)gainFaith(u.side,1);if(!u.suicide)questStep(1-u.side,(g,n)=>g.type=='slay'?n+1:n);
@@ -25,14 +26,14 @@ function mourn(){for(const u of S.units)if(u.hp<=0&&!u.phantom){if(!UNITS[u.kind
 // 이번에 부서진 건물(설치물 제외)
 function razed(towers){for(const t of towers)if(t.hp<=0&&!BUILDINGS[t.kind].wall)questStep(1-t.side,(g,n)=>g.type=='raze'?n+1:n)}
 
-// 준비 시간이 시작될 때: 맹세를 바꿀 기회가 1회 늘어남. 처음에는 무작위로 VOW_SHOW개를 뽑음. PvP 참가자는 방장이 뽑은 것을 받음
-const vowIds=()=>Object.keys(QUESTS).filter(id=>QUESTS[id].vow);
+// 준비 시간이 시작될 때: 맹세를 바꿀 기회가 1회 늘어남. 처음에는 무작위로 VOW_SHOW개를 뽑고, 마지막에 금지된 맹세를 붙임. PvP 참가자는 방장이 뽑은 것을 받음
+const vowIds=()=>Object.keys(QUESTS).filter(id=>QUESTS[id].vow&&id!='forbidden'); // 무작위로 나타나는 맹세
 function vowPrep(side){
  const P=S.p[side];if(P.nation!='holy'||isGuest())return;
- for(const left=vowIds().filter(id=>!P.vows.includes(id));P.vows.length<VOW_SHOW;)P.vows.push(left.splice(rand(left.length),1)[0]);
+ if(!P.vows.length){for(const left=vowIds();P.vows.length<VOW_SHOW;)P.vows.push(left.splice(rand(left.length),1)[0]);P.vows.push('forbidden')}
  P.reroll++;
 }
-const canReroll=(side,id)=>S.phase=='prep'&&!S.over&&S.p[side].reroll>0&&S.p[side].vows.includes(id);
+const canReroll=(side,id)=>id!='forbidden'&&S.phase=='prep'&&!S.over&&S.p[side].reroll>0&&S.p[side].vows.includes(id);
 // 맹세 하나를 나타나지 않은 다른 맹세로 바꿈. 진행하던 것은 사라지고, 이미 받은 보상은 남음
 function rerollVow(side,id){
  if(!canReroll(side,id))return false;
@@ -59,13 +60,17 @@ function cursed(side,k,x,y){
  const sp=SPELLS[k],at={x,y},eye=eyes(side),list=[...(sp.foe=='building'?[]:S.units.filter(u=>u.side!=side)),...(sp.foe=='unit'?[]:S.p[1-side].towers.filter(t=>t.lane!==null&&(sp.foe=='any'||!BUILDINGS[t.kind].wall)))];
  return list.filter(t=>t.hp>0&&dist(t,at)<sp.r+t.r&&seenBy(eye,t)&&!nulled(side,t)).sort((a,b)=>dist(a,at)-dist(b,at))[0]||null;
 }
+// 성국 주문과 마나탄의 이펙트를 남김. 모양과 소리는 ritefx.js, 숫자는 보이는 시간(초. 배속과 관계없이 같음). on: 따라다닐 유닛의 id
+const RITE_TIME={bless:1.4,curse:1.5,heal:1.9,recover:1.8,ascend:1.9,soul:2,sanctum:2,banish:1.6,banished:1.5,nullify:1.8,raise:1.6,risen:1.7,wither:1.8,rot:1.8,sacrifice:2,dream:2.3,purge:1.5,purged:1.5,shield:1.5,shielded:1.7,boltHit:.8,boltArc:.45};
+function castRite(rite,side,x,y,r,on,more){const full=RITE_TIME[rite]*(S.pvp?1:speed||1);S.fx.push({id:newId(),rite,side,x,y,r,life:full,full,...(on?{on}:{}),...more})}
 // 축복과 저주가 쓴 뒤 시간이 지나 효과를 냄
 // 화염 장벽이 가로지르는 길의 방향. S.hells에 dir이 있으면 원이 아니라 길을 가로지르는 네모 범위
 const fireStrip=(x,y)=>({dir:onLane([0,1,2].map(l=>near(l,{x,y})).sort((a,b)=>a.d-b.d)[0].l,{x,y}).dir});
 const inHell=(z,o)=>z.dir?Math.abs(along(z,o))<SPELLS.firewall.half+o.r&&Math.abs((o.x-z.x)*z.dir.y-(o.y-z.y)*z.dir.x)<SPELLS.firewall.wide+o.r:dist(o,z)<z.r+o.r;
 function ripen({k,side,x,y}){
  const sp=SPELLS[k];
- if(k=='raise')raiseGraves(side,gravesIn(x,y,sp.r));
+ if(RITE_TIME[k])castRite(k,side,x,y,sp.r);
+ if(k=='raise'){const list=gravesIn(x,y,sp.r);for(const q of list)castRite('risen',side,q.x,q.y,11);raiseGraves(side,list)}
  else if(k=='firewall')S.hells.push({side,x,y,r:sp.r,t:sp.time,every:sp.every,next:sp.every,dmg:sp.dmg,...fireStrip(x,y)});
  else if(k=='sanctum')S.sanctums.push({side,x,y,r:sp.r});
  else for(const u of S.units)if(u.side==side&&u.hp>0&&dist(u,{x,y})<sp.r+u.r)u.regen=sp.time;
@@ -100,10 +105,10 @@ function openHell(u,{ahead:far,r,time,every,dmg}){
  if(!S.units.some(o=>o.side!=u.side&&o.hp>0&&!(o.veil>0)&&!immune(o)&&dist(o,z)<r+o.r))return false; // 피해를 받지 않는 가고일만 있으면 아낌
  S.hells.push(z);note(u,'지옥불!','#ff7a2e');return true;
 }
-// S.hells: 타천사의 지옥불, 학회의 화염 장벽(dir), 거대 골렘의 지진(quake, 공중 유닛은 맞지 않음), 눈보라(ice, 건물과 설치물도 맞고 빙결에 걸림). 0.5초나 1초마다(every) 범위 안의 적 유닛에게 피해
+// S.hells: 타천사의 지옥불, 학회의 화염 장벽(dir), 거대 골렘의 지진(quake, 공중 유닛은 맞지 않음), 눈보라(ice, 건물과 설치물도 맞고 빙결에 걸림), 갈등의 화성의 용암(lava, 공중 유닛은 맞지 않고, 빙결에 걸린 적은 건물의 공격처럼 반드시 치명타를 맞고 빙결이 풀림). 0.5초나 1초마다(every) 범위 안의 적 유닛에게 피해
 function hellStep(dt){
  for(const z of S.hells){z.t-=dt;z.next-=dt;
-  if(z.next<=1e-6){z.next+=z.every;for(const o of[...S.units,...(z.ice?S.p[1-z.side].towers.filter(t=>t.lane!==null):[])])if(o.side!=z.side&&o.hp>0&&!(z.quake&&airUnit(o))&&inHell(z,o)){scorch(o,z.dmg,false,z.ice?'ice':z.dir?'fire':'',z.ice?{k:'frost',soft:true}:z.dir?{k:'fire',soft:true}:{k:z.quake?'rock':'fire'});if(z.ice)chillUp(o);if(z.dir)kindle(o)}}}
+  if(z.next<=1e-6){z.next+=z.every;for(const o of[...S.units,...(z.ice?S.p[1-z.side].towers.filter(t=>t.lane!==null):[])])if(o.side!=z.side&&o.hp>0&&!((z.quake||z.lava)&&airUnit(o))&&inHell(z,o)){if(z.lava){if(o.chill>0){shot(z.from,o,z.dmg,true,'fire',z);thaw(o)}else scorch(o,z.dmg,false,'fire',{k:'fire',soft:true});kindle(o);continue}scorch(o,z.dmg,false,z.ice?'ice':z.dir?'fire':'',z.ice?{k:'frost',soft:true}:z.dir?{k:'fire',soft:true}:{k:z.quake?'rock':'fire'});if(z.ice)chillUp(o);if(z.dir)kindle(o)}}}
  S.hells=S.hells.filter(z=>z.t>1e-6);
 }
 

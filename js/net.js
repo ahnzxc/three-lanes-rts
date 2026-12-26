@@ -3,7 +3,7 @@ if(!window.THREE)throw new Error('three') // 3D 라이브러리가 없으면 여
 // 방장(host)만 게임을 계산하고(내가 0번, 상대가 1번 진영), 참가자(guest)는 명령을 보내고 받은 상태를 그리기만 함
 // 참가자도 자기가 왼쪽 아래 0번 진영으로 보이도록, 방장이 진영을 바꾸고 좌표의 x와 y를 맞바꿔 보냄.
 // 이렇게 뒤집으면 두 본부만 자리를 바꾸고 길 번호와 드래곤의 위치는 그대로임
-const LOBBY='threelane-autobattle-v99-'; // 수치나 주고받는 형식을 바꾸면 v 뒤의 숫자를 올릴 것 (버전이 다른 사람과 만나지 않게)
+const LOBBY='threelane-autobattle-v113-'; // 수치나 주고받는 형식을 바꾸면 v 뒤의 숫자를 올릴 것 (버전이 다른 사람과 만나지 않게)
 const SLOTS=4,SEND_MS=100,LOST_MS=12000;
 // job: 상대 찾기를 취소하면 늘어나서 이전 시도가 모두 무효가 됨. seq: 내가 보낸 명령 수, ack: 방장이 처리한 명령 수
 const NET={role:null,conn:null,peer:null,job:0,seq:0,ack:0,sent:0,heard:0};
@@ -62,6 +62,7 @@ function findMatch(nation,status,room=''){
 }
 function lost(){
  if(!NET.conn)return;NET.conn=null;dropPeer();
+ if(S.pvp)chatLine(null,'상대와의 연결이 끊어졌습니다.');
  if(S.pvp&&!S.over)gameOver('상대와의 연결이 끊어졌습니다');
 }
 addEventListener('pagehide',()=>{lost();dropPeer()}); // 창을 닫으면 상대에게 바로 알려지도록 연결을 끊음
@@ -98,7 +99,7 @@ const act={
 };
 // 방장이 참가자의 명령을 받음. 믿을 수 없는 입력이므로 값과 규칙을 모두 다시 확인
 function hostGot(m){
- NET.heard=performance.now();if(m.t!='cmd')return;
+ NET.heard=performance.now();if(m.t=='chat')chatGot(m.m);if(m.t!='cmd')return;
  NET.ack=+m.n||0;if(S.over)return;
  const P=S.p[1],at={x:m.y,y:m.x},ok=Number.isFinite(m.x)&&Number.isFinite(m.y); // 뒤집힌 좌표를 되돌림
  if(m.c=='buy')buy(1,m.k);
@@ -128,16 +129,15 @@ u=>[u.id,u.kind,u.lane,...XY(u),u.paid??COST[u.kind],(u.items||[]).map(o=>[o.id,
   towers:P.towers.filter(t=>mine||t.lane!==null&&see(t)).map(tower)});
  return{t:'state',ack:NET.ack,round:S.round,turn:S.turn,time:r1(S.t),phase:S.phase,fast:S.fast?1:0,ready:[S.ready[1],S.ready[0]],
   over:S.over?S.lose[0]&&S.lose[1]?'무승부':S.lose[0]?'승리!':'패배':0,
-  posts:S.posts.map(p=>p.known[1]===null?null:1-p.known[1]),p:[side(me,true),side(foe,false)],gold:me.gold,mana:me.mana,last:me.last,heat:me.heat,spells:me.spells,tried:me.tried,quests:me.quests,faith:me.faith,vows:me.vows,reroll:me.reroll,boons:me.boons,muster:me.muster,gates:me.gates,loan:me.loan,surge:me.surge?1:0,free:me.free,items:me.items.map(o=>[o.id,o.kind]), // omen: 상대가 기적을 쓸 수 있는지만 알려 주고 신앙심의 양은 알려 주지 않음. 상대에게 켜 둔 총동원령은 알려 주지 않음 (본부가 공격하지 못하는 것은 disarm으로 보임)
+  posts:S.posts.map(p=>p.known[1]===null?null:1-p.known[1]),p:[side(me,true),side(foe,false)],gold:me.gold,mana:me.mana,last:me.last,heat:me.heat,spells:Object.fromEntries(Object.entries(me.spells).map(([k,l])=>[k,l.map(r1)])),casts:me.casts,tried:me.tried,quests:me.quests,faith:me.faith,vows:me.vows,reroll:me.reroll,boons:me.boons,foeQuests:foeView(foe).quests,foeBoons:foeView(foe).boons,muster:me.muster,gates:me.gates,loan:me.loan,surge:me.surge?1:0,free:me.free,items:me.items.map(o=>[o.id,o.kind]), // omen: 상대가 기적을 쓸 수 있는지만 알려 주고 신앙심의 양은 알려 주지 않음. 상대에게 켜 둔 총동원령은 알려 주지 않음 (본부가 공격하지 못하는 것은 disarm으로 보임)
   units:S.units.filter(seen).map(u=>[u.id,u.kind,1-u.side,u.lane,...XY(u),r1(u.hp),r1(u.max),r1(u.cd),
-   (u.fighting?1:0)|(u.chest?2:0)|(u.hold>0?4:0)|(u.rush>0?8:0)|(u.sleep>0?16:0)|(u.stun>0?32:0)|(u.silence>0?64:0)|(u.miracle>0?128:0)|(u.chill>0?512:0)|(u.phantom&&u.side===1?1024:0)|(u.halt?16384:0)|(u.wither>0?32768:0)|(u.regen>0?65536:0)|(u.runed?131072:0)|(u.fix&&u.halt?262144:0)|(u.solo?524288:0)|(u.recover>0?1048576:0)|(u.whirl>0?2097152:0)|(u.breath>0?4194304:0)|(u.ignite>0?8388608:0)|(u.flame>0?16777216:0)|(u.root>0?33554432:0)|(u.haste>0?67108864:0)|(u.veil>0?134217728:0)|(u.prey>0?268435456:0), // 상대의 환영은 알려 주지 않음
+   (u.fighting?1:0)|(u.chest?2:0)|(u.rush>0?8:0)|(u.sleep>0?16:0)|(u.stun>0?32:0)|(u.silence>0?64:0)|(u.miracle>0?128:0)|(u.chill>0?512:0)|(u.phantom&&u.side===1?1024:0)|(u.halt?16384:0)|(u.wither>0?32768:0)|(u.regen>0?65536:0)|(u.runed?131072:0)|(u.fix&&u.halt?262144:0)|(u.solo?524288:0)|(u.recover>0?1048576:0)|(u.whirl>0?2097152:0)|(u.breath>0?4194304:0)|(u.ignite>0?8388608:0)|(u.flame>0?16777216:0)|(u.root>0?33554432:0)|(u.haste>0?67108864:0)|(u.veil>0?134217728:0)|(u.prey>0?268435456:0), // 상대의 환영은 알려 주지 않음
    u.face?XY(u.face):0,r1(u.energy||0),r1(u.aura||0),r1(u.shield||0),u.rage||0,u.count||0,u.items?u.items.map(o=>o.kind):0,u.edge||0]),
   graves:S.graves.filter(see).map(q=>[q.id,q.lane,...XY(q),q.side===1?q.kind:0]), // 상대의 무덤에 누가 묻혔는지는 알려 주지 않음
-  hells:S.hells.filter(seen).map(z=>[1-z.side,...XY(z),z.r,z.ice?3:z.dir?2:z.quake?1:0]),
+  hells:S.hells.filter(seen).map(z=>[1-z.side,...XY(z),z.r,z.lava?4:z.ice?3:z.dir?2:z.quake?1:0,r1(z.t)]),
   sanctums:S.sanctums.filter(seen).map(z=>[1-z.side,...XY(z),z.r]),
   bushes:S.bushes.filter(seen).map(b=>[b.id,1-b.side,...XY(b),b.r]),
-  falls:S.falls.filter(seen).map(f=>[f.id,1-f.side,...XY(f),f.t,f.k,...(f.units&&f.side===1?[f.to,f.units.map(u=>u.id)]:[])]),
-  zones:S.zones.filter(seen).map(z=>[1-z.side,...XY(z),z.r,r1(z.t)]),
+  falls:S.falls.filter(seen).map(f=>[f.id,1-f.side,...XY(f),f.t,f.k,...(f.units&&f.side===1?[f.to,f.units.map(u=>u.id)]:f.dmg?[null,null,f.dmg]:[])]),
   nulls:S.nulls.map(z=>[1-z.side,...XY(z),z.r,r1(z.t)]), // 참가자의 주문이 막히므로 안개 속이어도 알려 줌
   orders:S.orders.filter(seen).map(o=>[1-o.side,...XY(o),o.r]),
   fx:S.fx.filter(f=>!stale.has(f)&&(f.side===1||f.miracle||f.rise||see(f)||f.tx!==undefined&&see({x:f.tx,y:f.ty}))).map(f=>{
@@ -149,6 +149,7 @@ u=>[u.id,u.kind,u.lane,...XY(u),u.paid??COST[u.kind],(u.items||[]).map(o=>[o.id,
 function guestGot(m){
  NET.heard=performance.now();
  if(m.t=='say')say(String(m.m));
+ else if(m.t=='chat')chatGot(m.m);
  // 내가 방금 보낸 명령이 반영되기 전의 상태는 건너뜀 (놓은 유닛이 잠깐 되돌아가 보이지 않게)
  else if(m.t=='state'&&!S.over&&!(m.ack<NET.seq)){try{applyState(m)}catch(e){console.error(e)}}
 }
@@ -156,6 +157,7 @@ function guestGot(m){
 function applyState(m){
  const old=new Map();for(const list of[S.units,S.graves,S.falls,S.bushes,...S.p.flatMap(P=>[P.roster,P.towers,P.items])])for(const o of list)if(o.id)old.set(o.id,o);
  const get=(id,o)=>Object.assign(old.get(id)||{id:+id},o),pt=a=>a?{x:+a[0],y:+a[1]}:null;
+ const quests=o=>Object.fromEntries(Object.keys(QUESTS).filter(id=>has(o,id)).map(id=>[id,{done:!!o[id].done,got:QUESTS[id].goals.map((g,i)=>+o[id].got[i]||0)}])),boons=o=>Object.fromEntries(Object.keys(QUESTS).filter(id=>has(o,id)).map(id=>[id,+o[id]||0]));
  const gears=a=>(a||[]).filter(known(ITEMS)).map(([id,kind])=>get(id,{kind,lane:null})),lane=l=>l===null?null:l===0||l===1||l===2?l:1,known=kinds=>a=>has(kinds,a[1]);
  if(m.phase!=S.phase){sel=drag=null;aim=false}
  Object.assign(S,{round:+m.round,turn:+m.turn,t:+m.time,phase:m.phase=='round'?'round':'prep',fast:!!m.fast,ready:[!!m.ready[0],!!m.ready[1]]});
@@ -167,20 +169,19 @@ function applyState(m){
   P.towers=q.towers.filter(known(BUILDINGS)).map(([id,kind,l,x,y,hp,max,cd,dir,aimAt,pupils,rot,chill,flame,stock,shield,shift])=>get(id,{kind,side,lane:lane(l),x:+x,y:+y,hp:+hp,max:+max,cd:+cd,r:22,rot:rot?1:0,chill:chill?1:0,flame:flame?1:0,pupils:+pupils||0,stock:+stock||0,shield:+shield||0,shift:!!shift,...(dir?{dir:pt(dir)}:{}),aim:aimAt?{...pt(aimAt),hp:1}:null}));
  });
  S.posts=POSTS.map((q,i)=>{const o=m.posts[i]===0||m.posts[i]===1?m.posts[i]:null;return{owner:o,known:[o,o]}});
- S.p[0].items=gears(m.items);S.p[0].gold=+m.gold;S.p[0].loan=has(SPELLS,m.loan)?m.loan:null;S.p[0].surge=!!m.surge;S.p[0].free=m.free?{n:+m.free.n||0,used:m.free.used.filter(k=>has(SPELLS,k))}:null;S.p[0].tried=m.tried.filter(k=>has(SPELLS,k));S.p[0].muster=!!m.muster;S.p[0].gates=m.gates.filter(i=>has(POSTS,String(i))).map(Number);S.p[0].mana=+m.mana||0;S.p[0].last=has(ELEMENTS,m.last)?m.last:null;S.p[0].heat=+m.heat||0;for(const k in SPELLS)S.p[0].spells[k]=(m.spells[k]||[]).map(Number);
- S.p[0].quests=Object.fromEntries(Object.keys(QUESTS).filter(id=>has(m.quests,id)).map(id=>[id,{done:!!m.quests[id].done,got:QUESTS[id].goals.map((g,i)=>+m.quests[id].got[i]||0)}]));
- Object.assign(S.p[0],{faith:+m.faith||0,reroll:+m.reroll||0,vows:m.vows.filter(id=>has(QUESTS,id)),boons:Object.fromEntries(Object.keys(QUESTS).filter(id=>has(m.boons,id)).map(id=>[id,+m.boons[id]||0]))});
+ S.p[0].items=gears(m.items);S.p[0].gold=+m.gold;S.p[0].loan=has(SPELLS,m.loan)?m.loan:null;S.p[0].surge=!!m.surge;S.p[0].free=m.free?{n:+m.free.n||0,used:m.free.used.filter(k=>has(SPELLS,k))}:null;S.p[0].tried=m.tried.filter(k=>has(SPELLS,k));S.p[0].muster=!!m.muster;S.p[0].gates=m.gates.filter(i=>has(POSTS,String(i))).map(Number);S.p[0].mana=+m.mana||0;S.p[0].last=has(ELEMENTS,m.last)?m.last:null;S.p[0].heat=+m.heat||0;for(const k in SPELLS){S.p[0].spells[k]=(m.spells[k]||[]).map(Number);S.p[0].casts[k]=has(m.casts,k)?+m.casts[k]||0:0}
+ S.p[0].quests=quests(m.quests);S.p[1].quests=quests(m.foeQuests);S.p[1].boons=boons(m.foeBoons); // 상대의 퀘스트는 왼쪽 창에 보여 줌
+ Object.assign(S.p[0],{faith:+m.faith||0,reroll:+m.reroll||0,vows:m.vows.filter(id=>has(QUESTS,id)),boons:boons(m.boons)});
  S.units=m.units.filter(known(UNITS)).map(([id,kind,side,l,x,y,hp,max,cd,bits,face,energy,aura,shield,rage,count,items,edge])=>{
   const fresh=!old.has(id),on=b=>bits&b?1:0;
-  const u=get(id,{kind,side:side?1:0,lane:lane(l),nx:+x,ny:+y,hp:+hp,max:+max,cd:+cd,r:UNITS[kind].r||11,fighting:!!on(1),chest:!!on(2),hold:on(4),rush:on(8),sleep:on(16),stun:on(32),silence:on(64),miracle:on(128),chill:on(512),phantom:on(1024),halt:!!on(16384),wither:on(32768),regen:on(65536),runed:!!on(131072),fix:!!on(262144),solo:!!on(524288),recover:on(1048576),whirl:on(2097152),breath:on(4194304),ignite:on(8388608),flame:on(16777216),root:on(33554432),haste:on(67108864),veil:on(134217728),prey:on(268435456),edge:+edge||0,items:(items||[]).filter(k=>has(ITEMS,k)).map(kind=>({kind})),count:+count||0,face:pt(face),energy:+energy,aura:+aura,shield:+shield,rage:+rage||0,off:{x:id%28,y:0}});
+  const u=get(id,{kind,side:side?1:0,lane:lane(l),nx:+x,ny:+y,hp:+hp,max:+max,cd:+cd,r:UNITS[kind].r||11,fighting:!!on(1),chest:!!on(2),rush:on(8),sleep:on(16),stun:on(32),silence:on(64),miracle:on(128),chill:on(512),phantom:on(1024),halt:!!on(16384),wither:on(32768),regen:on(65536),runed:!!on(131072),fix:!!on(262144),solo:!!on(524288),recover:on(1048576),whirl:on(2097152),breath:on(4194304),ignite:on(8388608),flame:on(16777216),root:on(33554432),haste:on(67108864),veil:on(134217728),prey:on(268435456),edge:+edge||0,items:(items||[]).filter(k=>has(ITEMS,k)).map(kind=>({kind})),count:+count||0,face:pt(face),energy:+energy,aura:+aura,shield:+shield,rage:+rage||0,off:{x:id%28,y:0}});
   if(fresh||Math.hypot(u.nx-u.x,u.ny-u.y)>120){u.x=u.nx;u.y=u.ny}
   return u});
  S.graves=m.graves.map(([id,l,x,y,kind])=>get(id,{lane:lane(l),x:+x,y:+y,...(has(UNITS,kind)?{side:0,kind}:{side:1,kind:null})}));
- S.hells=m.hells.map(([side,x,y,r,type])=>({side:side?1:0,x:+x,y:+y,r:+r,quake:type===1,ice:type===3,...(type===2?fireStrip(+x,+y):{})}));
+ S.hells=m.hells.map(([side,x,y,r,type,t])=>({side:side?1:0,x:+x,y:+y,r:+r,quake:type===1,ice:type===3,lava:type===4,t:+t||0,...(type===2?fireStrip(+x,+y):{})}));
  S.sanctums=m.sanctums.map(([side,x,y,r])=>({side:side?1:0,x:+x,y:+y,r:+r}));
  S.bushes=m.bushes.map(([id,side,x,y,r])=>get(id,{side:side?1:0,x:+x,y:+y,r:+r}));
- S.falls=m.falls.map(([id,side,x,y,t,k,to,ids])=>{const fresh=!old.has(id),f=get(id,{k:has(SPELLS,k)&&(SPELLS[k].fall||SPELLS[k].delay)?k:'fire',side:side?1:0,nx:+x,ny:+y,t:+t,...(ids?{to:lane(to),units:S.units.filter(u=>ids.includes(u.id))}:{})});if(fresh){f.x=f.nx;f.y=f.ny}return f});
- S.zones=m.zones.map(([side,x,y,r,t])=>({side:side?1:0,x:+x,y:+y,r:+r,t:+t}));
+ S.falls=m.falls.map(([id,side,x,y,t,k,to,ids,dmg])=>{const fresh=!old.has(id),f=get(id,{k:has(SPELLS,k)&&(SPELLS[k].fall||SPELLS[k].delay)?k:'fire',side:side?1:0,nx:+x,ny:+y,t:+t,dmg:+dmg||0,...(ids?{to:lane(to),units:S.units.filter(u=>ids.includes(u.id))}:{})});if(fresh){f.x=f.nx;f.y=f.ny}return f});
  S.nulls=m.nulls.map(([side,x,y,r,t])=>({side:side?1:0,x:+x,y:+y,r:+r,t:+t}));
  S.orders=m.orders.map(([side,x,y,r])=>({side:side?1:0,x:+x,y:+y,r:+r}));
  S.fx=m.fx;S.chest=pt(m.chest);
