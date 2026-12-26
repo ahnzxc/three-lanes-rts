@@ -168,6 +168,8 @@ function starMana(){
   if(!S.units.some(u=>u.side===side&&UNITS[u.kind].star&&!u.phantom&&u.hp>0&&dist(u,d)<r+d.r))continue;
   const got=gainPool(side,mana);if(got)note(d,'마나 +'+got,'#8fc8ff')}
 }
+// 마나탄에 맞은 적 유닛이 u.siphon초 안에 죽으면(누가 처치했든) 마나를 회복. 환영과, 자폭하거나 희생된 유닛은 제외
+function siphonMana(){for(const d of S.units)if(d.hp<=0&&d.siphon>0&&!d.phantom&&!d.suicide){const got=gainPool(1-d.side,SPELLS.bolt.siphon.mana);if(got)note(d,'마나 +'+got,'#c9a8ff')}}
 function step(dt){
  if(S.over||S.waiting)return;
  autoQuest(0);autoQuest(1);if(paused)return; // 멈춘 동안에 배치해도 퀘스트는 바로 시작됨
@@ -180,7 +182,7 @@ function step(dt){
  for(const u of S.units){
   const cc=dt/tough(u); // 방해 효과는 궁극의 용사에게서 두 배로 빨리 끝남
   u.fighting=u.halt=false;u.school=u.fix=null;if(u.silence>0)u.silence-=cc;
-  if(u.rush>0)u.rush-=dt;if(u.haste>0)u.haste-=dt;if(u.ignite>0)u.ignite-=dt;if(u.aura>0)u.aura-=dt;if(u.sparkT>0&&(u.sparkT-=dt)<=1e-6)sparkUp(u,0,0);if(u.miracle>0)u.miracle-=dt;if(u.chill>0)u.chill-=cc;if(u.root>0)u.root-=cc;if(u.wither>0)u.wither-=cc;
+  if(u.rush>0)u.rush-=dt;if(u.siphon>0&&u.hp>0)u.siphon-=dt;if(u.haste>0)u.haste-=dt;if(u.ignite>0)u.ignite-=dt;if(u.aura>0)u.aura-=dt;if(u.sparkT>0&&(u.sparkT-=dt)<=1e-6)sparkUp(u,0,0);if(u.miracle>0)u.miracle-=dt;if(u.chill>0)u.chill-=cc;if(u.root>0)u.root-=cc;if(u.wither>0)u.wither-=cc;
   const spin=u.whirl>0; // 이번 순간에 휠윈드 중인지
   if(u.phantom&&(u.life-=dt)<=0){u.hp=0;continue}
   const hot=u.breath>0;if(hot)breathe(u,towers,dt); // 불 뿜기. 기절하거나 자는 동안에는 시간만 흐름
@@ -226,7 +228,7 @@ function step(dt){
  faithStep(dt);genesisStep(dt);hellStep(dt);stoneStep(dt);igniteStep(towers,dt);for(const t of towers){if(t.rot>0)t.rot-=dt;if(t.chill>0)t.chill-=dt}
  enroll();spillCrew(towers);
  dropChests();
- gainStacks();questNear();starMana();leaveGraves();mourn();splitGolems();thornsLeft();razed(towers);
+ gainStacks();questNear();starMana();siphonMana();leaveGraves();mourn();splitGolems();thornsLeft();razed(towers);
  S.units=S.units.filter(u=>u.hp>0);
  S.p.forEach(P=>P.towers=P.towers.filter(t=>t.hp>0));wardStep(dt);
  const a=S.p[0].base.hp<=0,b=S.p[1].base.hp<=0;

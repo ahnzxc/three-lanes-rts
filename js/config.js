@@ -62,19 +62,25 @@ const QUESTS={
   goals:[{type:'cast',kind:'blizzard',n:1,text:'눈보라 시전'},{type:'chill',n:360,text:'적에게 건 빙결 시간을 모두 합쳐 360초 달성'}]},
  // elem은 속성(el) 피해의 합. raze: 적 구조물(건물과 설치물, 본부 제외)에게 준 것만. 보상의 효과는 EMBER와 game.js의 flareStep
  firemaster:{nation:'academy',name:'화염 숙련',manual:true,rival:'frostmaster',note:'냉기 통달과 동시에 진행할 수 없음',reward:'적에게 걸린 화상이 끝날 때 폭발해 주변의 적에게 피해',perk:'이제 적에게 걸린 화상이 끝날 때 폭발해 주변의 적에게 피해를 줍니다',goals:[{type:'elem',el:'fire',raze:true,n:1000,text:'적 구조물(건물과 설치물)에 화염 속성 피해 1000 주기'}]},
- // 맹세(vow): 게임을 시작할 때 VOW_SHOW개가 무작위로 나타나 저절로 시작되고, 금지된 맹세는 언제나 마지막에 함께 나타남. 완료할 때마다 보상이 쌓이고(BOON) 처음부터 다시 진행됨. faith: 완료하면 받는 신앙심
+ // 맹세(vow): 성국은 첫 준비 시간에 길(PATHS) 하나를 고름. 절대선이나 균형을 고르면 나머지 맹세 중 VOW_SHOW개가 무작위로 나타나 저절로 진행되고, 금기를 고르면 그 맹세 하나만 진행됨
+ // 완료할 때마다 보상이 쌓이고(BOON) 처음부터 다시 진행됨. once: 한 번만 완료. faith: 완료하면 받는 신앙심
+ // breaks: 쓰면 바로 실패해 사라지는 주문의 갈래(SPELLS의 bless, curse). 완료하면 그 갈래의 주문을 더는 사거나 쓸 수 없음 (faith.js의 breakVow, spellShut)
  // 목표의 type: heal은 아군 유닛의 회복량, slay는 적 유닛 처치, daze는 기절, 수면, 속박 등으로 못 움직이게 된 적 유닛, save는 라운드마다 정해진 골드(gold)를 가지고 턴 시작,
- // hold는 턴이 시작될 때마다 차지하고 있는 거점의 수를 더함(이어지지 않아도 됨), keep은 놓아 둔 kind(없으면 건물과 설치물 모두)가 min개 이상인 채로 턴 시작, raise는 무덤에서 일으킨 해골 병사, raze는 부서진 적 건물(설치물 제외). any: 목표 중 하나만 달성하면 완료
+ // hold는 턴이 시작될 때마다 차지하고 있는 거점의 수를 더함(이어지지 않아도 됨), keep은 놓아 둔 kind(없으면 건물과 설치물 모두)가 min개 이상인 채로 턴 시작, raise는 무덤에서 일으킨 해골 병사, raze는 부서진 적 건물(설치물 제외). faith는 시작한 뒤 얻은 신앙심의 합. any: 목표 중 하나만 달성하면 완료
  devotion:{nation:'holy',vow:true,name:'헌신의 맹세',faith:100,reward:'신앙심 100, 아군 유닛의 체력 +5%',goals:[{type:'heal',n:1000,text:'아군 유닛의 체력을 1000 회복'}]},
  justice:{nation:'holy',vow:true,name:'정의의 맹세',faith:100,reward:'신앙심 100, 아군 유닛의 치명타 확률 +2%',goals:[{type:'slay',n:100,text:'적 유닛 100명 처치'}]},
  mercy:{nation:'holy',vow:true,name:'자비의 맹세',faith:100,reward:'신앙심 100, 적 유닛의 기절과 수면 시간 +10%',goals:[{type:'daze',n:50,text:'적 유닛 50명을 기절, 수면, 속박 등으로 못 움직이게 하기'}]},
  temperance:{nation:'holy',vow:true,name:'절제의 맹세',faith:100,reward:'신앙심 100, 유닛 가격 5% 할인',goals:[{type:'save',gold:[250,375,500],n:5,text:'250골드(2라운드는 375, 3라운드는 500) 이상 가지고 5턴 시작'}]},
  offering:{nation:'holy',vow:true,name:'공양의 맹세',faith:100,reward:'신앙심 100, 기도실의 신앙심 +3',goals:[{type:'keep',kind:'prayer',min:4,n:4,text:'기도실을 4개 이상 놓아 둔 채로 4턴 시작'}]},
  mission:{nation:'holy',vow:true,name:'선교의 계시',faith:100,reward:'신앙심 100, 거점으로 얻는 효과 +40%',goals:[{type:'hold',n:12,text:'턴이 시작될 때 거점을 모두 합쳐 12번 유지하기 (거점마다 1번씩 셈)'}]},
- forbidden:{nation:'holy',vow:true,any:true,manual:true,name:'금지된 맹세',reward:'아군 유닛의 공격에 생명력 흡수 +10%, 언데드 유닛(해골 병사)의 치명타 확률 +5%. 대신 축복 주문을 더는 쓸 수 없음',note:'진행하는 동안 다른 맹세는 중단됨. 축복 주문을 쓰면 초기화됨',
+ absolute:{nation:'holy',vow:true,once:true,breaks:'curse',name:'유일한 절대선의 맹세',faith:250,reward:'신앙심 250. 대신 저주 주문을 영구히 쓸 수 없음',note:'저주 주문을 쓰면 실패해 사라짐',goals:[{type:'faith',n:500,text:'신앙심 500 획득'}]},
+ forbidden:{nation:'holy',vow:true,any:true,breaks:'bless',name:'금기된 타락의 맹세',reward:'아군 유닛의 공격에 생명력 흡수 +10%, 언데드 유닛(해골 병사)의 치명타 확률 +5%. 대신 축복 주문을 더는 쓸 수 없음',note:'축복 주문을 쓰면 실패해 사라지고, 무작위 맹세 3개가 나타남',
   goals:[{type:'raise',n:25,text:'무덤에서 해골 병사 25명 일으키기'},{type:'raze',n:2,text:'적 건물 2개 파괴 (설치물 제외)'}]}
 };
 const VOW_SHOW=3;
+// 첫 준비 시간에 고르는 세 가지 길. 균형은 맹세가 아니라서 목표와 보상이 없음
+const PATHS=['absolute','balance','forbidden'];
+const BALANCE={name:'균형',desc:'신의 축복받은 힘과 저주받은 힘 모두를 권능으로 인정하고 받아들입니다.',perk:'축복 주문과 저주 주문 모두 사용할 수 있습니다.'};
 // 맹세를 완료할 때마다 쌓이는 보상. price만 곱해지고(0.95 x 0.95…) 나머지는 더해짐
 const BOON={hp:.05,crit:.02,daze:.1,price:.95,faith:3,drain:.1,undead:.05,post:.4};
 // 기적: 신앙심 MIRACLE_COST를 내고 라운드 중에 씀. 사지 않아도 처음부터 있고 재사용 대기가 없음. aim: 지도에서 쓸 곳을 고름
@@ -197,8 +203,8 @@ const TACTICS={
  // toggle: 쓸 곳을 고르지 않고 누를 때마다 켜지고 꺼짐. 켜진 동안 unit을 count명 받음
  muster:{name:'총동원령',short:'총동원',toggle:true,unit:'royal',count:2,desc:'왕실 보병 2명을 받음. 켜 둔 동안 턴마다 받는 기본 골드가 없고, 왕실 보병이 출격한 턴에는 본부가 공격하지 못함. 다시 누르면 해제'}
 };
-// 학회 주문의 속성(el). 바로 앞에 쓴 주문과 속성이 같으면 과부하가 걸려 마나가 OVERLOAD배로 듦. 거듭해도 더 늘지는 않음
-const ELEMENTS={fire:{name:'화염',col:'#ff9d5c'},ice:{name:'냉기',col:'#8fe3ff'},arcane:{name:'비전',col:'#c9b0ff'}},OVERLOAD=1.25;
+// 학회 주문의 속성(el). 바로 앞에 쓴 주문과 속성이 같으면 과부하가 걸려 마나가 OVERLOAD.base만큼 더 듦. 이어 쓸 때마다 더 드는 비율이 2배가 되고 OVERLOAD.max까지 늘어남 (+25, 50, 100, 200, 400%)
+const ELEMENTS={fire:{name:'화염',col:'#ff9d5c'},ice:{name:'냉기',col:'#8fe3ff'},arcane:{name:'비전',col:'#c9b0ff'}},OVERLOAD={base:.25,max:4};
 // uses: 한 라운드에 쓸 수 있는 횟수 (game.js의 spellLeft). 마나를 쓰는 학회의 주문에는 없음
 const SPELLS={
  fire:{name:'화염구',mana:15,el:'fire',r:80,dmg:50,raze:80,vsChill:2,fall:1,sight:true, // fall: 떨어지는 데 걸리는 시간(초). 땅에 닿을 때 피해를 줌. raze: 건물과 본부에 주는 피해. vsChill: 빙결에 걸린 적에게 주는 피해 배수. sight: 떨어질 때까지 시야가 이어져야 함
@@ -208,7 +214,7 @@ line:'#ffd27a',fill:'#ff9d2e99'},
  solo:{name:'일당백',uses:3,r:60,ally:true,single:true,time:Infinity,alone:150,guard:.5,drain:.3,line:'#ffb36b',fill:'#ff7a2e55'},
  // 근접 유닛 1명이 기본 공격 간격(cd)의 pace배마다 한 번씩 모두 hits번, reach(몸 가장자리 사이 거리) 안의 적 유닛 모두에게 공격력의 rate배(치명타 확률 +crit). 그동안 기본 공격은 하지 않고 이동 속도 x speed, 공격받을 때 빗나갈 확률 +dodge (battle.js의 whirlStep, game.js의 swing)
  whirl:{name:'휠윈드',uses:5,r:60,ally:true,single:true,hits:8,pace:.5,rate:.5,crit:.1,dodge:.15,reach:60,speed:1.5,line:'#ffd27a',fill:'#e8ecf255'},
- // 성국의 축복(bless)과 저주. delay: 쓴 뒤 효과가 나타날 때까지의 시간(초). graves: 범위 안에 있어야 하는 무덤 수
+ // 성국의 축복(bless)과 저주(curse). delay: 쓴 뒤 효과가 나타날 때까지의 시간(초). graves: 범위 안에 있어야 하는 무덤 수
  heal:{name:'축복 : 치유',uses:4,r:100,bless:true,delay:5,time:5,hp:10,line:'#8df09a',fill:'#8df09a44'}, // time초 동안 1초마다 hp씩 회복
  recover:{name:'축복 : 회복',uses:5,r:60,bless:true,ally:true,single:true,time:5,hp:125,line:'#8df09a',fill:'#8df09a55'}, // time초에 걸쳐 모두 hp만큼 회복
  ascend:{name:'축복 : 성불',uses:4,r:100,bless:true,faith:2,dmg:50,base:25,line:'#fff3b0',fill:'#fff3b055'}, // faith, base: 무덤 하나, 언데드 유닛 하나마다 얻는 신앙심과 본부가 회복하는 체력(평균). dmg: 언데드 유닛(어느 진영이든)이 받는 피해
@@ -217,11 +223,11 @@ line:'#ffd27a',fill:'#ff9d2e99'},
  banish:{name:'축복 : 퇴치',uses:4,r:100,bless:true,dmg:120,stun:3,line:'#fff8d0',fill:'#ffe9a077'},
  // 범위 안의 적 스킬 영역과 주문 영역을 없애고, time초 동안 상대가 주문을 쓸 수 없는 영역(S.nulls)을 남김
  nullify:{name:'무효화',uses:2,r:160,time:10,line:'#e4ecff',fill:'#8fa3c855'},
- raise:{name:'저주 : 되살리기',uses:3,r:50,delay:10,graves:1,toll:100,line:'#b48cff',fill:'#7a4fc066'},
+ raise:{name:'저주 : 되살리기',uses:3,curse:true,r:50,delay:10,graves:1,toll:100,line:'#b48cff',fill:'#7a4fc066'},
  // foe: 범위 안에서 가장 가까운, 보이는 적 1명(unit) 또는 건물 1개(building)에게만 씀. any는 유닛, 건물, 설치물 중 하나. toll: 쓸 때 소모되는 내 본부의 체력
- wither:{name:'저주 : 노쇠',uses:4,r:60,foe:'unit',toll:100,time:6,weak:.5,line:'#c58bff',fill:'#6a3f9066'}, // weak: 이동 속도와 공격력 배수
- rot:{name:'저주 : 부패',uses:3,r:60,foe:'building',toll:100,time:6,weak:1.4,line:'#a8c04a',fill:'#6f803066'}, // weak: 받는 피해 배수
- sacrifice:{name:'저주 : 희생',uses:8,r:60,ally:true,single:true,faith:[10,20,30],line:'#ff6b6b',fill:'#a0202055'}, // 체력이 가득 찬 아군만. faith: 제물의 티어(1, 2, 3)마다 얻는 신앙심. 티어가 없는 유닛(해골 병사)은 1티어로 침
+ wither:{name:'저주 : 노쇠',uses:4,curse:true,r:60,foe:'unit',toll:100,time:6,weak:.5,line:'#c58bff',fill:'#6a3f9066'}, // weak: 이동 속도와 공격력 배수
+ rot:{name:'저주 : 부패',uses:3,curse:true,r:60,foe:'building',toll:100,time:6,weak:1.4,line:'#a8c04a',fill:'#6f803066'}, // weak: 받는 피해 배수
+ sacrifice:{name:'저주 : 희생',uses:8,curse:true,r:60,ally:true,single:true,faith:[10,20,30],line:'#ff6b6b',fill:'#a0202055'}, // 체력이 가득 찬 아군만. faith: 제물의 티어(1, 2, 3)마다 얻는 신앙심. 티어가 없는 유닛(해골 병사)은 1티어로 침
  dream:{name:'계시몽',uses:2,r:90,time:TURN,line:'#9fd0ff',fill:'#5f7fd866'}, // time: 잠드는 시간(초)
  purge:{name:'정화',uses:3,r:100,time:6,line:'#fff3b0',fill:'#fff3b055'}, // time: 에너지가 막히는 시간(초)
  shield:{name:'방패 들기',uses:3,r:100,ally:true,amount:30,line:'#bfeaff',fill:'#7cc4f066'}, // 왕국의 주문. amount: 방어막의 양. 겹치지 않고 이만큼까지 다시 채움
@@ -234,7 +240,7 @@ line:'#ffd27a',fill:'#ff9d2e99'},
  blizzard:{name:'눈보라',mana:12,el:'ice',r:85,time:10,every:1,dmg:3,master:{name:'숙련된 눈보라',tier:2,root:3,desc:'쓰는 순간 범위 안의 적을 잠시 속박해 움직이지 못하게 하고(공격은 가능), 한동안 눈보라가 남아 안의 적에게 계속 피해와 빙결을 줌'},line:'#dff9ff',fill:'#8fe3ff66'},
  chain:{name:'연쇄 번개',mana:20,el:'arcane',r:80,dmg:60,drop:10,min:10,jump:90,line:'#ffe08a',fill:'#ffe08a44'}, // r 안의 첫 적에게서 jump 안의 다음 적으로, 닿는 적이 없을 때까지 번짐(수 제한 없음). drop: 번질 때마다 줄어드는 피해, min: 가장 적은 피해
  freeze:{name:'순간 결빙',mana:5,el:'ice',r:60,foe:'unit',time:6,master:{name:'숙련된 순간 결빙',tier:2,time:10,desc:'적 유닛 1명을 오랫동안 얼려 움직이지 못하게 함'},line:'#dff9ff',fill:'#8fe3ff66'}, // time: 빙결과 기절 시간(초)
- bolt:{name:'마나탄',mana:5,el:'arcane',r:60,foe:'any',blast:40,dmg:5,heatMax:4,fall:1,line:'#d9c8ff',fill:'#b48cff55'}, // 고른 대상을 따라가 fall초 뒤 맞음. blast: 대상에게서 이 거리 안의 다른 적 유닛도 모두 같은 피해를 받음. heatMax: 피해가 2배로 커지는 과부하 횟수의 상한
+ bolt:{name:'마나탄',mana:10,el:'arcane',r:60,foe:'any',blast:40,dmg:5,heatMax:4,siphon:{time:1.5,mana:5},fall:1,line:'#d9c8ff',fill:'#b48cff55'}, // 고른 대상을 따라가 fall초 뒤 맞음. blast: 대상에게서 이 거리 안의 다른 적 유닛도 모두 같은 피해를 받음. heatMax: 피해가 2배로 커지는 과부하 횟수의 상한. siphon: 맞은 적 유닛이 time초 안에 죽으면 마나 회복 (battle.js의 siphonMana)
  push:{name:'공간 이동',mana:20,el:'arcane',r:80,ally:true,delay:3,line:'#d9c8ff',fill:'#b48cff66'}, // 고른 아군 유닛이 delay초 뒤 다른 길의 같은 비율 위치로 옮겨 감
  haste:{name:'시간 가속',mana:10,el:'arcane',r:60,ally:true,single:true,time:6,rate:2,line:'#d9c8ff',fill:'#8f7bff55'}, // 아군 1명의 이동 속도, 공격 속도, 저절로 차는 에너지에 rate를 곱함
  portal:{name:'차원문',mana:5,el:'arcane',r:60,line:'#d9c8ff',fill:'#7a5fd077'}, // 내가 차지한 거점에 문을 열어, 다음 턴에 그 길의 유닛이 거점에서 출격. r: 고른 곳에서 길까지의 최대 거리
@@ -289,7 +295,7 @@ const DESC={
  gargoyle:'근접 유닛에게 공격받지 않고, 주문과 스킬의 피해도 받지 않음',pyro:'범위 피해와 화상. 빙결에 걸린 적에게 반드시 치명타를 주고, 건물에 더 큰 피해',mirror:'스킬: 가까운 아군의 환영을 만들어 대신 맞게 함',archmage:'서리(빙결), 화염(화상), 번개를 번갈아 사용. 번개를 쏠 때 잠시 큰 방어막을 얻음. 스킬: 내가 마지막으로 쓴 주문을, 마나가 들지 않는 1회용 주문으로 만듦',
  crystal:'앞쪽 길 위에 넓은 용암 바닥을 만들어, 안의 적 유닛에게 계속 피해와 화상을 줌. 빙결에 걸린 적에게 반드시 치명타. 공중 유닛은 공격하지 못함',icespire:'얼음 파동을 뿜어 주변의 적 유닛을 모두 공격하고, 빙결을 걸어 느리게 함',manawell:'매 턴 마나를 얻음',mercury:'매 턴 중첩이 쌓이고, 다 쌓이면 많은 골드를 얻음',uranus:'매 턴 수성, 금성, 화성, 목성, 토성을 강화함. 여러 채여도 겹치지 않음',neptune:'매 턴 낮은 확률로 1회용 주문 \'마력 폭주\'를 만듦',pluto:'공격하지 않고 적 본부로 나아가며, 주변의 모든 적에게 별똥별을 떨어뜨림. 근처에서 적 유닛이 쓰러지면 마나를 얻음. 살아 있는 동안에는 다시 출격하지 않음',surge:'다음에 쓰는 서로 다른 주문 4종의 마나 소모가 없어짐',jupiter:'넓은 범위의 아군 건물과 설치물에 보호막을 줌. 매 턴 다시 채워지고, 여러 채여도 겹치지 않음',saturn:'매 턴 적 본부에 운석을 떨어뜨림. 피해를 입힐 때마다 다음 운석이 계속 강해짐',runewall:'근접 공격을 한 적에게 피해를 되돌려 주고, 공격받을 때마다 마나를 얻음. 주문을 쓰면 체력을 회복. 공중 유닛은 넘어감',
  fire:'시야가 닿는 곳에 떨어지는 범위 피해와 화상. 건물과 빙결에 걸린 적에게 더 강함. 떨어지기 전에 시야가 사라지면 취소됨',meteor:'잠시 뒤 떨어져 넓은 범위에 매우 큰 피해와 화상. 본부에는 피해 없음',
- firewall:'3초 이상 시야가 이어진 길 위에 잠시 뒤 불길을 세워, 지나가는 적 유닛에게 계속 피해와 화상을 줌',blizzard:'한동안 눈보라가 남아, 안에 있는 적 유닛과 구조물에게 계속 피해와 빙결을 줌',ignite:'아군 1명의 무기에 잠시 불을 붙임. 공격받은 적은 화상을 입어 계속 불타고 회복량이 줄어듦. 구조물과 빙결에 걸린 적은 더 큰 피해를 받음',freeze:'적 유닛 1명을 얼려 잠시 움직이지 못하게 함',chain:'가까운 적 유닛에게 끝없이 번지는 번개. 번질수록 약해짐',bolt:'적 하나를 따라가 터지며, 바로 옆의 적 유닛에게도 피해. 약하지만 쌈. 같은 속성을 이어 쓸수록 피해가 2배씩 커짐',
+ firewall:'3초 이상 시야가 이어진 길 위에 잠시 뒤 불길을 세워, 지나가는 적 유닛에게 계속 피해와 화상을 줌',blizzard:'한동안 눈보라가 남아, 안에 있는 적 유닛과 구조물에게 계속 피해와 빙결을 줌',ignite:'아군 1명의 무기에 잠시 불을 붙임. 공격받은 적은 화상을 입어 계속 불타고 회복량이 줄어듦. 구조물과 빙결에 걸린 적은 더 큰 피해를 받음',freeze:'적 유닛 1명을 얼려 잠시 움직이지 못하게 함',chain:'가까운 적 유닛에게 끝없이 번지는 번개. 번질수록 약해짐',bolt:'적 하나를 따라가 터지며, 바로 옆의 적 유닛에게도 피해. 맞은 적이 곧바로 죽으면 마나를 조금 회복. 같은 속성을 이어 쓸수록 피해가 2배씩 커짐',
  haste:'아군 1명의 이동, 공격, 에너지 회복이 잠시 두 배로 빨라짐',push:'범위 안의 아군을 잠시 뒤 다른 길로 순간이동',portal:'내가 차지한 거점에 열면, 다음 턴에 그 길의 유닛이 거점에서 출격',forge:'범위 안의 골렘을 모두 합쳐 거대 골렘을 만듦. 많이 합칠수록 강함',
  // 연합
  hound:'2마리가 함께 다님. 출격한 뒤 처음 문 적을 사냥감으로 표시',gladeguard:'원거리 공격으로 받는 피해가 적고, 다른 근접 유닛보다 사거리가 김',thornsprite:'쓰러진 자리의 길옆에, 아군이 숨어들 수 있는 덤불이 잠시 자람',

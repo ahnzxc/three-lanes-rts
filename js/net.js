@@ -3,7 +3,7 @@ if(!window.THREE)throw new Error('three') // 3D 라이브러리가 없으면 여
 // 방장(host)만 게임을 계산하고(내가 0번, 상대가 1번 진영), 참가자(guest)는 명령을 보내고 받은 상태를 그리기만 함
 // 참가자도 자기가 왼쪽 아래 0번 진영으로 보이도록, 방장이 진영을 바꾸고 좌표의 x와 y를 맞바꿔 보냄.
 // 이렇게 뒤집으면 두 본부만 자리를 바꾸고 길 번호와 드래곤의 위치는 그대로임
-const LOBBY='threelane-autobattle-v113-'; // 수치나 주고받는 형식을 바꾸면 v 뒤의 숫자를 올릴 것 (버전이 다른 사람과 만나지 않게)
+const LOBBY='threelane-autobattle-v117-'; // 수치나 주고받는 형식을 바꾸면 v 뒤의 숫자를 올릴 것 (버전이 다른 사람과 만나지 않게)
 const SLOTS=4,SEND_MS=100,LOST_MS=12000;
 // job: 상대 찾기를 취소하면 늘어나서 이전 시도가 모두 무효가 됨. seq: 내가 보낸 명령 수, ack: 방장이 처리한 명령 수
 const NET={role:null,conn:null,peer:null,job:0,seq:0,ack:0,sent:0,heard:0};
@@ -91,6 +91,7 @@ const act={
   const ok=command(0,k,x,y);if(ok&&isGuest())order({c:'tactic',k,x,y});return ok},
  quest(k){if(!isGuest())return startQuest(0,k);if(!canQuest(0,k))return false;order({c:'quest',k});return true},
  quit(k){if(!isGuest())return quitQuest(0,k);if(!canQuit(0,k))return false;order({c:'quit',k});return true},
+ path(k){if(!isGuest())return choosePath(0,k);if(!canPath(0,k))return false;order({c:'path',k});return true}, // 나타나는 맹세는 방장이 정함
  reroll(k){if(!isGuest())return rerollVow(0,k);if(!canReroll(0,k))return false;order({c:'reroll',k});return true}, // 무엇으로 바뀌는지는 방장이 정함
  miracle(k,x=0,y=0){const ok=useMiracle(0,k,x,y);if(ok&&isGuest())order({c:'miracle',k,x,y});return ok},
  ready(){
@@ -105,6 +106,7 @@ function hostGot(m){
  if(m.c=='buy')buy(1,m.k);
  else if(m.c=='quest'){if(has(QUESTS,m.k))startQuest(1,m.k)}
  else if(m.c=='quit'){if(has(QUESTS,m.k))quitQuest(1,m.k)}
+ else if(m.c=='path')choosePath(1,m.k);
  else if(m.c=='reroll'){if(has(QUESTS,m.k))rerollVow(1,m.k)}
  else if(m.c=='ready')setReady(1,!!m.v);
  else if(m.c=='sell'){const o=has(SPELLS,m.k)?{kind:m.k}:[...P.roster,...P.towers,...P.items].find(o=>o.id===m.id);if(o)sell(1,o)}
@@ -129,9 +131,9 @@ u=>[u.id,u.kind,u.lane,...XY(u),u.paid??COST[u.kind],(u.items||[]).map(o=>[o.id,
   towers:P.towers.filter(t=>mine||t.lane!==null&&see(t)).map(tower)});
  return{t:'state',ack:NET.ack,round:S.round,turn:S.turn,time:r1(S.t),phase:S.phase,fast:S.fast?1:0,ready:[S.ready[1],S.ready[0]],
   over:S.over?S.lose[0]&&S.lose[1]?'무승부':S.lose[0]?'승리!':'패배':0,
-  posts:S.posts.map(p=>p.known[1]===null?null:1-p.known[1]),p:[side(me,true),side(foe,false)],gold:me.gold,mana:me.mana,last:me.last,heat:me.heat,spells:Object.fromEntries(Object.entries(me.spells).map(([k,l])=>[k,l.map(r1)])),casts:me.casts,tried:me.tried,quests:me.quests,faith:me.faith,vows:me.vows,reroll:me.reroll,boons:me.boons,foeQuests:foeView(foe).quests,foeBoons:foeView(foe).boons,muster:me.muster,gates:me.gates,loan:me.loan,surge:me.surge?1:0,free:me.free,items:me.items.map(o=>[o.id,o.kind]), // omen: 상대가 기적을 쓸 수 있는지만 알려 주고 신앙심의 양은 알려 주지 않음. 상대에게 켜 둔 총동원령은 알려 주지 않음 (본부가 공격하지 못하는 것은 disarm으로 보임)
+  posts:S.posts.map(p=>p.known[1]===null?null:1-p.known[1]),p:[side(me,true),side(foe,false)],gold:me.gold,mana:me.mana,last:me.last,heat:me.heat,spells:Object.fromEntries(Object.entries(me.spells).map(([k,l])=>[k,l.map(r1)])),casts:me.casts,tried:me.tried,quests:me.quests,faith:me.faith,path:me.path,vows:me.vows,reroll:me.reroll,boons:me.boons,foeQuests:foeView(foe).quests,foeBoons:foeView(foe).boons,muster:me.muster,gates:me.gates,loan:me.loan,surge:me.surge?1:0,free:me.free,items:me.items.map(o=>[o.id,o.kind]), // omen: 상대가 기적을 쓸 수 있는지만 알려 주고 신앙심의 양은 알려 주지 않음. 상대에게 켜 둔 총동원령은 알려 주지 않음 (본부가 공격하지 못하는 것은 disarm으로 보임)
   units:S.units.filter(seen).map(u=>[u.id,u.kind,1-u.side,u.lane,...XY(u),r1(u.hp),r1(u.max),r1(u.cd),
-   (u.fighting?1:0)|(u.chest?2:0)|(u.rush>0?8:0)|(u.sleep>0?16:0)|(u.stun>0?32:0)|(u.silence>0?64:0)|(u.miracle>0?128:0)|(u.chill>0?512:0)|(u.phantom&&u.side===1?1024:0)|(u.halt?16384:0)|(u.wither>0?32768:0)|(u.regen>0?65536:0)|(u.runed?131072:0)|(u.fix&&u.halt?262144:0)|(u.solo?524288:0)|(u.recover>0?1048576:0)|(u.whirl>0?2097152:0)|(u.breath>0?4194304:0)|(u.ignite>0?8388608:0)|(u.flame>0?16777216:0)|(u.root>0?33554432:0)|(u.haste>0?67108864:0)|(u.veil>0?134217728:0)|(u.prey>0?268435456:0), // 상대의 환영은 알려 주지 않음
+   (u.fighting?1:0)|(u.chest?2:0)|(u.rush>0?8:0)|(u.sleep>0?16:0)|(u.stun>0?32:0)|(u.silence>0?64:0)|(u.miracle>0?128:0)|(u.chill>0?512:0)|(u.phantom&&u.side===1?1024:0)|(u.halt?16384:0)|(u.wither>0?32768:0)|(u.regen>0?65536:0)|(u.runed?131072:0)|(u.fix&&u.halt?262144:0)|(u.solo?524288:0)|(u.recover>0?1048576:0)|(u.whirl>0?2097152:0)|(u.breath>0?4194304:0)|(u.ignite>0?8388608:0)|(u.flame>0?16777216:0)|(u.root>0?33554432:0)|(u.haste>0?67108864:0)|(u.veil>0?134217728:0)|(u.prey>0?268435456:0)|(u.siphon>0?536870912:0), // 상대의 환영은 알려 주지 않음
    u.face?XY(u.face):0,r1(u.energy||0),r1(u.aura||0),r1(u.shield||0),u.rage||0,u.count||0,u.items?u.items.map(o=>o.kind):0,u.edge||0]),
   graves:S.graves.filter(see).map(q=>[q.id,q.lane,...XY(q),q.side===1?q.kind:0]), // 상대의 무덤에 누가 묻혔는지는 알려 주지 않음
   hells:S.hells.filter(seen).map(z=>[1-z.side,...XY(z),z.r,z.lava?4:z.ice?3:z.dir?2:z.quake?1:0,r1(z.t)]),
@@ -171,10 +173,10 @@ function applyState(m){
  S.posts=POSTS.map((q,i)=>{const o=m.posts[i]===0||m.posts[i]===1?m.posts[i]:null;return{owner:o,known:[o,o]}});
  S.p[0].items=gears(m.items);S.p[0].gold=+m.gold;S.p[0].loan=has(SPELLS,m.loan)?m.loan:null;S.p[0].surge=!!m.surge;S.p[0].free=m.free?{n:+m.free.n||0,used:m.free.used.filter(k=>has(SPELLS,k))}:null;S.p[0].tried=m.tried.filter(k=>has(SPELLS,k));S.p[0].muster=!!m.muster;S.p[0].gates=m.gates.filter(i=>has(POSTS,String(i))).map(Number);S.p[0].mana=+m.mana||0;S.p[0].last=has(ELEMENTS,m.last)?m.last:null;S.p[0].heat=+m.heat||0;for(const k in SPELLS){S.p[0].spells[k]=(m.spells[k]||[]).map(Number);S.p[0].casts[k]=has(m.casts,k)?+m.casts[k]||0:0}
  S.p[0].quests=quests(m.quests);S.p[1].quests=quests(m.foeQuests);S.p[1].boons=boons(m.foeBoons); // 상대의 퀘스트는 왼쪽 창에 보여 줌
- Object.assign(S.p[0],{faith:+m.faith||0,reroll:+m.reroll||0,vows:m.vows.filter(id=>has(QUESTS,id)),boons:boons(m.boons)});
+ Object.assign(S.p[0],{faith:+m.faith||0,reroll:+m.reroll||0,path:PATHS.includes(m.path)?m.path:null,vows:m.vows.filter(id=>has(QUESTS,id)),boons:boons(m.boons)});
  S.units=m.units.filter(known(UNITS)).map(([id,kind,side,l,x,y,hp,max,cd,bits,face,energy,aura,shield,rage,count,items,edge])=>{
   const fresh=!old.has(id),on=b=>bits&b?1:0;
-  const u=get(id,{kind,side:side?1:0,lane:lane(l),nx:+x,ny:+y,hp:+hp,max:+max,cd:+cd,r:UNITS[kind].r||11,fighting:!!on(1),chest:!!on(2),rush:on(8),sleep:on(16),stun:on(32),silence:on(64),miracle:on(128),chill:on(512),phantom:on(1024),halt:!!on(16384),wither:on(32768),regen:on(65536),runed:!!on(131072),fix:!!on(262144),solo:!!on(524288),recover:on(1048576),whirl:on(2097152),breath:on(4194304),ignite:on(8388608),flame:on(16777216),root:on(33554432),haste:on(67108864),veil:on(134217728),prey:on(268435456),edge:+edge||0,items:(items||[]).filter(k=>has(ITEMS,k)).map(kind=>({kind})),count:+count||0,face:pt(face),energy:+energy,aura:+aura,shield:+shield,rage:+rage||0,off:{x:id%28,y:0}});
+  const u=get(id,{kind,side:side?1:0,lane:lane(l),nx:+x,ny:+y,hp:+hp,max:+max,cd:+cd,r:UNITS[kind].r||11,fighting:!!on(1),chest:!!on(2),rush:on(8),sleep:on(16),stun:on(32),silence:on(64),miracle:on(128),chill:on(512),phantom:on(1024),halt:!!on(16384),wither:on(32768),regen:on(65536),runed:!!on(131072),fix:!!on(262144),solo:!!on(524288),recover:on(1048576),whirl:on(2097152),breath:on(4194304),ignite:on(8388608),flame:on(16777216),root:on(33554432),haste:on(67108864),veil:on(134217728),prey:on(268435456),siphon:on(536870912),edge:+edge||0,items:(items||[]).filter(k=>has(ITEMS,k)).map(kind=>({kind})),count:+count||0,face:pt(face),energy:+energy,aura:+aura,shield:+shield,rage:+rage||0,off:{x:id%28,y:0}});
   if(fresh||Math.hypot(u.nx-u.x,u.ny-u.y)>120){u.x=u.nx;u.y=u.ny}
   return u});
  S.graves=m.graves.map(([id,l,x,y,kind])=>get(id,{lane:lane(l),x:+x,y:+y,...(has(UNITS,kind)?{side:0,kind}:{side:1,kind:null})}));

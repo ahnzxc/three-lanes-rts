@@ -194,5 +194,11 @@ const RITE_SOUNDS={
  purge({tone,noise},r){noise({f:600,to:6000,pass:'bandpass',q:1.5,dur:.6*r,vol:.26,rise:.3});[988,1480,1976].forEach((f,i)=>tone({f,at:.1*r,dur:.9-i*.15,vol:.1}));tone({f:900,to:140,at:.25*r,dur:.55,vol:.15})},
  shield({tone,noise}){noise({f:2400,pass:'bandpass',q:4,dur:.12,vol:.22});[392,523,784].forEach(f=>tone({f,type:'triangle',dur:1,vol:.13,rise:.05}));[1568,2349].forEach((f,i)=>tone({f,at:.06+i*.07,dur:.6,vol:.07}))}
 };
+// 마나탄에 맞은 유닛: 죽으면 마나를 주는 동안 몸 둘레에 도는 옅은 보랏빛
+function drawSiphon(u,now){
+ setFxPx(u);g.save();glow(up(u.x,u.y,14),30+3*Math.sin(now*.8),'180,120,255',.5);
+ for(let i=0;i<3;i++){const a=now*.9+i*Math.PI*2/3;glow(up(u.x+Math.cos(a)*(u.r+7),u.y+Math.sin(a)*(u.r+7),12+4*Math.sin(now*.6+i*2)),7,'215,175,255',.8)}
+ g.restore();
+}
 // 마나탄이 터지는 소리. 과부하가 쌓일수록 높아지고 묵직해짐
 RITE_SOUNDS.boltHit=({tone,noise},r,f)=>{const lv=clamp01((+f.lv||0)/4)*4|0,h=1+lv*.13;tone({f:1500*h,to:420*h,dur:.16,vol:.14+lv*.015});tone({f:240-lv*24,to:62-lv*5,dur:.2+lv*.07,vol:.2+lv*.07});noise({f:2600,to:500,pass:'bandpass',q:1.6,dur:.16+lv*.05,vol:.14+lv*.04});[880,1320].forEach((q,i)=>tone({f:q*h,at:.03+i*.04,dur:.3+lv*.06,vol:.06}))};

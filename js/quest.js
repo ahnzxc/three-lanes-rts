@@ -5,8 +5,6 @@ const questLock=k=>Object.keys(QUESTS).find(id=>unlocksOf(id).includes(k)); // k
 const unlocked=(side,k)=>{const id=questLock(k),q=id&&S.p[side].quests[id];return!id||!!q&&q.done};
 const questWord=side=>NATIONS[S.p[side].nation].quest||'퀘스트';
 const josa=(w,a,b)=>w+((w.charCodeAt(w.length-1)-0xAC00)%28?a:b); // 받침이 있으면 a, 없으면 b를 붙임
-// 금지된 맹세를 진행하는 동안 다른 맹세는 중단됨 (채운 수는 그대로 남음)
-const questHalted=(side,id)=>!!QUESTS[id].vow&&id!='forbidden'&&!!S.p[side].quests.forbidden;
 const owned=(P,k)=>[...P.roster,...P.towers].filter(o=>o.kind==k).length;
 // 왼쪽 창에 보일지: 이미 시작했거나, 필요한 유닛이나 건물을 배치해 둔 경우. 연계 퀘스트는 앞의 퀘스트를 완료해 시작된 뒤에만 보임
 function questShown(side,id){
@@ -31,17 +29,17 @@ function autoQuest(side){
  questNow(side);
 }
 // 퀘스트를 그만둠: 채운 수가 사라지고, 다시 시작하면 처음부터 셈
-// 저절로 시작된 퀘스트는 그만두어도 바로 다시 시작되므로, 직접 시작한 것만 그만둘 수 있음
-const canQuit=(side,id)=>{const q=S.p[side].quests[id];return!S.over&&!!q&&!q.done&&!!QUESTS[id].manual};
+// 저절로 시작된 퀘스트는 그만두어도 바로 다시 시작되므로, 직접 시작한 것만 그만둘 수 있음. 직접 고른 절대선과 금기의 맹세도 그만둘 수 있지만, 사라지고 다시 고를 수 없음. 금기를 그만두면 무작위 맹세가 나타남
+const canQuit=(side,id)=>{const q=S.p[side].quests[id];return!S.over&&!!q&&!q.done&&(!!QUESTS[id].manual||PATHS.includes(id))};
 function quitQuest(side,id){
  if(!canQuit(side,id))return false;
- delete S.p[side].quests[id];tell(side,`'${QUESTS[id].name}' ${josa(questWord(side),'을','를')} 그만두었습니다.`);return true;
+ if(PATHS.includes(id))dropVow(side,id);else delete S.p[side].quests[id];tell(side,`'${QUESTS[id].name}' ${josa(questWord(side),'을','를')} 그만두었습니다.${vowNews(id)}`);return true;
 }
 // 진행 중인 퀘스트의 아직 달성하지 못한 목표마다 f(목표, 지금까지 채운 수)를 불러 새 값으로 바꾸고, 모두 달성했으면 완료
 function questStep(side,f){
  const all=S.p[side].quests;
  for(const id of Object.keys(all)){ // 도중에 시작되는 연계 퀘스트는 이번에 세지 않음
-  const q=all[id],{goals,any}=QUESTS[id];if(!q||q.done||questHalted(side,id))continue;
+  const q=all[id],{goals,any}=QUESTS[id];if(!q||q.done)continue;
   goals.forEach((g,i)=>{if(q.got[i]<g.n)q.got[i]=Math.min(g.n,f(g,q.got[i],id))});
   const met=(g,i)=>q.got[i]>=g.n;if(any?goals.some(met):goals.every(met))(QUESTS[id].vow?finishVow:finishQuest)(side,id);
  }
@@ -63,9 +61,9 @@ const questTurn=side=>{autoQuest(side);questStep(side,(g,n,id)=>g.type=='planets
  :g.type=='hold'?n+S.posts.filter(p=>p.owner===side).length:g.type=='save'?n+(S.p[side].gold>=g.gold[S.round-1]):g.type=='keep'?n+(S.p[side].towers.filter(t=>(!g.kind||t.kind==g.kind)&&t.lane!==null&&t.hp>0).length>=g.min):n)};
 // 상대에게 보여 줄 퀘스트. 상대가 지은 건물을 짐작할 수 있는 것은 PvP에서 보내지도 않음
 // foeHides: 건물을 놓아야 나타나는 것과 그 연계는 나타난 것만으로 건물이 드러나므로 통째로 숨김
-// foeBlurs: 누구에게나 나타나지만 채운 수로 건물이 드러나는 것(공양의 맹세의 기도실, 마나 압축의 마나 샘)은 이름만 보여 줌
+// foeBlurs: 누구에게나 나타나지만 채운 수로 건물이 드러나는 것(공양의 맹세의 기도실, 마나 압축의 마나 샘)과 상대의 신앙심이 드러나는 것(절대선의 맹세)은 이름만 보여 줌
 const foeHides=id=>{const q=QUESTS[id];return(q.needs||[]).some(k=>BUILDINGS[k])||!!q.after&&foeHides(q.after)};
-const foeBlurs=id=>QUESTS[id].goals.some(g=>['keep','planets','mana','well','basehp','mend','offer'].includes(g.type));
+const foeBlurs=id=>QUESTS[id].goals.some(g=>['keep','planets','mana','well','basehp','mend','offer','faith'].includes(g.type));
 const foeView=P=>({quests:Object.fromEntries(Object.entries(P.quests).filter(([id])=>!foeHides(id)).map(([id,q])=>[id,foeBlurs(id)?{done:q.done,got:q.got.map(()=>0)}:q])),
  boons:Object.fromEntries(Object.entries(P.boons).filter(([id])=>!foeHides(id)&&!foeBlurs(id)))});
 const planetCount=(P,kinds)=>kinds.filter(k=>P.towers.some(t=>t.kind==k&&t.lane!==null&&t.hp>0)).length; // 놓아 둔 행성의 종류 수

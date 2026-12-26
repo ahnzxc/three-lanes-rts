@@ -37,15 +37,15 @@ const SKILLS={
  mirror:makePhantom,seize,echo,breath:openBreath,pierce // openBreath는 craft.js, pierce는 hunt.js
 };
 // 이단심문관: 상대가 이번 라운드에 쓴 주문 중 하나를 1회용으로 얻음. 다음 턴이 시작되면 사라짐(startTurn). 이미 가지고 있거나 얻을 주문이 없으면 에너지가 찬 채로 기다림
-// 성국이 쓸 수 없는 주문은 제외: 골렘 창조(소모할 골렘이 없음), 금지된 맹세를 완료한 뒤의 축복
+// 성국이 쓸 수 없는 주문은 제외: 골렘 창조(소모할 골렘이 없음), 절대선이나 금기의 맹세를 완료해 막힌 주문
 function seize(u){
- const P=S.p[u.side],list=P.loan?[]:S.p[1-u.side].used.filter(k=>k!='forge'&&!blessShut(u.side,k));if(!list.length)return false;
+ const P=S.p[u.side],list=P.loan?[]:S.p[1-u.side].used.filter(k=>k!='forge'&&!spellShut(u.side,k));if(!list.length)return false;
  P.loan=list[rand(list.length)];note(u,'이단 심문!','#ff9d6b');
  tell(u.side,`이단심문관이 '${SPELLS[P.loan].name}'의 1회용 주문을 얻었습니다. 다음 턴이 시작되면 사라집니다.`);return castFx(u,'seize');
 }
 // 대마법사: 우리 진영이 마지막으로 쓴 주문을 1회용으로 만듦. 마나는 들지 않지만 과부하는 늘어남(cast). 이미 1회용이 있거나 쓴 주문이 없으면 에너지가 찬 채로 기다림
 function echo(u){
- const P=S.p[u.side],k=P.recent;if(P.loan||!k||blessShut(u.side,k))return false;
+ const P=S.p[u.side],k=P.recent;if(P.loan||!k||spellShut(u.side,k))return false;
  P.loan=k;note(u,'주문 메아리!','#ffe08a');
  tell(u.side,`대마법사가 '${nameOf(k,u.side)}'의 1회용 주문을 만들었습니다. 다음 턴이 시작되면 사라집니다.`);return castFx(u,'echo');
 }

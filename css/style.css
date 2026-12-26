@@ -109,7 +109,7 @@ button.on{border-color:#f2c14e}
 @keyframes omen{0%{opacity:0;transform:scale(1.35)}9%{opacity:1;transform:none}82%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-14px)}}
 #warn{position:absolute;right:6px;top:6px;padding:4px 10px;border:2px solid #ff6b6b;border-radius:8px;background:#3a1216e6;color:#ffd0c8;font-size:12px;font-weight:700;pointer-events:none}
 @media (prefers-reduced-motion:reduce){#omen.show{animation:none}}
-/* 성국의 계시 화면: 준비 시간이 시작될 때 뜨는 카드 3장 */
+/* 성국의 계시 화면: 준비 시간에 뜨는 카드 3장 */
 #vows{position:fixed;inset:0;z-index:9;display:none;place-content:safe center;justify-items:center;gap:16px;padding:20px 14px;overflow:auto;background:radial-gradient(ellipse at 50% 0,#6b5420cc,#0b0e14e8 60%)}
 #vowTitle{max-width:1000px;font-size:clamp(22px,3.4vw,42px);line-height:1.25;text-align:center;word-break:keep-all;color:#fff3b0;text-shadow:0 0 22px #f2c14eaa,0 2px 3px #000}
 #vowInfo{color:#d3dae5;font-size:15px;text-align:center}
@@ -132,11 +132,6 @@ button.on{border-color:#f2c14e}
 .vow:disabled .state{background:#3a4352;color:#d3dae5}
 .vow.on .state{background:#2f7d43;color:#fff}
 .again{display:flex;align-items:center;gap:6px;padding:7px 18px;border-color:#8fd0ff;border-radius:20px;font-weight:700}
-#vowCards .ask{font-size:12px;color:#ff9d9d}
-.asks{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
-.asks .again{padding:7px 12px}
-.again.stop{border-color:#e5534b;color:#ff9d96}
-span.again{border:1px solid transparent;color:#aab4c3}
 .again:disabled{border-color:#4a5568}
 .again svg{width:18px;height:18px}
 #vowClose{padding:9px 26px;border-color:#4a5568}

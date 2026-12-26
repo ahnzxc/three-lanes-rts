@@ -4,8 +4,8 @@ const openLanes=()=>[0,1,2].filter(laneOpen);
 // seen: 길마다 본 상대 유닛의 종류별 수 (턴마다 절반으로 줄어 최근 것이 중요해짐), towers: 본 상대 건물과 설치물, fields: 상대의 주문이나 스킬 영역을 본 적이 있는지
 // sky: 본 유닛 중 공중부양 빗자루를 탄 유닛의 가격 합 (seen처럼 턴마다 절반으로 줄어듦)
 // main: 주로 공격하는 길, lone: '나 홀로 길에'를 위해 1기만 보내는 길(없으면 null), rest: 길마다 다시 위치 사수를 쓸 수 있는 시각, next: 다음에 판단할 시각
-// volley: 마나탄을 이어 쏘는 중인지, dark: 성국일 때 금지된 맹세를 노리는지
-const newMind=()=>({seen:[{},{},{}],towers:{},fields:false,main:1,lone:null,rest:[0,0,0],next:0,volley:false,sky:0,dark:Math.random()<.3});
+// volley: 마나탄을 이어 쏘는 중인지, path: 성국일 때 고를 길(PATHS)
+const newMind=()=>({seen:[{},{},{}],towers:{},fields:false,main:1,lone:null,rest:[0,0,0],next:0,volley:false,sky:0,path:aiPick(PATHS,id=>id=='balance'?4:3)});
 const AI_THINK=.4; // 판단하는 간격(초). 한 번에 주문을 하나만 씀
 const clock=()=>S.turn*TURN-S.t; // 이번 라운드가 시작된 뒤 흐른 시간
 const worth=k=>COST[k]||40; // 소환된 유닛과 왕실 보병은 가격이 없음
@@ -130,9 +130,9 @@ const AI_SPELLS=n=>n=='academy'?[2,4,spellMax(S.p[1])]:[1,3,5]; // 라운드마�
 // 가중치에 비례해 하나를 고름. 모두 0이면 undefined
 function aiPick(list,f){const w=list.map(k=>Math.max(0,f(k)));let r=Math.random()*w.reduce((a,b)=>a+b,0);return list.find((k,i)=>w[i]>0&&(r-=w[i])<0)}
 const aiGoods=()=>NATIONS[S.p[1].nation].tiers.flat().filter(k=>canBuy(1,k));
-// 금지된 맹세를 노리는 동안에는 축복 주문을 사거나 쓰지 않음
-const aiDark=()=>S.mind.dark&&S.p[1].vows.includes('forbidden')&&!boon(1,'forbidden');
-const aiSpellPick=(most=1e9)=>{const e=aiRead();return aiPick(aiGoods().filter(k=>SPELLS[k]&&COST[k]<=most&&!(SPELLS[k].bless&&aiDark())),k=>aiFit(k,e)*(k=='raise'&&aiDark()?3:1))};
+// 절대선이나 금기의 맹세를 지키는 동안에는 그 맹세를 깨는 주문을 사거나 쓰지 않음
+const aiDark=()=>!!S.p[1].quests.forbidden,aiSworn=k=>{const q=S.p[1].quests[shutBy(k)];return!!q&&!q.done};
+const aiSpellPick=(most=1e9)=>{const e=aiRead();return aiPick(aiGoods().filter(k=>SPELLS[k]&&COST[k]<=most&&!aiSworn(k)),k=>aiFit(k,e)*(k=='raise'&&aiDark()?3:1))};
 function aiWeight(k,e,bought){
  const P=S.p[1],n=owned(P,k),b=BUILDINGS[k];let w=AI_WEIGHT[k]||0;if(!w)return 0;
  if(b){
@@ -161,7 +161,7 @@ function aiTrade(){
  P.roster.filter(u=>!keep(u)&&aiFit(u.kind,e)<.75).slice(0,Math.ceil(P.roster.length/3)).forEach(u=>sell(1,u));
 }
 function aiShop(){
- const P=S.p[1],M=S.mind,can=k=>canBuy(1,k),bought={};M.rest=[0,0,0];M.next=0;M.volley=false;P.plan=null;
+ const P=S.p[1],M=S.mind,can=k=>canBuy(1,k),bought={};M.rest=[0,0,0];M.next=0;M.volley=false;P.plan=null;choosePath(1,M.path);
  M.lone=null;aiAim();aiTrade();
  if(!P.muster&&P.base.hp>600)muster(1); // 총동원령이 없는 세력은 아무 일도 없음
  if(P.nation=='holy'){ // 강림 의식을 마치면 쓸모없어진 제단은 팖
@@ -191,7 +191,6 @@ const AI_VOWS=['devotion','justice','mercy','mission','offering'];
 const saveGoal=()=>QUESTS.temperance.goals[0].gold[S.round-1];
 function aiReady(id){
  const P=S.p[1];
- if(id=='forbidden')return aiDark();
  if(id=='frostmaster')return P.spells.blizzard.length>0; // 냉기 통달: 눈보라를 산 뒤에
  if(id=='firemaster')return P.roster.some(u=>u.kind=='pyro'||u.kind=='archmage')||Object.keys(SPELLS).some(k=>SPELLS[k].el=='fire'&&P.spells[k].length>0); // 화염 숙련: 화상을 입힐 수 있을 때
  return true;
@@ -217,7 +216,7 @@ function aiTurn(){
  if(P.muster?danger||P.base.hp<500:!danger&&P.base.hp>600)muster(1);
  aiGift();aiArrange();aiQuest();aiGear();
  // 턴마다 모인 골드로 상대에게 맞는 유닛과 주문을 더 삼. 위험하면 있는 대로 유닛을 삼. 절제의 맹세가 있고 이미 큰돈이 모였으면(보물 상자 등) 그만큼 남김
- const e=aiRead(),save=P.quests.temperance&&!questHalted(1,'temperance')&&!danger&&P.gold>=saveGoal(),spare=()=>save?P.gold-saveGoal():P.gold;
+ const e=aiRead(),save=P.quests.temperance&&!danger&&P.gold>=saveGoal(),spare=()=>save?P.gold-saveGoal():P.gold;
  if(!danger&&spellCount(P)<Math.min(spellMax(P),AI_SPELLS(P.nation)[S.round-1]+1)&&Math.random()<.4){const k=aiSpellPick(spare()*.9);if(k)buy(1,k)}
  for(let i=0;i<20&&(danger||Math.random()<.7);i++){
   const k=aiPick(aiGoods().filter(k=>(UNITS[k]||ITEMS[k])&&priceOf(1,k)<=spare()),k=>AI_ACE[P.nation].includes(k)?25*aiFit(k,e):k=='hero'?6:aiWeight(k,e,{}));
@@ -233,13 +232,16 @@ function aiStep(){
 }
 // 마나로 쓰는 주문은 하나를 골라(P.plan) 그 마나를 남겨 둠. 싼 주문만 쓰다가 유성 낙하를 못 쓰는 것을 막음. 마나가 가득 차면 무엇이든 씀
 // 과부하가 걸리지 않는 속성을 먼저 고름. 마나탄은 BOLT_SAVE만큼 모은 뒤 이어 쏘아(M.volley) 피해를 키우고, 그동안 다른 주문은 쓰지 않음
-const BOLT_SAVE=40; // 가장 강한 피해까지 5발(5+6x4)을 쏘고도 몇 발 더 쏠 수 있는 마나
+const BOLT_SAVE=58; // 4발(10+13+15+20)을 이어 쏠 수 있는 마나. 5번째는 30이 더 듦
 // '마나 압축'을 하는 동안, 본부가 절반보다 튼튼하고 마나가 HOARD 이상이면 주문을 참고 끝까지 모음
 const HOARD=60,aiHoard=P=>!!P.quests.condense&&!P.quests.condense.done&&P.mana>=HOARD&&P.base.hp>P.base.max/2;
 function aiAfford(P,k){
  if(!SPELLS[k].mana||P.loan===k)return true;const M=S.mind;if(aiHoard(P))return false;
  if(M.volley)return k=='bolt';
  const cost=manaCost(P,k);
+ // 과부하가 심한(+200% 이상) 주문은 다른 속성의 주문이 있으면 쓰지 않음. 과부하 때문에 마나 최대치로도 못 쓰게 된 계획은 버림
+ if(k!='bolt'&&cost&&overRate(P,k)>=2&&Object.keys(SPELLS).some(s=>SPELLS[s].el&&SPELLS[s].el!==SPELLS[k].el&&P.spells[s].length&&canTry(P,s)))return false;
+ if(P.plan&&manaCost(P,P.plan)>manaMax(P))P.plan=null;
  if(!P.plan){
   const own=Object.keys(SPELLS).filter(s=>SPELLS[s].mana&&s!='portal'&&(s!='forge'||S.units.filter(u=>u.side==1&&UNITS[u.kind].golem).length>3)&&P.spells[s].length&&canTry(P,s)),cool=own.filter(s=>s=='bolt'||!overloaded(P,s)),e=aiRead();
   P.plan=aiPick(cool.length?cool:own,s=>aiFit(s,e))||null}
@@ -253,7 +255,7 @@ function aiCast(watch){
  if(P.surge&&!P.free&&Object.keys(SPELLS).filter(k=>P.spells[k].length&&canTry(P,k)).length>1)cast(1,'surge',0,0,LOAN);
  let done=false; // 한 번에 하나만 씀
  const use=(k,list,near,min=4,sure=false)=>{
-  if(done||!list.length||!spellReady(P,k)||!sure&&!aiAfford(P,k)||SPELLS[k].bless&&P.quests.forbidden)return;
+  if(done||!list.length||!spellReady(P,k)||!sure&&!aiAfford(P,k)||aiSworn(k))return;
   if(P.loan===k&&S.t<6)min=Math.max(1,min-2); // 곧 사라질 1회용 주문은 아끼지 않음
   if(SPELLS[k].mana&&P.mana>=70&&min>2&&k!='firewall')min--; // 마나가 넉넉하면 조금 덜 모였어도 씀
   const count=u=>list.reduce((n,o)=>n+(dist(o,u)<near),0);
@@ -277,7 +279,7 @@ function aiCast(watch){
   if(!M.volley&&P.mana>=BOLT_SAVE&&prey.length&&spellReady(P,'bolt'))M.volley=true;
   if(M.volley){use('bolt',prey,1,1);if(!done)M.volley=false,P.plan=null}}
  // 빙결에 걸린 적이 모여 있으면 화염구가 2배
- use('fire',foes.filter(u=>u.chill>0),80,3,!M.volley);
+ use('fire',foes.filter(u=>u.chill>0),80,3,!M.volley&&overRate(P,'fire')<2);
  use('meteor',foes.filter(u=>u.fighting||stopped(u)),110,3); // 떨어지는 동안 피하지 못하게 싸우는 적에게
  use('fire',foes,80,3);
  use('firewall',foes.filter(u=>foes.some(o=>o.lane===u.lane&&(o.fighting||stopped(o))&&dist(o,u)<SPELLS.firewall.wide)),SPELLS.firewall.wide,6); // 싸우느라 3초 뒤에도 그 자리에 있을 무리에게. 마나가 넉넉해도 6명 이상일 때만
@@ -311,7 +313,7 @@ function aiCast(watch){
  // 차원문은 턴이 끝나기 직전에, 차지한 거점이 있고 유닛을 3명 이상 배치한 길로
  if(!done&&S.t<2&&spellReady(P,'portal')&&(aiAfford(P,'portal')||P.mana>=60&&!M.volley&&!aiHoard(P))){const q=POSTS.find(q=>P.roster.filter(u=>u.lane===q.lane).length>=3&&typeof portalAt(1,q.x,q.y)=='number');if(q)done=cast(1,'portal',q.x,q.y)}
  const graves=S.graves.filter(q=>seenBy(watch,q));
- use('sanctum',graves,100,8);if(P.base.hp>700)use('raise',graves,SPELLS.raise.r,P.quests.forbidden?2:3);
+ use('sanctum',graves,100,8);if(P.base.hp>700)use('raise',graves,SPELLS.raise.r,aiDark()?2:3);
  // 성불은 무덤과 적 언데드가 4개(본부가 많이 다쳤으면 2개) 이상 모인 곳에. 아군 해골 병사가 휘말리는 곳은 피함
  use('ascend',[...graves,...foes.filter(u=>UNITS[u.kind].race=='undead')].filter(q=>!soulList(q.x,q.y).some(u=>u.side===1)),100,P.base.hp<P.base.max*.7?2:4);
  // 치유는 다친 채 싸우는 아군 3명, 저주는 본부의 체력이 넉넉할 때 강한 적과 공격받는 건물에, 희생은 기적까지 조금 남았을 때 다치지 않은 싼 아군에게

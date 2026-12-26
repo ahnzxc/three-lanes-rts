@@ -1,7 +1,7 @@
 // 성국의 신앙심, 맹세, 기적. 종류와 수치는 config.js의 QUESTS(vow), BOON, MIRACLES
-// S.p[side]의 faith: 신앙심, vows: 나타난 맹세 이름, reroll: 맹세를 바꿀 수 있는 횟수(쓰지 않으면 쌓임), boons: 맹세마다 완료한 횟수
+// S.p[side]의 faith: 신앙심, path: 첫 준비 시간에 고른 길(PATHS. 고르기 전에는 null), vows: 진행하는 맹세 이름, reroll: 맹세를 바꿀 수 있는 횟수(쓰지 않으면 쌓임), boons: 맹세마다 완료한 횟수
 const boon=(side,id)=>S.p[side]&&S.p[side].boons[id]||0; // 드래곤은 진영이 없어서 0
-function gainFaith(side,n,o){if(S.p[side].nation!='holy')return;S.p[side].faith+=n;if(o)note(o,'신앙심 +'+n,'#fff3b0')}
+function gainFaith(side,n,o){if(S.p[side].nation!='holy')return;S.p[side].faith+=n;if(o)note(o,'신앙심 +'+n,'#fff3b0');questStep(side,(g,v)=>g.type=='faith'?v+n:v)}
 // 유닛의 체력을 회복하고 실제로 회복한 양을 돌려줌. 헌신의 맹세에서 셈
 function healUnit(u,n){ // 화상에 걸려 있으면 줄어듦
  n=Math.min(n*healRate(u),u.max-u.hp);if(!(n>0)||u.hp<=0)return 0;
@@ -26,14 +26,21 @@ function mourn(){for(const u of S.units)if(u.hp<=0&&!u.phantom){if(!UNITS[u.kind
 // 이번에 부서진 건물(설치물 제외)
 function razed(towers){for(const t of towers)if(t.hp<=0&&!BUILDINGS[t.kind].wall)questStep(1-t.side,(g,n)=>g.type=='raze'?n+1:n)}
 
-// 준비 시간이 시작될 때: 맹세를 바꿀 기회가 1회 늘어남. 처음에는 무작위로 VOW_SHOW개를 뽑고, 마지막에 금지된 맹세를 붙임. PvP 참가자는 방장이 뽑은 것을 받음
-const vowIds=()=>Object.keys(QUESTS).filter(id=>QUESTS[id].vow&&id!='forbidden'); // 무작위로 나타나는 맹세
+// 준비 시간이 시작될 때: 맹세를 바꿀 기회가 1회 늘어남. PvP 참가자는 방장이 계산한 것을 받음
+const vowIds=()=>Object.keys(QUESTS).filter(id=>QUESTS[id].vow&&!PATHS.includes(id)); // 무작위로 나타나는 맹세
 function vowPrep(side){
- const P=S.p[side];if(P.nation!='holy'||isGuest())return;
- if(!P.vows.length){for(const left=vowIds();P.vows.length<VOW_SHOW;)P.vows.push(left.splice(rand(left.length),1)[0]);P.vows.push('forbidden')}
- P.reroll++;
+ const P=S.p[side];if(P.nation=='holy'&&!isGuest())P.reroll++;
 }
-const canReroll=(side,id)=>id!='forbidden'&&S.phase=='prep'&&!S.over&&S.p[side].reroll>0&&S.p[side].vows.includes(id);
+// 무작위 맹세 VOW_SHOW개를 뽑아 바로 진행. PvP 참가자는 방장이 뽑은 것을 받음
+function drawVows(side){if(isGuest())return;for(let left=vowIds(),i=0;i<VOW_SHOW;i++)S.p[side].vows.push(left.splice(rand(left.length),1)[0]);autoQuest(side)}
+// 길 고르기: 한 번 고르면 바꿀 수 없음. 금기를 고르면 다른 맹세는 나타나지 않고, 실패하거나 그만두면 그때 나타남(dropVow)
+const canPath=(side,id)=>S.phase=='prep'&&!S.over&&!S.waiting&&S.p[side].nation=='holy'&&!S.p[side].path&&PATHS.includes(id);
+function choosePath(side,id){
+ if(!canPath(side,id))return false;
+ const P=S.p[side];P.path=id;P.vows=QUESTS[id]?[id]:[];
+ if(id=='forbidden')autoQuest(side);else drawVows(side);tell(side,`'${(QUESTS[id]||BALANCE).name}'${QUESTS[id]?'를':'을'} 선택했습니다.`);return true;
+}
+const canReroll=(side,id)=>!PATHS.includes(id)&&S.phase=='prep'&&!S.over&&S.p[side].reroll>0&&S.p[side].vows.includes(id);
 // 맹세 하나를 나타나지 않은 다른 맹세로 바꿈. 진행하던 것은 사라지고, 이미 받은 보상은 남음
 function rerollVow(side,id){
  if(!canReroll(side,id))return false;
@@ -41,18 +48,28 @@ function rerollVow(side,id){
  P.vows[P.vows.indexOf(id)]=to;delete P.quests[id];P.reroll--;
  tell(side,`'${QUESTS[id].name}'가 '${QUESTS[to].name}'로 바뀌었습니다.`);return true;
 }
-// 맹세 완료. 처음부터 다시 진행됨. 금지된 맹세는 다른 맹세가 이어질 수 있게 시작하기 전으로 돌아감
+// 맹세 완료. 처음부터 다시 진행됨 (once는 한 번만)
 function finishVow(side,id){
  const P=S.p[side],q=QUESTS[id];P.boons[id]=boon(side,id)+1;
- if(id=='forbidden')delete P.quests[id];else openQuest(side,id);
+ if(q.once)P.quests[id].done=true;else openQuest(side,id);
  if(q.faith)gainFaith(side,q.faith,P.base);
  if(id=='devotion')for(const u of S.units)if(u.side==side&&u.hp>0){const n=UNITS[u.kind].hp*BOON.hp;u.max+=n;u.hp+=n} // 이미 출격한 유닛에게도 적용
  tell(side,`'${q.name}' 완료! ${q.reward}.`);
 }
-// 금지된 맹세를 완료하면 축복을 사거나 쓸 수 없음
-const blessShut=(side,k)=>!!(SPELLS[k]&&SPELLS[k].bless)&&boon(side,'forbidden')>0;
-// 축복을 쓰면 진행 중인 금지된 맹세가 처음으로 돌아감
-function blessUsed(side){questStep(side,(g,n)=>g.type=='raise'||g.type=='raze'?0:n)}
+// 절대선이나 금기의 맹세를 완료해서 더는 사거나 쓸 수 없는 주문인지. shutBy: 그 주문을 막는 맹세 (없으면 undefined)
+const shutBy=k=>SPELLS[k]&&PATHS.find(id=>SPELLS[k][QUESTS[id]?.breaks]);
+const spellShut=(side,k)=>boon(side,shutBy(k))>0;
+// 맹세가 금지하는 주문 k를 쓰면 진행 중이던 그 맹세는 실패해 사라짐. 이미 완료한 적이 있으면 그 주문을 쓸 수 없으므로 실패하지 않음
+function breakVow(side,k){
+ const id=shutBy(k);if(!id||!dropVow(side,id))return;
+ tell(side,`${SPELLS[k].bless?'축복':'저주'} 주문을 써서 '${QUESTS[id].name}'가 실패했습니다.${vowNews(id)}`);
+}
+// 절대선이나 금기의 맹세를 없앰(실패하거나 그만둠). 다시 고를 수 없음. 금기였으면 무작위 맹세가 나타남
+const vowNews=id=>id=='forbidden'?` 새로운 맹세 ${VOW_SHOW}개가 나타났습니다.`:'';
+function dropVow(side,id){
+ const P=S.p[side],q=P.quests[id];if(!q||q.done)return false;
+ delete P.quests[id];P.vows=P.vows.filter(v=>v!=id);if(id=='forbidden')drawVows(side);return true;
+}
 
 const gravesIn=(x,y,r)=>S.graves.filter(q=>dist(q,{x,y})<=r);
 // 노쇠, 부패, 순간 결빙, 마나탄을 받을 대상: 범위 안에서 가장 가까운, 보이는 적 1명 또는 건물 1개. 없으면 null

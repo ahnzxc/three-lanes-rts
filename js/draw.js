@@ -187,6 +187,7 @@ function draw(){
   if(u.regen>0||u.recover>0){ring(u.x,u.y,u.r+8,SPELLS.heal.line,SPELLS.heal.fill);drawMend(u,now)}
   if(u.chill>0)ring(u.x,u.y,u.r+8,'#8fe3ff','#8fe3ff66');
   if(u.ignite>0){ring(u.x,u.y,u.r+9,SPELLS.ignite.line,SPELLS.ignite.fill);lights.push([u,m])}
+  if(u.siphon>0)drawSiphon(u,now);
   if(u.runed)ring(u.x,u.y,u.r+7+2*Math.sin(now*.5),'#c9b0ff','#b48cff66'); // 충전된 룬 골렘
   if(u.solo)ring(u.x,u.y,u.r+11,SPELLS.solo.line,lone(u)?'#ff7a2e77':null); // 일당백: 혼자라서 효과가 나는 동안에만 안쪽이 채워짐
   if(u.miracle>0)ring(u.x,u.y,u.r+14,MIRACLES.undying.line,MIRACLES.undying.fill);
