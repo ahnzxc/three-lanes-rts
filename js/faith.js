@@ -91,13 +91,13 @@ function ahead(u){const f=u.face||S.p[1-u.side].base,d=dist(u,f)||1;return{x:(f.
 const skillDmg=(u,n)=>n*(u.wither>0?SPELLS.wither.weak:1);
 function dropSwords(u,{len:L,half,n,dmg}){
  const d=ahead(u),list=S.units.filter(o=>{const x=o.x-u.x,y=o.y-u.y,a=x*d.x+y*d.y;return o.side!=u.side&&o.hp>0&&!immune(o)&&a>=0&&a<=L+o.r&&Math.abs(x*d.y-y*d.x)<=half+o.r});
- if(!list.length)return false;
+ if(!list.some(o=>!(o.veil>0)))return false;
  for(const o of list)scorch(o,skillDmg(u,dmg),true);
  S.fx.push({side:u.side,swords:n,half,x:u.x,y:u.y,tx:u.x+d.x*L,ty:u.y+d.y*L,life:.7});return true;
 }
 function openHell(u,{ahead:far,r,time,every,dmg}){
  const d=ahead(u),z={side:u.side,x:u.x+d.x*far,y:u.y+d.y*far,r,t:time,every,next:every,dmg:skillDmg(u,dmg)};
- if(!S.units.some(o=>o.side!=u.side&&o.hp>0&&!immune(o)&&dist(o,z)<r+o.r))return false; // 피해를 받지 않는 가고일만 있으면 아낌
+ if(!S.units.some(o=>o.side!=u.side&&o.hp>0&&!(o.veil>0)&&!immune(o)&&dist(o,z)<r+o.r))return false; // 피해를 받지 않는 가고일만 있으면 아낌
  S.hells.push(z);note(u,'지옥불!','#ff7a2e');return true;
 }
 // S.hells: 타천사의 지옥불, 학회의 화염 장벽(dir), 거대 골렘의 지진(quake, 공중 유닛은 맞지 않음), 눈보라(ice, 건물과 설치물도 맞고 빙결에 걸림). 0.5초나 1초마다(every) 범위 안의 적 유닛에게 피해

@@ -21,6 +21,13 @@ function startQuest(side,id){
  if(!canQuest(side,id))return false;
  S.p[side].gold-=QUEST_COST;openQuest(side,id);tell(side,`'${QUESTS[id].name}' ${josa(questWord(side),'을','를')} 시작했습니다.`);questStacks(side);questBase(side);questMana(side);return true;
 }
+// 학회의 연구를 그만둠: 채운 수가 사라지고 골드는 돌려받지 못함. 다시 시작하려면 처음부터 골드를 내야 함
+// 앞의 연구를 마쳐 자동으로 시작된 연구(after)는 다시 시작할 방법이 없으므로 그만둘 수 없음
+const canQuit=(side,id)=>{const q=S.p[side].quests[id];return!S.over&&!!q&&!q.done&&QUESTS[id].nation=='academy'&&!QUESTS[id].after};
+function quitQuest(side,id){
+ if(!canQuit(side,id))return false;
+ delete S.p[side].quests[id];tell(side,`'${QUESTS[id].name}' ${josa(questWord(side),'을','를')} 그만두었습니다.`);return true;
+}
 // 진행 중인 퀘스트의 아직 달성하지 못한 목표마다 f(목표, 지금까지 채운 수)를 불러 새 값으로 바꾸고, 모두 달성했으면 완료
 function questStep(side,f){
  const all=S.p[side].quests;
@@ -43,8 +50,14 @@ function finishQuest(side,id){
  tell(side,m);
 }
 // 턴이 시작될 때(골드를 받기 전): 가지고 있는 수(own), 거점 점령(posts), 가진 골드(save), 놓아 둔 건물(keep)을 셈. save와 keep은 조건이 맞지 않은 턴에도 센 수가 남음
-const questTurn=side=>questStep(side,(g,n)=>g.type=='own'?(owned(S.p[side],g.kind)>=g.n?g.n:0):g.type=='posts'?(S.posts.every((p,i)=>p.owner===side||g.post!==undefined&&g.post!==i)?n+1:0)
+const questTurn=side=>questStep(side,(g,n,id)=>g.type=='planets'?planetTurn(side,g,n,id):g.type=='own'?(owned(S.p[side],g.kind)>=g.n?g.n:0):g.type=='posts'?(S.posts.every((p,i)=>p.owner===side||g.post!==undefined&&g.post!==i)?n+1:0)
  :g.type=='hold'?n+S.posts.filter(p=>p.owner===side).length:g.type=='save'?n+(S.p[side].gold>=g.gold[S.round-1]):g.type=='keep'?n+(S.p[side].towers.filter(t=>(!g.kind||t.kind==g.kind)&&t.lane!==null&&t.hp>0).length>=g.min):n);
+const planetCount=(P,kinds)=>kinds.filter(k=>P.towers.some(t=>t.kind==k&&t.lane!==null&&t.hp>0)).length; // 놓아 둔 행성의 종류 수
+function planetTurn(side,g,n,id){
+ if(g.round&&(S.round!==g.round||S.turn!==1))return n;
+ if(planetCount(S.p[side],g.kinds)===g.kinds.length)return n+1;
+ if(g.round)tell(side,`행성이 모자란 채로 ${g.round}라운드가 시작되어 '${QUESTS[id].name}'을 완료하지 못했습니다.`);return n;
+}
 // 방금 죽은 유닛마다: 살아 있는 상대 종자의 바로 근처였으면 1 (누가 처치했든, 종자가 여러 명이어도 1). 환영과 자폭, 희생은 세지 않음
 function questNear(){for(const d of S.units)if(d.hp<=0&&!d.phantom&&!d.suicide)questStep(1-d.side,(g,n)=>g.type=='near'&&S.units.some(u=>u.side!=d.side&&u.kind==g.kind&&u.hp>0&&dist(u,d)<=g.r)?n+1:n)}
 // 시골 용사의 스택 (퀘스트를 시작할 때 이미 쌓여 있던 것도 셈)

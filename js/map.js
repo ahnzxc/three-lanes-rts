@@ -9,7 +9,7 @@ LANES.forEach((l,k)=>{const p=l.map(q=>W(...q));for(let i=1;i<p.length;i++){cons
  p.forEach(q=>add(new T.Mesh(cyl(.75,.75,.1,24),road),q.x,.045+k*.003,q.z))});
 for(const[x,y]of[[528,528],[416,688],[672,400],[1072,1072],[1200,928],[944,1200],[528,848],[1056,736],[360,480],[420,960],[620,680],[800,340],[960,460],[330,860],[1240,1120],[1180,640],[980,980],[800,1260],[640,1140],[1270,740]]){const p=W(x*MAP/1600,y*MAP/1600);
  add(build([[cyl(.15,.2,.6,8),'#7a5232',0,.3],[cone(.75,1.3,8),'#2f6b3c',0,1.1],[cone(.55,1,8),'#3c8049',0,1.8]]),p.x,0,p.z)}
-// 본부. 왕국은 성, 성국은 성당, 자유 도시 연합은 시청, 학회는 별탑, 유랑 부족은 대천막. 진영마다 모두 만들어 두고 draw.js가 고른 세력의 것만 보이게 함
+// 본부. 왕국은 성, 성국은 성당, 자유 도시 연합은 시청, 학회는 꼭대기에 태양이 있는 별탑. 진영마다 모두 만들어 두고 draw.js가 고른 세력의 것만 보이게 함
 // 성: 네 귀퉁이에 둥근 탑이 있는 성벽, 앞쪽 성문, 가운데 높은 본성과 깃발
 const castle=c=>{const LIGHT='#e3e7ed',WALL='#cfd5de',DARK='#9aa3b1',parts=[
   [box(2.3,.2,2.2),'#a8987a',0,.1], // 안뜰
@@ -51,26 +51,17 @@ const cityhall=c=>{const parts=[
   parts.push([box(.7,.85,.7),s<0?'#e8c9a0':'#f3d9b8',s*.92,.56,.72],[gable(.85,.5,.8),c,s*.92,1.23,.72],[box(.2,.34,.06),'#8a5a33',s*.92,.34,1.09],[box(.16,.18,.06),'#ffe08a',s*.92,.75,1.09])}
  parts.push([box(.3,.3,.3),'#c79a62',-.32,.29,1.1],[box(.24,.24,.24),WOOD,-.28,.55,1.08],[cyl(.15,.15,.34,10),WOOD,.34,.3,1.1]);
  return build(parts)};
-// 별탑: 가운데 높은 마탑과 금빛 고리, 양옆의 작은 탑과 수정, 뒤쪽의 둥근 천문대
+// 별탑: 가운데 높은 마탑 위의 태양과 그 둘레를 도는 행성들, 양옆의 작은 탑과 수정, 뒤쪽의 둥근 천문대
 const magetower=c=>{const STONE_W='#f4effc',parts=[
   [cyl(1.35,1.42,.14,16),'#a99fc4',0,.07],[cyl(1.15,1.2,.12,16),'#d9d0ec',0,.18],
-  [cyl(.52,.68,2,12),STONE_W,0,1.2,-.1],[cyl(.64,.66,.16,12),c,0,.75,-.1],[cyl(.72,.56,.2,12),GOLD_C,0,2.25,-.1],[cyl(.5,.5,.35,12),'#ffe9a0',0,2.5,-.1],[cone(.8,1.3,12),c,0,3.3,-.1],[ball(.14),'#ffe08a',0,4,-.1],
-  [new T.TorusGeometry(1.02,.05,8,32).rotateX(Math.PI/2),GOLD_C,0,2.95,-.1,.18,.14],[ball(.15),ICE,-1,2.8,.05],[ball(.15),'#ff9d2e',.95,3.12,.1],
+  [cyl(.52,.68,2,12),STONE_W,0,1.2,-.1],[cyl(.64,.66,.16,12),c,0,.75,-.1],[cyl(.72,.56,.2,12),GOLD_C,0,2.25,-.1],[cyl(.5,.5,.35,12),'#ffe9a0',0,2.5,-.1],[cyl(.2,.8,.5,12),c,0,2.92,-.1],[ball(.4),'#ffc93c',0,3.5,-.1],...[...Array(10)].map((_,i)=>{const a=i*TAU/10;return[cone(.09,.24,5),'#ff9d2e',Math.sin(a)*.56,3.5+Math.cos(a)*.56,-.1,0,-a]}),
+  [new T.TorusGeometry(1.02,.05,8,32).rotateX(Math.PI/2),GOLD_C,0,3.5,-.1,.18,.14],[ball(.15),'#3fb4de',-1,3.34,.05],[ball(.15),'#e2382f',.95,3.58,.2],[ball(.12),'#dfe5f2',-.35,3.25,.86],[ball(.16),'#ecd094',.45,3.75,-1],
   [box(.44,.62,.1),'#5b4a8a',0,.5,.58],[cyl(.22,.22,.1,16),'#5b4a8a',0,.82,.57,Math.PI/2],[box(.2,.34,.08),'#ffe9a0',0,1.6,.47],[box(.8,.1,.4),'#d9d0ec',0,.2,.95],
   [cyl(.42,.42,.6,14),STONE_W,-.62,.5,-.85],[new T.SphereGeometry(.44,14,8,0,7,0,1.57),c,-.62,.8,-.85],[cyl(.08,.1,.55,8),GOLD_C,-.62,1.25,-.68,.7]];
  for(const s of[-1,1])parts.push([cyl(.3,.36,1.15,10),STONE_W,s*.98,.7,.35],[cyl(.38,.32,.12,10),GOLD_C,s*.98,1.3,.35],[cone(.46,.85,10),c,s*.98,1.78,.35],[box(.14,.26,.08),'#ffe9a0',s*.98,.85,.68],
   [cone(.13,.5,6),'#b48cff',s*.55,.48,1],[cone(.09,.32,6),ICE,s*.72,.4,1.05]);
  return build(parts)};
-// 대천막: 큰 원형 천막과 작은 천막 둘, 말뚝 울타리, 모닥불과 말총 깃대
-const warcamp=c=>{const yurt=(x,z,r,h)=>[[cyl(r,r*1.04,h,18),FELT,x,h/2+.1,z],[cyl(r*1.05,r*1.05,h*.16,18),c,x,h*.92+.1,z],[cyl(r*1.06,r*1.06,h*.1,18),HIDE,x,h*.25+.1,z],[cyl(r*.24,r*1.12,r*.62,18),c,x,h+.1+r*.31,z],[cyl(r*.26,r*.26,r*.1,14),GOLD_C,x,h+.1+r*.66,z]],parts=[
-  [cyl(1.42,1.48,.12,18),'#b39a6d',0,.06],...yurt(0,-.2,.88,.85),[box(.5,.66,.1),'#8e3b2f',0,.42,.7],[box(.06,.66,.13),GOLD_C,0,.42,.7],[box(.62,.1,.14),GOLD_C,0,.78,.7],
-  ...yurt(-.95,.62,.36,.42),...yurt(.95,.62,.36,.42),[box(.2,.34,.06),'#8e3b2f',-.95,.28,.99],[box(.2,.34,.06),'#8e3b2f',.95,.28,.99],
-  [cyl(.05,.05,1.3,6),WOOD,0,2.1,-.2],[box(.75,.42,.05),c,.4,2.5,-.2],[ball(.09),GOLD_C,0,2.78,-.2], // 꼭대기의 깃발
-  [cyl(.24,.28,.1,10),'#6d6a70',0,.16,1.15],[cone(.17,.42,8),'#ff7a2e',0,.4,1.15],[cone(.09,.26,8),'#ffd65a',0,.36,1.22]]; // 모닥불
- for(const s of[-1,1])parts.push([cyl(.04,.05,1.9,6),WOOD,s*.62,1,.95],[cyl(.17,.17,.06,12),GOLD_C,s*.62,1.86,.95],[cone(.17,.5,8),'#c2413c',s*.62,1.58,.95],[cone(.07,.3,4),'#dfe6ee',s*.62,2.05,.95]); // 말총 깃대
- for(let i=0;i<13;i++){const a=Math.PI*(1.02+i*.08),x=Math.cos(a)*1.32,z=Math.sin(a)*1.32;parts.push([cyl(.08,.09,.6,6),'#8a5a33',x,.36,z],[cone(.08,.2,6),'#d8b07a',x,.76,z])} // 뒤쪽 말뚝 울타리
- return build(parts)};
-const HQ=[[LO,HI,0],[HI,LO,1]].map(([x,y,s])=>{const p=W(x,y),o={};for(const[n,f]of Object.entries({kingdom:castle,holy:cathedral,league:cityhall,academy:magetower,nomad:warcamp})){const m=o[n]=add(f(COL[s]),p.x,0,p.z);m.scale.setScalar(.82);m.visible=n=='kingdom'}return o});
+const HQ=[[LO,HI,0],[HI,LO,1]].map(([x,y,s])=>{const p=W(x,y),o={};for(const[n,f]of Object.entries({kingdom:castle,holy:cathedral,league:cityhall,academy:magetower,union:hornhall})){const m=o[n]=add(f(COL[s]),p.x,0,p.z);m.scale.setScalar(.82);m.visible=n=='kingdom'}return o});
 // 길목 거점의 깃발: 유닛을 가리지 않게 길 옆(위쪽)에 세움. 주인 없음, 내 진영, 상대 진영 순서로 만들어 두고 draw.js가 하나만 보이게 함
 const postFlags=POSTS.map(q=>{const p=W(q.x-44,q.y-44);return['#c9ced8',...COL].map(c=>{const m=add(build([
   [cyl(.62,.7,.2,8),'#8b919c',0,.1],[cyl(.42,.5,.22,8),'#b9bfca',0,.3],[cyl(.07,.08,2.9,8),'#7a5232',0,1.8],[ball(.15),'#f2c14e',0,3.3],[box(1.25,.8,.07),c,.68,2.75],[box(1.25,.14,.09),'#f7f3e6',.68,2.42]]),p.x,0,p.z);m.visible=false;return m})});

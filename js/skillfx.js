@@ -141,6 +141,14 @@ const SKILL_FX={
   for(let i=0;i<3;i++){const t=clamp01(k*2-i*.2);if(t>0&&t<1){g.strokeStyle='#ffe9a0';g.lineWidth=Math.max(1,(5-i)*s*(1-t));g.beginPath();for(let j=0;j<=8;j++){const c=a+(j/4-1)*.7,q=scr(f.x+Math.cos(c)*130*t,f.y+Math.sin(c)*130*t,.3);j?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y)}g.stroke()}}
   for(let i=0;i<14;i++){const c=i*2.4,d=(14+i%4*13)*o*s;dot({x:p.x+Math.cos(c)*d,y:p.y+Math.sin(c)*d*.7-Math.sin(clamp01(k*1.2)*Math.PI)*26*s},3*(1-k*.7),i%2?'#ffe9a0':'#ff7a2e')}
  },
+ // 숲그늘 궁수: 길게 뻗는 초록빛 화살과 소용돌이치는 나뭇잎
+ pierce(f,k){
+  const a=up(f.x,f.y,22),b=up(f.tx,f.ty,22),h=easeOut(k*3),t=clamp01(h-.45*(1-k)),at=q=>({x:a.x+(b.x-a.x)*q,y:a.y+(b.y-a.y)*q}),p=at(h),q=at(k<.4?0:t*clamp01((k-.4)/.3)),c=Math.atan2(b.y-a.y,b.x-a.x),s=fxPx;fade((1-k)*2.2);g.lineCap='round';
+  for(const[w,col]of[[15,'#7dff6a44'],[7,'#b8ff8acc'],[2.5,'#ffffff']]){g.strokeStyle=col;g.lineWidth=Math.max(1,w*s*(1-k*.6));g.beginPath();g.moveTo(q.x,q.y);g.lineTo(p.x,p.y);g.stroke()}
+  if(k<.5){glow(p,20,'200,255,122',.9);const r=(x,y)=>({x:p.x+(Math.cos(c)*x-Math.sin(c)*y)*s,y:p.y+(Math.sin(c)*x+Math.cos(c)*y)*s});path([r(16,0),r(-6,-8),r(-1,0),r(-6,8)],'#f4ffe6','#3f7a3c',1.6)}
+  for(let i=0;i<14;i++){const e=(i+.5)/14;if(e>h)continue;const m=at(e),w=i*2.4+k*9,d=(5+k*24)*s;chip({x:m.x+Math.cos(w)*d,y:m.y+Math.sin(w)*d*.6},3.4*(1-k*.6),w,i%3?'#7fc24a':'#e8b04a')}
+  g.lineCap='butt';
+ },
  // 갈고리 선원: 쇠사슬 달린 갈고리가 적이 있던 곳까지 뻗었다가 감겨 돌아옴
  hook(f,k){
   const out=k<.2?easeOut(k/.2):1-easeOut((k-.2)/.8)*.85,a=up(f.x,f.y,20),e=up(f.tx,f.ty,20),b={x:a.x+(e.x-a.x)*out,y:a.y+(e.y-a.y)*out},d=Math.hypot(b.x-a.x,b.y-a.y),c=Math.atan2(e.y-a.y,e.x-a.x),s=fxPx;fade((1-k)*3);

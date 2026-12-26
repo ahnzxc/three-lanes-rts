@@ -22,7 +22,7 @@ function carry(u,dt){
  walk(u,s<40||s>len(u.lane)-40?home:{x:p.x+u.off.x,y:p.y+u.off.y},dt);
 }
 function pickUp(u){
- u.chest=true;S.chest=null;
+ u.chest=true;S.chest=null;reveal(u);
  tell(u.side,'보물 상자를 주웠습니다. 본부까지 무사히 돌아오면 '+CHEST_GOLD+'골드를 얻습니다.');
 }
 // 드래곤이 죽거나 상자를 든 유닛이 죽으면 그 자리에 상자가 생김

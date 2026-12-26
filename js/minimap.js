@@ -21,6 +21,7 @@ function drawMini(){
   for(const t of P.towers)if(t.lane!==null&&(!t.side||vis(t)))sq(t,18,COL[t.side]);
   sq(P.base,42,COL[P.base.side]);
  }
+ for(const b of S.bushes)if(!b.side||vis(b))dot(b,16,'#8fd06a');
  if(S.dragon&&vis(S.dragon))dot(S.dragon,34,'#c58bff');
  if(S.chest&&vis(S.chest))sq(S.chest,20,'#f2c14e');
  for(const u of S.units)if(!u.side||vis(u))dot(u,20,COL[u.side]);

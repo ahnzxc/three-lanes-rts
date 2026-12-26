@@ -29,7 +29,7 @@ const AI_SPELL_FIT={
  ignite:()=>1.1,freeze:e=>.8+1.4*e.heavy,bolt:e=>.8+e.heavy,wither:e=>.6+1.4*e.heavy,purge:e=>.2+2.5*e.skill,banish:e=>S.p[0].nation=='holy'?.2+4*e.race:0,
  rot:e=>e.forts?1.3:.4,nullify:()=>S.mind.fields?1.6:.4,rush:e=>.8+.6*e.ranged,solo:()=>1.5,
  portal:()=>S.posts.some(p=>p.owner===1)?1.4:.2,forge:()=>S.p[1].roster.filter(u=>UNITS[u.kind].golem).length>=4?2.5:.2,push:()=>.8,sanctum:()=>.7,
- dust:e=>.3+2*e.ranged,net:e=>.5+2*e.air};
+ net:e=>.5+2*e.air};
 // k가 지금까지 본 상대에게 얼마나 잘 맞는지. 1이 보통, 클수록 좋음
 function aiFit(k,e=aiRead()){
  if(SPELLS[k])return(AI_SPELL_FIT[k]?AI_SPELL_FIT[k](e):1)*(SPELLS[k].dmg?1-.8*e.immune:1); // 가고일에게는 피해 주문이 통하지 않음
@@ -122,10 +122,10 @@ function aiGift(){S.p[1].roster.filter(u=>u.lane===null).forEach(u=>aiPlace(u))}
 const AI_WEIGHT={
  inf:10,squire:3,archer:22,sapper:5,artisan:5,knight:14,catapult:9,commander:7,tower:9,cannon:6,flame:5,supply:7,engineer:4,wall:4,rampart:4,
  templar:18,priest:14,zealot:13,necro:11,paladin:9,inquisitor:7,angel:10,statue:7,wardstone:6,prayer:5,
- adept:12,spellblade:9,manapot:8,golem:12,runegolem:12,froster:9,skybroom:9,gargoyle:9,pyro:11,mirror:6,crystal:9,icespire:6,manawell:6,runewall:5,
+ adept:12,spellblade:9,manapot:8,golem:12,runegolem:12,froster:9,skybroom:9,gargoyle:9,pyro:11,mirror:6,crystal:9,icespire:6,manawell:6,mercury:6,jupiter:5,saturn:8,uranus:12,neptune:9,runewall:5,
  pike:14,musket:16,sailor:8,duelist:10,fieldgun:12,balloon:9,watch:9,beacon:3,inn:5,market:5,powder:5,
- raider:10,rider:15,horsebow:15,torch:8,drummer:6,falconer:7,mammoth:10,nest:9,hoard:5,totem:3,stable:4,wagon:4};
-const AI_ACE={kingdom:['marshal','king','mastersmith'],holy:['seraph','fallen'],academy:['archmage'],league:['admiral'],nomad:['chieftain']};
+ hound:14,gladeguard:12,thornsprite:10,gladebow:16,rogue:9};
+const AI_ACE={kingdom:['marshal','king','mastersmith'],holy:['seraph','fallen'],academy:['archmage','pluto'],league:['admiral'],union:[]};
 const AI_SPELLS=n=>n=='academy'?[2,4,spellMax(S.p[1])]:[1,3,5]; // 라운드마다 갖추려는 주문의 수. 학회는 마나로 쓰므로 더 많이
 // 가중치에 비례해 하나를 고름. 모두 0이면 undefined
 function aiPick(list,f){const w=list.map(k=>Math.max(0,f(k)));let r=Math.random()*w.reduce((a,b)=>a+b,0);return list.find((k,i)=>w[i]>0&&(r-=w[i])<0)}
@@ -139,9 +139,12 @@ function aiWeight(k,e,bought){
   const vow=k=='prayer'&&P.vows.includes('offering')&&S.round>1; // 공양의 맹세: 기도실 4개
   if(n>=(vow?4:3)||(bought[k]||0)>=(vow?4:1))return 0;
   if(vow)w=22;
-  if((b.income||b.mana||b.faith)&&S.round==1)w*=2; // 매 턴 얻는 것은 일찍 살수록 이득
+  if((b.income||b.bank||b.mana||b.faith)&&S.round==1)w*=2; // 매 턴 얻는 것은 일찍 살수록 이득
   if(P.quests.fortify&&!P.quests.fortify.done&&P.towers.length<4)w*=2.5; // 축성 명령: 구조물 4개
  }
+ if(b?.guard&&(n||P.towers.length<3))return 0; // 행운의 목성: 겹치지 않으므로 1채만, 지킬 건물이 있을 때만
+ if((b?.shift||b?.tide)&&n)return 0; // 천왕성과 해왕성은 1채만
+ if(ORBIT.includes(k)&&!n&&S.round>1&&!P.quests.align?.done&&planetCount(P,ORBIT)>=2)w*=3; // 행성 정렬: 모자란 행성을 채움
  if(k=='squire')w=!P.quests.squires?.done&&n<6?14:owned(P,'school')&&n<8?14:3;
  if(k=='sapper'&&(n>=2||!P.towers.some(t=>t.dir&&t.lane!==null)))return 0;
  if(k=='artisan'){const empty=P.towers.some(t=>BUILDINGS[t.kind].work&&!t.pupils&&t.lane!==null);if(n>=2||!empty&&!P.towers.some(t=>!t.dir&&t.lane!==null&&t.hp<t.max))return 0;if(empty)w*=3}
@@ -192,6 +195,7 @@ function aiReady(id){
  if(id=='offering')return P.towers.filter(t=>t.kind=='prayer'&&t.lane!==null).length>=QUESTS.offering.goals[0].min;
  if(id=='temperance')return S.phase=='round'&&P.gold>=saveGoal()+QUEST_COST+50; // 보물 상자처럼 큰돈이 들어왔을 때만
  if(id=='frostmaster')return P.spells.blizzard.length>0; // 냉기 통달: 눈보라를 산 뒤에
+ if(id=='align')return planetCount(P,ORBIT)>=4; // 행성 정렬: 거의 모였을 때만
  if(id=='firemaster')return P.roster.some(u=>u.kind=='pyro'||u.kind=='archmage')||Object.keys(SPELLS).some(k=>SPELLS[k].el=='fire'&&P.spells[k].length>0); // 화염 숙련: 화상을 입힐 수 있을 때
  return true;
 }
@@ -204,7 +208,7 @@ function aiQuest(){
 }
 
 // ---- 턴마다 ----
-const aiValue=list=>list.reduce((n,u)=>n+worth(u.kind),0);
+const aiValue=list=>list.reduce((n,u)=>n+worth(u.kind)/(UNITS[u.kind].pack||1),0); // 전장에 있는 유닛의 가격 합
 function aiTurn(){
  const P=S.p[1],M=S.mind,watch=eyes(1),left=u=>u.side?project(u.lane,u):len(u.lane)-project(u.lane,u); // left: 상대 본부까지 남은 거리
  const foes=S.units.filter(u=>u.side==0&&u.hp>0&&seenBy(watch,u)),own=S.units.filter(u=>u.side==1&&u.hp>0);
@@ -251,6 +255,7 @@ function aiAfford(P,k){
 // 여러 명에게 쓰는 주문은 가장 많이 모인 곳에, 1명에게 쓰는 주문(min이 1)은 목록의 앞에서부터 씀
 function aiCast(watch){
  const P=S.p[1],M=S.mind,own=S.units.filter(u=>u.side==1&&u.hp>0&&!u.chest),mid=u=>project(u.lane,u)/len(u.lane); // mid: 0은 상대 본부, 1은 내 본부
+ if(P.surge&&!P.free&&Object.keys(SPELLS).filter(k=>P.spells[k].length&&canTry(P,k)).length>1)cast(1,'surge',0,0,LOAN);
  let done=false; // 한 번에 하나만 씀
  const use=(k,list,near,min=4,sure=false)=>{
   if(done||!list.length||!spellReady(P,k)||!sure&&!aiAfford(P,k)||SPELLS[k].bless&&P.quests.forbidden)return;
@@ -331,10 +336,6 @@ function aiCast(watch){
  // 휠윈드는 닿는 적이 3명 이상인 근접 아군 중 공격력이 가장 높은 1명에게
  use('whirl',own.filter(u=>canWhirl(u)&&!stopped(u)&&foes.filter(f=>canHit(u,f)&&gapTo(u,f)<=SPELLS.whirl.reach).length>=3).sort((a,b)=>atkOf(b)-atkOf(a)),1,1);
  use('hold',own.filter(u=>u.fighting&&!(u.hold>0)&&mid(u)>.6),100,3);
- // 함성은 싸우는 아군 4명, 모래 폭풍은 싸우는 원거리 적 3명, 들소 몰이는 지상의 적 4명이 모이면 사용
- use('warcry',own.filter(u=>u.fighting&&!(u.warcry>0)),100);
- use('dust',seen.filter(u=>u.fighting&&UNITS[u.kind].range>50&&!(u.dust>0)),110,3);
- use('stampede',foes.filter(u=>!flying(u)),90);
  // 보호는 싸우는 아군이 3명 이상 모인 곳에
  use('shield',own.filter(u=>u.fighting&&!(u.shield>0)),100,3);
 }

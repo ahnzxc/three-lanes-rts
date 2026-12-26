@@ -33,6 +33,8 @@ const SKILL_SOUNDS={
  heal({tone},r){[784,988,1175,1568].forEach((f,i)=>{tone({f,at:(.05+i*.085)*r,dur:.55,vol:.17});tone({f:f*2.01,at:(.05+i*.085)*r,dur:.25,vol:.045})})},
  // 성기사: 방패가 울리는 쇳소리와 낮은 화음
  self({tone,noise}){noise({f:3200,pass:'bandpass',q:3,dur:.09,vol:.3});[620,1130,1710,2390].forEach((f,i)=>tone({f,dur:.75-i*.13,vol:.14-i*.025}));[262,330,392].forEach(f=>tone({f,type:'triangle',at:.04,dur:.7,vol:.09,rise:.08}))},
+ // 숲그늘 궁수: 활시위가 튕기고, 바람을 가르며 멀어지는 휘파람
+ pierce({tone,noise},r){tone({f:320,to:150,type:'triangle',dur:.22,vol:.3});noise({f:1800,to:5200,pass:'bandpass',q:4,dur:.4*r,vol:.26,rise:.03});[1175,1568].forEach((f,i)=>tone({f,to:f*.7,at:(.04+i*.05)*r,dur:.4,vol:.08}))},
  // 사령술사: 무덤에서 솟는 떨리는 신음
  raise({tone,noise}){[110,116.5,164.8].forEach(f=>tone({f,to:f*1.5,type:'sawtooth',dur:1.1,vol:.12,rise:.3,cut:700,wobble:[6,7]}));tone({f:520,to:260,at:.1,dur:.95,vol:.09,rise:.25,wobble:[7,28]});noise({f:350,to:1100,pass:'bandpass',q:5,dur:1,vol:.22,rise:.4})},
  // 대천사: 반짝이는 빛, 이어서 칼 세 자루가 꽂힘

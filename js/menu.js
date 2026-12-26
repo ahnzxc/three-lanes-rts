@@ -1,7 +1,9 @@
 if(!window.THREE)throw new Error('three') // 3D 라이브러리가 없으면 여기서 멈춤 (안내 문구는 scene.js)
 // 시작 화면: 대전 방식(mode) → 내 세력(mine) → PvE는 상대 AI의 세력(foe), PvP는 만나는 방법(how, 방 코드는 room) → 상대 찾기(find) → 게임 시작
 let picked={};
-const nationCards=()=>PLAYABLE.map(n=>{const{name,desc,tiers}=NATIONS[n];return[n,n=='kingdom'?'king':n,name,desc,tiers.flat().filter(k=>UNITS[k]||ITEMS[k])]});
+// 만드는 중인 세력(draft)은 내 컴퓨터에서 파일로 열었을 때(더블클릭)만 PvE에 보임. 웹 주소로 하는 사람과 PvP에는 보이지 않음
+const DRAFTS=['file:'].includes(location.protocol)||['localhost','127.0.0.1'].includes(location.hostname)?Object.keys(NATIONS).filter(n=>NATIONS[n].draft):[];
+const nationCards=()=>[...PLAYABLE,...picked.mode=='pve'?DRAFTS:[]].map(n=>{const{name,desc,tiers,draft}=NATIONS[n];return[n,n=='kingdom'?'king':n,name+(draft?' (제작 중)':''),desc,tiers.flat().filter(k=>UNITS[k]||ITEMS[k])]});
 const MENU={
  mode:{title:'대전 방식을 선택하세요',cards:()=>[['pve','pve','PvE','컴퓨터(AI)를 상대로 겨룹니다.'],['pvp','pvp','PvP','지금 접속해 있는 다른 플레이어와 겨룹니다.']],
   pick(v){picked={mode:v};showMenu('mine')}},

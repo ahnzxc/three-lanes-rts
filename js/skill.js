@@ -11,10 +11,10 @@ function gainEnergy(u){const s=UNITS[u.kind].skill;if(s)addEnergy(u,s.gain[0]+ra
 // 환영은 에너지가 차는 것처럼 보이지만 스킬은 쓰지 않음. 정화에 걸린 동안에도 쓰지 못함
 function useSkill(u,foes,towers){
  const s=UNITS[u.kind].skill;if(!s||u.phantom||u.hp<=0||u.silence>0||energyOf(u)<ENERGY.max-1e-6)return;
- const type=Object.keys(SKILLS).find(k=>s[k]);if(SKILLS[type](u,s[type],foes,towers))u.energy=0;
+ const type=Object.keys(SKILLS).find(k=>s[k]);if(SKILLS[type](u,s[type],foes,towers)){u.energy=0;reveal(u)}
 }
 // 스킬 이펙트를 남김. 모양은 skillfx.js의 SKILL_FX, 숫자는 보이는 시간(초). o의 x, y는 이펙트의 중심(없으면 유닛의 자리), tx, ty는 이어지는 곳
-const FX_TIME={aura:1.2,heal:1.1,self:1,raise:1.3,swords:1,hell:1.1,quake:1,mirror:1,barrage:1.3,hook:.7,empower:1,seize:1.3,echo:1.2,breath:1,pour:.9};
+const FX_TIME={aura:1.2,heal:1.1,self:1,raise:1.3,swords:1,hell:1.1,quake:1,mirror:1,barrage:1.3,hook:.7,empower:1,seize:1.3,echo:1.2,breath:1,pour:.9,pierce:.8};
 function castFx(u,skill,o){S.fx.push({id:newId(),skill,side:u.side,x:u.x,y:u.y,life:FX_TIME[skill],full:FX_TIME[skill],...o});return true}
 // 자신이나 r 안의 아군이 싸우고 있는지. 전진하는 동안 스킬을 헛되이 쓰지 않게 함
 const engaged=(u,r)=>u.fighting||S.units.some(o=>o.side==u.side&&o.hp>0&&o.fighting&&dist(o,u)<=r);
@@ -34,7 +34,7 @@ const SKILLS={
  empower(u,s){u.shield=(u.shield||0)+s.shield;u.edge=(u.edge||0)+s.crit;return castFx(u,'empower')},
  // 마나 화수분: 진영의 마나를 채움. 마나가 이미 가득하면 에너지가 찬 채로 기다림. 싸우지 않을 때도 바로 씀
  pour(u,s){const[lo,hi]=s.mana,got=gainPool(u.side,lo+rand(hi-lo+1));if(!got)return false;questWell(u.side,got);note(u,'마나 +'+got,'#8fc8ff');return castFx(u,'pour')},
- mirror:makePhantom,barrage,hook,seize,echo,breath:openBreath // openBreath는 craft.js
+ mirror:makePhantom,barrage,hook,seize,echo,breath:openBreath,pierce // openBreath는 craft.js, pierce는 hunt.js
 };
 // 이단심문관: 상대가 이번 라운드에 쓴 주문 중 하나를 1회용으로 얻음. 다음 턴이 시작되면 사라짐(startTurn). 이미 가지고 있거나 얻을 주문이 없으면 에너지가 찬 채로 기다림
 // 성국이 쓸 수 없는 주문은 제외: 골렘 창조(소모할 골렘이 없음), 금지된 맹세를 완료한 뒤의 축복
@@ -57,19 +57,19 @@ function mendOne(u,list,hp){
 }
 // 유닛이 아군 지휘관의 오라 안에 있는지 (오라가 겹쳐도 효과는 한 번)
 const inAura=u=>S.units.some(c=>c.aura>0&&c.side==u.side&&c.hp>0&&dist(c,u)<=UNITS[c.kind].skill.aura.r);
-// 거울 환술사: 가장 가까운 아군의 환영. 공격하지 않고, 시간이 지나면 사라짐
+// 거울 환술사: 가장 가까운 아군의 환영. 공격하지 않고, 시간이 지나면 사라짐. 명왕신은 고르지 않음
 function makePhantom(u,m){
  if(!engaged(u,m.r))return false;
- const t=S.units.filter(o=>o!==u&&o.side==u.side&&o.hp>0&&!o.phantom&&dist(o,u)<=m.r).sort((a,b)=>dist(a,u)-dist(b,u))[0];if(!t)return false;
+ const t=S.units.filter(o=>o!==u&&o.side==u.side&&o.hp>0&&!o.phantom&&!UNITS[o.kind].star&&dist(o,u)<=m.r).sort((a,b)=>dist(a,u)-dist(b,u))[0];if(!t)return false;
  sortie(u.side,t.kind,t.lane,t.x+rand(21)-10,t.y+rand(21)-10,t.items); // 빗자루를 탄 아군의 환영도 날아다님
- const p=S.units.at(-1);Object.assign(p,{hp:m.hp,max:m.hp,phantom:true,life:m.time});
+ const p=S.units.at(-1);Object.assign(p,{hp:m.hp,max:m.hp,phantom:true,life:m.time,veil:0});
  return castFx(u,'mirror',{tx:p.x,ty:p.y});
 }
 // 대제독의 함포: 주변에서 적 유닛과 건물이 가장 많이 모인 곳을 포격. 주문처럼 저항 굴림을 함
 function barrage(a,{sight,r,dmg}){
  const e=1-a.side,foes=[...S.units.filter(u=>u.side==e),...S.p[e].towers.filter(t=>t.lane!==null)].filter(f=>f.hp>0&&dist(a,f)<=sight);
- if(!foes.length)return false;
- const near=f=>foes.filter(o=>dist(o,f)<=r),c=foes.reduce((m,f)=>near(f).length>near(m).length?f:m);
+ const open=foes.filter(f=>!(f.veil>0));if(!open.length)return false;
+ const near=f=>foes.filter(o=>dist(o,f)<=r),c=open.reduce((m,f)=>near(f).length>near(m).length?f:m);
  near(c).forEach(f=>scorch(f,skillDmg(a,dmg),true));note(a,'함포!','#ffe08a');return castFx(a,'barrage',{x:c.x,y:c.y,tx:a.x,ty:a.y,r}); // 여기서는 tx, ty가 대제독의 자리
 }
 // 갈고리 선원: 같은 길의 가장 가까운 원거리 적을 자기 앞으로 끌어옴. 아군 설치물 너머의 적은 끌어오지 않음(안쪽으로 들이지 않게)

@@ -53,13 +53,14 @@ $('#tray').addEventListener('pointerdown',e=>{
  const b=e.target.closest('[data-item]');if(!b||b.disabled)return;e.preventDefault();
  if(e.target.hasPointerCapture&&e.target.hasPointerCapture(e.pointerId))e.target.releasePointerCapture(e.pointerId);
  const k=b.dataset.item,i=+b.dataset.i;group=[];
+ if(k=='surge'){aim=false;sel=drag=null;if(act.cast('surge',0,0,LOAN))say('마력 폭주! 다음에 쓰는 서로 다른 주문 '+SPELLS.surge.count+'종은 마나가 들지 않습니다.');return} // 누르면 바로 사용
  // aim: 지금 겨누고 있는 주문 {k:종류, i:순서} (없으면 false). 끌어다 놓거나, 누른 뒤 지도를 눌러 사용
  if(SPELLS[k]&&i!==LOAN&&(S.phase=='prep'||b.classList.contains('dim'))){ // 지금 쓸 수 없는 주문은 판매 칸으로 끌어 팔 수만 있음 (stock)
   aim=false;sel=null;const item={kind:k,lane:null};drag={type:k,item,stock:true,sx:e.clientX,sy:e.clientY,moved:false,at:null};
   say(nameOf(k)+(!canTry(S.p[0],k)?': 이미 주문 '+spellMax(S.p[0])+'종류를 써서 쓸 수 없습니다.':S.phase=='prep'?': 라운드 중에 쓸 수 있습니다.':': 지금은 쓸 수 없습니다.')+' 판매 칸으로 끌어다 놓으면 +'+sellPrice(item)+'골드에 팔립니다.');return}
  if(SPELLS[k]){
   const again=aim&&aim.k==k&&aim.i==i;aim={k,i};sel=null;drag={type:k,spell:true,item:i===LOAN?null:{kind:k,lane:null},again,sx:e.clientX,sy:e.clientY,moved:false,at:null};
-  say(nameOf(k)+(SPELLS[k].foe?SPELLS[k].foe=='unit'?': 보이는 적 유닛 근처로':SPELLS[k].foe=='any'?': 보이는 적 유닛이나 건물 근처로':': 보이는 적 건물 근처로':SPELLS[k].graves?': 무덤 근처로':k=='ascend'?': 무덤이나 언데드 유닛 근처로':k=='banish'?': 언데드, 악마, 천사 적 유닛 근처로':k=='portal'?': 내가 차지한 거점이 있는 길로':k=='forge'?': 합칠 골렘들의 가운데로':k=='push'?': 먼저 옮길 아군 유닛 근처로':k=='fire'?': 시야가 닿는 곳으로':k=='whirl'?': 아군 근접 유닛 근처로':SPELLS[k].ally?': 지도의 아군 유닛 근처로':k=='landing'?': 시야가 닿는 길 위로':k=='stampede'?': 들소 떼가 출발할 길 위로':': 사용할 곳으로')+' 끌어다 놓거나 그곳을 누르세요.');return}
+  say(nameOf(k)+(SPELLS[k].foe?SPELLS[k].foe=='unit'?': 보이는 적 유닛 근처로':SPELLS[k].foe=='any'?': 보이는 적 유닛이나 건물 근처로':': 보이는 적 건물 근처로':SPELLS[k].graves?': 무덤 근처로':k=='ascend'?': 무덤이나 언데드 유닛 근처로':k=='banish'?': 언데드, 악마, 천사 적 유닛 근처로':k=='portal'?': 내가 차지한 거점이 있는 길로':k=='forge'?': 합칠 골렘들의 가운데로':k=='push'?': 먼저 옮길 아군 유닛 근처로':k=='fire'?': 시야가 닿는 곳으로':k=='whirl'?': 아군 근접 유닛 근처로':SPELLS[k].ally?': 지도의 아군 유닛 근처로':k=='landing'?': 시야가 닿는 길 위로':': 사용할 곳으로')+' 끌어다 놓거나 그곳을 누르세요.');return}
  aim=false;
  if(ITEMS[k]){const o=S.p[0].items[i];if(!o)return;const again=!!sel&&sel.item===o;sel={type:k,item:o};drag={type:k,item:o,gear:true,again,sx:e.clientX,sy:e.clientY,moved:false,at:null};
   say(nameOf(k)+': '+ITEMS[k].desc+'. 배치한 유닛에게 끌어다 놓거나 그 유닛을 누르세요.');return}
@@ -122,7 +123,7 @@ function castAt(p){
   else say(aim.k=='advance'?'범위 안에 위치 사수로 멈춘 아군이 없습니다. 멈춘 유닛 근처를 누르세요.':standOver()?'마지막 턴이 길어져 더는 위치 사수를 쓸 수 없습니다.':S.orders.filter(o=>!o.side).length>=TACTICS.stand.max?'위치 사수는 한 번에 '+TACTICS.stand.max+'곳까지 쓸 수 있습니다.':'길 근처를 누르세요.');
   return}
  if(act.cast(aim.k,p.x,p.y,aim.i)){aim=false;say('')}
- else say(aim.k=='forge'&&S.phase=='round'?'범위 안에 소모할 아군 골렘이 없습니다. 골렘 근처를 누르세요.':aim.k=='whirl'?'범위 안에 휠윈드를 쓸 수 있는 아군 근접 유닛이 없습니다. 근접 유닛 근처를 누르세요.':SPELLS[aim.k].ally?'범위 안에 아군 유닛이 없습니다. 유닛 근처를 누르세요.':aim.k=='chain'&&S.phase=='round'?'근처에 보이는 적 유닛이 없습니다. 적 유닛 근처를 누르세요.':aim.k=='landing'&&S.phase=='round'?'그곳에는 상륙할 수 없습니다. 적 본부에서 떨어진, 시야가 닿는 길 위를 누르세요.':aim.k=='stampede'&&S.phase=='round'?'들소 떼는 길 위에서만 달릴 수 있습니다. 길 위를 누르세요.':'지금은 쓸 수 없습니다.');
+ else say(aim.k=='forge'&&S.phase=='round'?'범위 안에 소모할 아군 골렘이 없습니다. 골렘 근처를 누르세요.':aim.k=='whirl'?'범위 안에 휠윈드를 쓸 수 있는 아군 근접 유닛이 없습니다. 근접 유닛 근처를 누르세요.':SPELLS[aim.k].ally?'범위 안에 아군 유닛이 없습니다. 유닛 근처를 누르세요.':aim.k=='chain'&&S.phase=='round'?'근처에 보이는 적 유닛이 없습니다. 적 유닛 근처를 누르세요.':aim.k=='landing'&&S.phase=='round'?'그곳에는 상륙할 수 없습니다. 적 본부에서 떨어진, 시야가 닿는 길 위를 누르세요.':'지금은 쓸 수 없습니다.');
 }
 cv.addEventListener('pointerdown',e=>{
  e.preventDefault();const p=pos(e);
@@ -190,7 +191,10 @@ $('#shop').addEventListener('click',e=>{
 // 퀘스트 창: 시작 버튼을 누르면 시작, 제목을 누르면 접거나 펼침
 $('#quests').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
- if(b.dataset.cards)vowOpen=true;else if(b.dataset.quest)act.quest(b.dataset.quest);else if(b.dataset.reroll)act.reroll(b.dataset.reroll);else questFold[b.dataset.fold]=!folded(b.dataset.fold);
+ // 연구 그만두기: 처음 누르면 한 번 더 묻고, 다른 버튼을 누르면 묻는 것을 거둠
+ const ask=quitAsk;quitAsk=null;
+ if(b.dataset.quit){if(ask===b.dataset.quit)act.quit(ask);else quitAsk=b.dataset.quit}else if(b.dataset.keep);
+ else if(b.dataset.cards)vowOpen=true;else if(b.dataset.quest)act.quest(b.dataset.quest);else if(b.dataset.reroll)act.reroll(b.dataset.reroll);else questFold[b.dataset.fold]=!folded(b.dataset.fold);
 });
 document.querySelectorAll('[data-speed]').forEach(b=>b.onclick=()=>{speed=+b.dataset.speed;document.querySelectorAll('[data-speed]').forEach(o=>o.classList.toggle('on',o==b))});
 $('#ready').onclick=()=>{if(S.phase=='prep'&&!S.over&&!S.waiting)act.ready()};
