@@ -3,7 +3,7 @@ if(!window.THREE)throw new Error('three') // 3D 라이브러리가 없으면 여
 // 방장(host)만 게임을 계산하고(내가 0번, 상대가 1번 진영), 참가자(guest)는 명령을 보내고 받은 상태를 그리기만 함
 // 참가자도 자기가 왼쪽 아래 0번 진영으로 보이도록, 방장이 진영을 바꾸고 좌표의 x와 y를 맞바꿔 보냄.
 // 이렇게 뒤집으면 두 본부만 자리를 바꾸고 길 번호와 드래곤의 위치는 그대로임
-const LOBBY='threelane-autobattle-v117-'; // 수치나 주고받는 형식을 바꾸면 v 뒤의 숫자를 올릴 것 (버전이 다른 사람과 만나지 않게)
+const LOBBY='threelane-autobattle-v118-'; // 수치나 주고받는 형식을 바꾸면 v 뒤의 숫자를 올릴 것 (버전이 다른 사람과 만나지 않게)
 const SLOTS=4,SEND_MS=100,LOST_MS=12000;
 // job: 상대 찾기를 취소하면 늘어나서 이전 시도가 모두 무효가 됨. seq: 내가 보낸 명령 수, ack: 방장이 처리한 명령 수
 const NET={role:null,conn:null,peer:null,job:0,seq:0,ack:0,sent:0,heard:0};

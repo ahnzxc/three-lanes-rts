@@ -131,7 +131,7 @@ function attack(u,tg,foes,far){
  const st=UNITS[u.kind],mv=st.cycle?st.cycle[u.spin=((u.spin??-1)+1)%st.cycle.length]:st,mult=t=>siege(st,t)*power();
  const el=mv.sear?'fire':mv.chill||st.golem&&golemChill(u.side)?'ice':''; // 피해의 속성
  const blow=(t,atk,sure,from)=>{const ok=strike(u,t,atk,mult(t),sure||!!mv.thaw&&t.chill>0,true,el,from);if(ok&&mv.thaw)thaw(t);if(ok&&mv.sear)kindle(t);return ok}; // 화염은 빙결에 걸린 적에게 반드시 치명타. 빗나가면 false
- const shatter=st.shatter&&tg.chill>0,ambush=pounce(u,tg);reveal(u);u.slip=0; // 연합의 기습. 빗나가도 은신은 풀림
+ const shatter=st.shatter&&(tg.chill>0||tg.flame>0),ambush=pounce(u,tg);reveal(u);u.slip=0; // 연합의 기습. 빗나가도 은신은 풀림
  const landed=blow(tg,(st.cycle?mv.atk:atkOf(u)),!!shatter||ambush),crit=landed&&rolled===ROLL.crit;gainEnergy(u);
  if(crit&&st.shatter){ // 견습 법사: 치명타마다 에메랄드 빛이 터지고, 투사체가 주변의 다른 적 유닛에게 이어짐
   const{r,lag}=st.shatter;S.fx.push({emerald:true,x:tg.x,y:tg.y,r,life:.6,side:u.side});
