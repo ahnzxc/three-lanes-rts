@@ -83,7 +83,9 @@ function castRite(rite,side,x,y,r,on,more){const full=RITE_TIME[rite]*(S.pvp?1:s
 // 축복과 저주가 쓴 뒤 시간이 지나 효과를 냄
 // 화염 장벽이 가로지르는 길의 방향. S.hells에 dir이 있으면 원이 아니라 길을 가로지르는 네모 범위
 const fireStrip=(x,y)=>({dir:onLane([0,1,2].map(l=>near(l,{x,y})).sort((a,b)=>a.d-b.d)[0].l,{x,y}).dir});
-const inHell=(z,o)=>z.dir?Math.abs(along(z,o))<SPELLS.firewall.half+o.r&&Math.abs((o.x-z.x)*z.dir.y-(o.y-z.y)*z.dir.x)<SPELLS.firewall.wide+o.r:dist(o,z)<z.r+o.r;
+// 화염 장벽 너비의 절반. 비스듬한 장벽은 가운데 길에 선 것이라 더 넓음
+const fireWide=z=>SPELLS.firewall.wide*laneK(Math.abs(z.dir.x*z.dir.y)>.1?1:0);
+const inHell=(z,o)=>z.dir?Math.abs(along(z,o))<SPELLS.firewall.half+o.r&&Math.abs((o.x-z.x)*z.dir.y-(o.y-z.y)*z.dir.x)<fireWide(z)+o.r:dist(o,z)<z.r+o.r;
 function ripen({k,side,x,y}){
  const sp=SPELLS[k];
  if(RITE_TIME[k])castRite(k,side,x,y,sp.r);
@@ -97,7 +99,7 @@ function ripen({k,side,x,y}){
 function faithStep(dt){
  for(const u of S.units){if(u.hp<=0)continue;
   if(u.regen>0){healUnit(u,SPELLS.heal.hp*mendRoll(u,'heal',Math.min(dt,u.regen)));u.regen-=dt}
-  if(u.recover>0){const sp=SPELLS.recover;healUnit(u,sp.hp/sp.time*mendRoll(u,'recover',Math.min(dt,u.recover)));u.recover-=dt}
+  if(u.recover>0){const sp=SPELLS.recover;healUnit(u,sp.hp/sp.time*PACE*mendRoll(u,'recover',Math.min(dt,u.recover)));u.recover-=dt}
   if(S.sanctums.some(z=>z.side==u.side&&dist(z,u)<z.r+u.r))healUnit(u,SPELLS.sanctum.hp*mendRoll(u,'sanctum',dt))}
 }
 
@@ -122,10 +124,11 @@ function openHell(u,{ahead:far,r,time,every,dmg}){
  if(!S.units.some(o=>o.side!=u.side&&o.hp>0&&!(o.veil>0)&&!immune(o)&&dist(o,z)<r+o.r))return false; // 피해를 받지 않는 가고일만 있으면 아낌
  S.hells.push(z);note(u,'지옥불!','#ff7a2e');return true;
 }
-// S.hells: 타천사의 지옥불, 학회의 화염 장벽(dir), 거대 골렘의 지진(quake, 공중 유닛은 맞지 않음), 눈보라(ice, 건물과 설치물도 맞고 빙결에 걸림), 갈등의 화성의 용암(lava, 공중 유닛은 맞지 않고, 빙결에 걸린 적은 건물의 공격처럼 반드시 치명타를 맞고 빙결이 풀림). 0.5초나 1초마다(every) 범위 안의 적 유닛에게 피해
+// z.first: 전장 용광로의 용암 덩이가 떨어지는 순간의 피해. 한 번 준 뒤에는 z.dmg
+// S.hells: 타천사의 지옥불, 학회의 화염 장벽(dir), 거대 골렘의 지진(quake, 공중 유닛은 맞지 않음), 눈보라(ice, 건물과 설치물도 맞고 빙결에 걸림), 전장 용광로의 용암(lava, 공중 유닛은 맞지 않고, 빙결에 걸린 적은 건물의 공격처럼 반드시 치명타를 맞고 빙결이 풀림). 0.5초나 1초마다(every) 범위 안의 적 유닛에게 피해
 function hellStep(dt){
  for(const z of S.hells){z.t-=dt;z.next-=dt;
-  if(z.next<=1e-6){z.next+=z.every;for(const o of[...S.units,...(z.ice?S.p[1-z.side].towers.filter(t=>t.lane!==null):[])])if(o.side!=z.side&&o.hp>0&&!((z.quake||z.lava)&&airUnit(o))&&inHell(z,o)){if(z.lava){if(o.chill>0){shot(z.from,o,z.dmg,true,'fire',z);thaw(o)}else scorch(o,z.dmg,false,'fire',{k:'fire',soft:true});kindle(o);continue}scorch(o,z.dmg,false,z.ice?'ice':z.dir?'fire':'',z.ice?{k:'frost',soft:true}:z.dir?{k:'fire',soft:true}:{k:z.quake?'rock':'fire'});if(z.ice)chillUp(o);if(z.dir)kindle(o)}}}
+  if(z.next<=1e-6){z.next+=z.every;for(const o of[...S.units,...(z.ice?S.p[1-z.side].towers.filter(t=>t.lane!==null):[])])if(o.side!=z.side&&o.hp>0&&!((z.quake||z.lava)&&airUnit(o))&&inHell(z,o)){if(z.lava){const n=z.first||z.dmg;if(o.chill>0){shot(z.from,o,n,true,'fire',z);thaw(o)}else scorch(o,n,!!z.first,'fire',{k:'fire',soft:!z.first});kindle(o);resent(o,z.from);continue}scorch(o,z.dmg,false,z.ice?'ice':z.dir?'fire':'',z.ice?{k:'frost',soft:true}:z.dir?{k:'fire',soft:true}:{k:z.quake?'rock':'fire'});if(z.ice)chillUp(o);if(z.dir)kindle(o)}z.first=0}}
  S.hells=S.hells.filter(z=>z.t>1e-6);
 }
 

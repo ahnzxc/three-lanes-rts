@@ -5,8 +5,8 @@ function add(o,x,y,z){o.position.set(x,y,z);scene.add(o);return o}
 add(build([[box(MAP/50+.6,1.2,MAP/50+.6),'#4f8a52']]),0,-.6,0);
 const road=new T.MeshToonMaterial({color:0xcdae78,gradientMap:grad});
 LANES.forEach((l,k)=>{const p=l.map(q=>W(...q));for(let i=1;i<p.length;i++){const a=p[i-1],d=p[i].clone().sub(a);
- add(new T.Mesh(box(1.5,.1,d.length()),road),a.x+d.x/2,.04+k*.003,a.z+d.z/2).rotation.y=Math.atan2(d.x,d.z)}
- p.forEach(q=>add(new T.Mesh(cyl(.75,.75,.1,24),road),q.x,.045+k*.003,q.z))});
+ add(new T.Mesh(box(ROAD_W*laneK(k)/25,.1,d.length()),road),a.x+d.x/2,.04+k*.003,a.z+d.z/2).rotation.y=Math.atan2(d.x,d.z)}
+ p.forEach(q=>add(new T.Mesh(cyl(ROAD_W*laneK(k)/50,ROAD_W*laneK(k)/50,.1,24),road),q.x,.045+k*.003,q.z))});
 for(const[x,y]of[[528,528],[416,688],[672,400],[1072,1072],[1200,928],[944,1200],[528,848],[1056,736],[360,480],[420,960],[620,680],[800,340],[960,460],[330,860],[1240,1120],[1180,640],[980,980],[800,1260],[640,1140],[1270,740]]){const p=W(x*MAP/1600,y*MAP/1600);
  add(build([[cyl(.15,.2,.6,8),'#7a5232',0,.3],[cone(.75,1.3,8),'#2f6b3c',0,1.1],[cone(.55,1,8),'#3c8049',0,1.8]]),p.x,0,p.z)}
 // 본부. 왕국은 성, 성국은 성당, 학회는 꼭대기에 태양이 있는 별탑. 진영마다 모두 만들어 두고 draw.js가 고른 세력의 것만 보이게 함
@@ -52,7 +52,7 @@ const magetower=c=>{const STONE_W='#f4effc',parts=[
  return build(parts)};
 const HQ=[[LO,HI,0],[HI,LO,1]].map(([x,y,s])=>{const p=W(x,y),o={};for(const[n,f]of Object.entries({kingdom:castle,holy:cathedral,academy:magetower,union:hornhall})){const m=o[n]=add(f(COL[s]),p.x,0,p.z);m.scale.setScalar(.82);m.visible=n=='kingdom'}return o});
 // 길목 거점의 깃발: 유닛을 가리지 않게 길 옆(위쪽)에 세움. 주인 없음, 내 진영, 상대 진영 순서로 만들어 두고 draw.js가 하나만 보이게 함
-const postFlags=POSTS.map(q=>{const p=W(q.x-44,q.y-44);return['#c9ced8',...COL].map(c=>{const m=add(build([
+const postFlags=POSTS.map(q=>{const p=W(flagSpot(q).x,flagSpot(q).y);return['#c9ced8',...COL].map(c=>{const m=add(build([
   [cyl(.62,.7,.2,8),'#8b919c',0,.1],[cyl(.42,.5,.22,8),'#b9bfca',0,.3],[cyl(.07,.08,2.9,8),'#7a5232',0,1.8],[ball(.15),'#f2c14e',0,3.3],[box(1.25,.8,.07),c,.68,2.75],[box(1.25,.14,.09),'#f7f3e6',.68,2.42]]),p.x,0,p.z);m.visible=false;return m})});
 // 지도 바깥 숲: 넓은 화면에서만 보임 (camera.js의 resize)
 const outside=new T.Group();scene.add(outside);
@@ -65,13 +65,13 @@ const zoneMat=COL.map(c=>new T.MeshBasicMaterial({color:c,transparent:true,opaci
 const lowZones=[]; // 아랫길 범위는 1라운드에 숨김
 for(let side=0;side<2;side++)for(let l=0;l<3;l++){
  const a=toSide(side,point(sideLane(side,l),UNIT_S[0])),b=toSide(side,point(sideLane(side,l),UNIT_S[1])),A=W(a.x,a.y),d=W(b.x,b.y).sub(A);
- const m=add(new T.Mesh(box(UNIT_W*2/50,.02,d.length()),zoneMat[side]),A.x+d.x/2,.12+l*.002,A.z+d.z/2);m.rotation.y=Math.atan2(d.x,d.z);if(l==2)lowZones.push(m)}
+ const m=add(new T.Mesh(box(UNIT_W*laneK(l)*2/50,.02,d.length()),zoneMat[side]),A.x+d.x/2,.12+l*.002,A.z+d.z/2);m.rotation.y=Math.atan2(d.x,d.z);if(l==2)lowZones.push(m)}
 const cellMat=new T.MeshBasicMaterial({color:0x9fe0ff,transparent:true,opacity:.4,depthWrite:false});
 const wallZones=[0,1,2].map(l=>{const zone=new T.Group();scene.add(zone);
  // 옆길은 꺾이는 곳에서 둘로 나눔. 앞 조각을 길 너비의 절반만큼 늘려 모서리를 채움
  for(const[s0,s1,more]of l===1?[[...WALL_S,0]]:[[WALL_S[0],BEND,WALL_W],[BEND+WALL_W,endOf(WALL_S,l),0]]){
   const a=point(l,s0),b=point(l,s1),A=W(a.x,a.y),d=W(b.x,b.y).sub(A);d.setLength(d.length()+more/50);
-  const m=new T.Mesh(box(WALL_W*2/50,.02,d.length()),cellMat);m.position.set(A.x+d.x/2,.15+l*.002,A.z+d.z/2);m.rotation.y=Math.atan2(d.x,d.z);zone.add(m)}
+  const m=new T.Mesh(box(WALL_W*laneK(l)*2/50,.02,d.length()),cellMat);m.position.set(A.x+d.x/2,.15+l*.002,A.z+d.z/2);m.rotation.y=Math.atan2(d.x,d.z);zone.add(m)}
  return zone});
 const cells=[0,1,2].map(l=>{const cellPos=[];for(const c of TOWER_CELLS){if(c.l!==l)continue;const x=(c.x-HALF)/50,z=(c.y-HALF)/50,h=.095;cellPos.push(x-h,.08,z-h,x-h,.08,z+h,x+h,.08,z+h,x-h,.08,z-h,x+h,.08,z+h,x+h,.08,z-h)}
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(cellPos,3));

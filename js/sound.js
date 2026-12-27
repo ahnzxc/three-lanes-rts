@@ -79,12 +79,14 @@ function playSkill(f,name=f.skill,sounds=SKILL_SOUNDS){ // 성국의 주문도 �
  soundLast[name]=now;sounds[name](soundKit(audio,out.to,now+.01),1/Math.max(1,S.pvp?1:speed),f);
  soundLive++;setTimeout(()=>{soundLive--;out.end()},name=='breath'?3400:2200);
 }
-// 화면 어디를 보고 있어도 들리는 소리: 기적(miracle)과 상대의 신앙심 경고(omen)
+// 화면 어디를 보고 있어도 들리는 소리: 기적(miracle), 상대의 신앙심 경고(omen), 상대가 주문을 썼다는 알림(cast)
 const WIDE_SOUNDS={
  // 땅을 울리는 북, 성가대처럼 겹치는 화음, 위로 흩어지는 종소리
  miracle({tone,noise}){tone({f:98,to:36,dur:1.3,vol:.6});noise({f:180,to:3200,dur:1,vol:.2,rise:.7});[131,196,262,330,392,523].forEach((f,i)=>{tone({f,type:'sawtooth',at:.12+i*.05,dur:2.9,vol:.085,rise:.7,cut:1300,wobble:[5,2.5]});tone({f:f*2,type:'triangle',at:.3+i*.05,dur:2.4,vol:.04,rise:.8})});[1047,1319,1568,2093,2637].forEach((f,i)=>{tone({f,at:.55+i*.13,dur:1.6,vol:.075});tone({f:f*2.01,at:.55+i*.13,dur:.6,vol:.02})})},
  // 낮게 두 번 울리는 종
- omen({tone}){for(const at of[0,.7])[165,196,392,466].forEach((f,i)=>tone({f,at,dur:1.7-i*.25,vol:.2-i*.04}))}
+ omen({tone}){for(const at of[0,.7])[165,196,392,466].forEach((f,i)=>tone({f,at,dur:1.7-i*.25,vol:.2-i*.04}))},
+ // 상대가 주문을 썼을 때: 짧게 내려오는 두 음
+ cast({tone}){[[740,0],[523,.13]].forEach(([f,at])=>{tone({f,type:'triangle',at,dur:.35,vol:.16});tone({f:f*2,at,dur:.2,vol:.05})})}
 };
 function playWide(name){
  if(!soundOn||!audio||audio.state!='running')return;

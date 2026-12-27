@@ -49,6 +49,16 @@ function pick(e){
  if(S.phase=='prep')for(const t of S.p[0].towers)if(t.lane!==null&&!BUILDINGS[t.kind].summon)test(t.kind,t,buildingSize(t.kind));
  return best;
 }
+// 마우스가 올라가 있는 공격 건물(보이는 상대의 것 포함). 모형의 바닥부터 꼭대기까지의 선과 가까운 것 중 가장 가까운 것 (없으면 null)
+function gunAt(e){
+ const p=local(e);let best=null,bd=1e9;
+ for(const P of S.p)for(const t of P.towers){
+  if(t.lane===null||t.hp<=0||!BUILDINGS[t.kind].atk||t.side&&!seenBy(eyes(0),t))continue;
+  const a=scr(t.x,t.y),b=scr(t.x,t.y,(PLANETS.includes(t.kind)?2.6:1.8)*buildingSize(t.kind)),side=scr(t.x+26,t.y),dx=b.x-a.x,dy=b.y-a.y;
+  const k=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy||1))),d=Math.hypot(p.x-a.x-dx*k,p.y-a.y-dy*k);
+  if(d<=Math.max(10,side.x-a.x)&&d<bd){bd=d;best=t}}
+ return best;
+}
 $('#tray').addEventListener('pointerdown',e=>{
  const b=e.target.closest('[data-item]');if(!b||b.disabled)return;e.preventDefault();
  if(e.target.hasPointerCapture&&e.target.hasPointerCapture(e.pointerId))e.target.releasePointerCapture(e.pointerId);
@@ -73,10 +83,10 @@ $('#tactics').addEventListener('pointerdown',e=>{
  if(e.target.hasPointerCapture&&e.target.hasPointerCapture(e.pointerId))e.target.releasePointerCapture(e.pointerId);
  if(TACTICS[b.dataset.tactic].toggle){ // 총동원령: 누르면 바로 켜지거나 꺼짐
   const on=!S.p[0].muster,off=disarmed(0);aim=false;sel=drag=null;
-  if(act.tactic(b.dataset.tactic))say(on?'총동원령! 대기 칸의 왕실 보병 2명을 파란 범위 안에 놓으세요. 켜 둔 동안 턴마다 받는 기본 골드가 없고, 왕실 보병이 출격한 턴에는 본부가 공격하지 못합니다.':'총동원령을 해제했습니다. 왕실 보병은 더 출격하지 않습니다.'+(off?' 본부는 다음 턴부터 다시 공격합니다.':''));
+  if(act.tactic(b.dataset.tactic))say(on?'총동원령! 왕실 보병 2명을 가운데 길에 배치했습니다. '+(S.phase=='prep'?'':'다음 턴부터 출격합니다. ')+'끌어서 다른 곳으로 옮길 수 있습니다. 켜 둔 동안 턴마다 받는 기본 골드가 없고, 왕실 보병이 출격한 턴에는 본부가 공격하지 못합니다.':'총동원령을 해제했습니다. 왕실 보병은 더 출격하지 않습니다.'+(off?' 본부는 다음 턴부터 다시 공격합니다.':''));
   return}
  const k=b.dataset.tactic,again=aim&&aim.k==k;aim={k};sel=null;drag={type:k,spell:true,again,sx:e.clientX,sy:e.clientY,moved:false,at:null};
- say(TACTICS[k].name+(k=='stand'?': 아군을 멈출 길 위로':': 멈춰 있는 아군 근처로')+' 끌어다 놓거나 그곳을 누르세요.');
+ say(TACTICS[k].name+(k=='retreat'?': 물러날 아군 근처로':k=='stand'?': 아군을 멈출 길 위로':S.phase=='prep'?': 지울 위치 사수의 깃발 근처로':': 멈춰 있는 아군 근처로')+' 끌어다 놓거나 그곳을 누르세요.');
 });
 // 기적 버튼. 만물 창조는 쓸 곳을 고르지 않고, 부활과 불멸은 주문처럼 쓸 곳을 골라 사용
 $('#miracles').addEventListener('pointerdown',e=>{
@@ -118,9 +128,13 @@ function castAt(p){
   if(sp.graves&&gravesIn(p.x,p.y,sp.r).length<sp.graves){say(sp.graves>1?'범위 안에 무덤이 '+sp.graves+'개 이상 있어야 합니다. (지금 '+gravesIn(p.x,p.y,sp.r).length+'개)':'범위 안에 무덤이 없습니다. 무덤 근처를 누르세요.');return}
   if(sp.foe&&!cursed(0,aim.k,p.x,p.y)){say(sp.foe=='unit'?'근처에 보이는 적 유닛이 없습니다. 적 유닛 근처를 누르세요.':sp.foe=='any'?'근처에 보이는 적 유닛이나 건물이 없습니다. 본부에는 쓸 수 없습니다.':'근처에 보이는 적 건물이 없습니다. 설치물에는 쓸 수 없습니다.');return}
  }
+ if(aim.k=='retreat'){
+  if(act.tactic('retreat',p.x,p.y)){aim=false;say('후퇴! 물러난 곳에서 멈춰 지킵니다. 다시 나아가려면 그곳에 전진 명령을 쓰세요.')}
+  else say(S.phase=='prep'?'후퇴 명령은 라운드 중에만 쓸 수 있습니다.':S.p[0].fell?'후퇴 명령은 턴마다 한 번만 쓸 수 있습니다.':standOver()?'마지막 턴이 길어져 더는 후퇴할 수 없습니다.':retreatPlan(0,p).length?'위치 사수가 너무 많아 물러날 곳을 정할 수 없습니다. 전진 명령으로 다른 곳을 먼저 지우세요.':'범위 안에 물러날 수 있는 아군이 없습니다. 본부에서 떨어진 유닛 근처를 누르세요.');
+  return}
  if(TACTICS[aim.k]){
-  if(act.tactic(aim.k,p.x,p.y)){aim=false;say('')}
-  else say(aim.k=='advance'?'범위 안에 위치 사수로 멈춘 아군이 없습니다. 멈춘 유닛 근처를 누르세요.':standOver()?'마지막 턴이 길어져 더는 위치 사수를 쓸 수 없습니다.':S.orders.filter(o=>!o.side).length>=TACTICS.stand.max?'위치 사수는 한 번에 '+TACTICS.stand.max+'곳까지 쓸 수 있습니다.':'길 근처를 누르세요.');
+  if(act.tactic(aim.k,p.x,p.y)){say(S.phase!='prep'?'':aim.k=='stand'?'위치 사수를 놓았습니다. 라운드가 시작되면 범위에 들어온 아군이 멈춥니다. 지우려면 그곳에 전진 명령을 쓰세요.':'위치 사수를 지웠습니다.');aim=false}
+  else say(aim.k=='advance'&&S.phase=='prep'?'범위 안에 지울 위치 사수가 없습니다. 깃발 근처를 누르세요.':aim.k=='advance'?'범위 안에 위치 사수로 멈춘 아군이 없습니다. 멈춘 유닛 근처를 누르세요.':standOver()?'마지막 턴이 길어져 더는 위치 사수를 쓸 수 없습니다.':S.orders.filter(o=>!o.side).length>=TACTICS.stand.max?'위치 사수는 한 번에 '+TACTICS.stand.max+'곳까지 쓸 수 있습니다.':'길 근처를 누르세요.');
   return}
  if(act.cast(aim.k,p.x,p.y,aim.i)){aim=false;say('')}
  else say(aim.k=='forge'&&S.phase=='round'?'범위 안에 소모할 아군 골렘이 없습니다. 골렘 근처를 누르세요.':aim.k=='whirl'?'범위 안에 휠윈드를 쓸 수 있는 아군 근접 유닛이 없습니다. 근접 유닛 근처를 누르세요.':aim.k=='sacrifice'?'근처에 체력이 가득 찬 아군 유닛이 없습니다. 다치지 않은 유닛 근처를 누르세요.':aim.k=='shield'&&blessed(0,'shield',p.x,p.y).length?'범위 안의 아군은 이미 방어막이 가득합니다.':SPELLS[aim.k].ally?'범위 안에 아군 유닛이 없습니다. 유닛 근처를 누르세요.':aim.k=='chain'&&S.phase=='round'?'근처에 보이는 적 유닛이 없습니다. 적 유닛 근처를 누르세요.':'지금은 쓸 수 없습니다.');
@@ -159,12 +173,12 @@ window.addEventListener('pointerup',e=>{
   lasso=null;teamSay();return}
  if(drag&&drag.team){
   if(drag.moved&&picks().length){
-   if(overSell(e)){const list=[...picks()],n=list.reduce((n,u)=>n+sellPrice(u),0);const sold=list.filter(u=>act.sell(u)).length;group=[];say(sold+'명 판매: +'+n+'골드')}
+   if(overSell(e)){const list=[...picks()],no=list.map(u=>noSell(0,u)).find(t=>t),sold=list.filter(u=>act.sell(u)),n=sold.reduce((n,u)=>n+sellPrice(u),0);group=[];say(sold.length||!no?sold.length+'명 판매: +'+n+'골드':no)}
    else if(document.elementFromPoint(e.clientX,e.clientY)===cv)moveTeam(pos(e))}
   drag=null;return}
  if(drag&&drag.spell){
   const over=document.elementFromPoint(e.clientX,e.clientY)===cv;
-  if(drag.moved&&drag.item&&overSell(e)){aim=false;if(act.sell(drag.item))say(nameOf(drag.type)+' 판매: +'+sellPrice(drag.item)+'골드')}
+  if(drag.moved&&drag.item&&overSell(e)){aim=false;const n=sellPrice(drag.item);if(act.sell(drag.item))say(nameOf(drag.type)+' 판매: +'+n+'골드')}
   else if(aim&&drag.moved&&over)castAt(pos(e));
   else if(drag.moved||drag.again){aim=false;say('')} // 지도 밖에 놓거나 같은 주문을 다시 누르면 취소
   drag=null;return;
@@ -175,7 +189,7 @@ window.addEventListener('pointerup',e=>{
   drag=null;return}
  if(drag&&drag.stock){const o=drag.item,n=sellPrice(o);if(drag.moved&&overSell(e)&&act.sell(o))say(nameOf(o.kind)+' 판매: +'+n+'골드');drag=null;return}
  if(drag&&drag.moved&&document.elementFromPoint(e.clientX,e.clientY)===cv)put(pos(e));
- if(drag&&drag.moved&&overSell(e)){const o=drag.item,n=sellPrice(o);if(act.sell(o))say(nameOf(o.kind)+' 판매: +'+n+'골드');else if(UNITS[o.kind]&&UNITS[o.kind].levy)say('왕실 보병은 팔 수 없습니다. 돌려보내려면 총동원령을 해제하세요.')}
+ if(drag&&drag.moved&&overSell(e)){const o=drag.item,n=sellPrice(o);if(act.sell(o))say(nameOf(o.kind)+' 판매: +'+n+'골드');else if(UNITS[o.kind]&&UNITS[o.kind].levy)say('왕실 보병은 팔 수 없습니다. 돌려보내려면 총동원령을 해제하세요.');else if(noSell(0,o))say(noSell(0,o))}
  if(drag&&drag.moved)sel=null;
  drag=null;
 });
@@ -186,7 +200,7 @@ $('#zoomOut').onclick=()=>stepZoom(-1);
 $('#shop').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
  if(b.dataset.cat){const c=+b.dataset.cat;shopTab=shopTab===c?null:c} // 열린 분류를 다시 누르면 닫힘
- else{const k=b.dataset.buy;if(act.buy(k))say(b.dataset.name+': '+(ITEMS[k]?ITEMS[k].desc+'. 대기 칸에서 배치한 유닛에게 끌어다 놓으세요':DESC[k])+'.')}
+ else{const k=b.dataset.buy;if(act.buy(k))say(UNITS[k]?josa(b.dataset.name,'을','를')+' 가운데 길에 배치했습니다. '+(S.phase=='prep'?'':'다음 턴부터 출격합니다. ')+'끌어서 다른 곳으로 옮길 수 있습니다.':b.dataset.name+': '+(ITEMS[k]?ITEMS[k].desc+'. 대기 칸에서 배치한 유닛에게 끌어다 놓으세요':DESC[k])+'.'+(SPELLS[k]?.uses&&S.phase=='round'?' 이번 라운드에는 '+(isGuest()?usesIfBought:spellLeft)(S.p[0],k)+'번 쓸 수 있습니다.':''))}
 });
 // 퀘스트 창: 시작 버튼을 누르면 시작, 제목을 누르면 접거나 펼침
 $('#quests').addEventListener('click',e=>{

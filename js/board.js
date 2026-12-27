@@ -4,17 +4,21 @@ function point(l,s){const p=LANES[l];s=Math.max(0,Math.min(len(l),s));for(let i=
 function project(l,u){const p=LANES[l];let best=1e9,res=0,acc=0;for(let i=1;i<p.length;i++){const[ax,ay]=p[i-1],[bx,by]=p[i],dx=bx-ax,dy=by-ay,d=Math.hypot(dx,dy);const t=Math.max(0,Math.min(1,((u.x-ax)*dx+(u.y-ay)*dy)/(d*d)));const e=Math.hypot(u.x-ax-dx*t,u.y-ay-dy*t);if(e<best){best=e;res=acc+d*t}acc+=d}return res}
 const flip=p=>({x:MAP-p.x,y:MAP-p.y});
 // 배치 범위: 좌표는 모두 내 진영 기준, 적은 flip 해서 사용
-const UNIT_S=[70,230],UNIT_W=38,TOWER_S=[150,370],TOWER_W=[50,110];
+const UNIT_S=[70,230],UNIT_W=44,TOWER_S=[0,370];
+// TOWER_W: 건물이 길 가운데에서 떨어질 수 있는 거리. 길 안쪽은 건물 두 채(간격 TOWER_GAP)를 이어 놓을 수 있게 더 넓음(TOWER_IN). 가운데 길은 넓어서 laneMore만큼 더 멀어짐. TOWER_BASE: 본부에서 떨어져야 하는 거리
+const TOWER_W=[55,110],TOWER_IN=135,TOWER_GAP=56,TOWER_BASE=105;
 const SIDE_END=580,endOf=(S,l)=>l==1?S[1]:SIDE_END; // 윗길과 아랫길은 길어서 건물과 설치물을 더 멀리까지 놓을 수 있음
 function near(l,p){const s=project(l,p),q=point(l,s);return{l,s,d:dist(p,q)}}
-function unitLane(p){const c=[0,1,2].map(l=>near(l,p)).filter(n=>n.d<=UNIT_W&&n.s>=UNIT_S[0]&&n.s<=UNIT_S[1]).sort((a,b)=>a.d-b.d);return c.length?c[0].l:null}
+function unitLane(p){const c=[0,1,2].map(l=>near(l,p)).filter(n=>n.d<=UNIT_W*laneK(n.l)&&n.s>=UNIT_S[0]&&n.s<=UNIT_S[1]).sort((a,b)=>a.d-b.d);return c.length?c[0].l:null}
+// 내 진영 기준으로 길의 안쪽인지. 가운데 길은 양쪽 모두, 윗길과 아랫길은 지도 가장자리의 반대쪽
+const inner=(l,p)=>l===1||(l===0?p.x>EDGE&&p.y<HI:p.x>LO&&p.y<FAR);
 function towerLane(p){
- if(p.x<22||p.x>MAP-22||p.y<22||p.y>MAP-22)return null;
- const n=[0,1,2].map(l=>near(l,p));if(n.some(v=>v.d<TOWER_W[0]))return null;
- const c=n.filter(v=>v.d<=TOWER_W[1]&&v.s>=TOWER_S[0]&&v.s<=endOf(TOWER_S,v.l)).sort((a,b)=>a.d-b.d);return c.length?c[0].l:null}
+ if(p.x<22||p.x>MAP-22||p.y<22||p.y>MAP-22||Math.hypot(p.x-LO,p.y-HI)<TOWER_BASE)return null;
+ const n=[0,1,2].map(l=>near(l,p));if(n.some(v=>v.d<TOWER_W[0]+laneMore(v.l)))return null;
+ const c=n.filter(v=>v.d<=(inner(v.l,p)?TOWER_IN:TOWER_W[1])+laneMore(v.l)&&v.s>=TOWER_S[0]&&v.s<=endOf(TOWER_S,v.l)).sort((a,b)=>a.d-b.d);return c.length?c[0].l:null}
 // 설치물은 본부와 가까운 길 위에 놓고, 길 가운데로 맞춤
-const WALL_S=[120,370];
-function wallLane(p){const c=[0,1,2].map(l=>near(l,p)).filter(n=>n.d<=WALL_W&&n.s>=WALL_S[0]&&n.s<=endOf(WALL_S,n.l)).sort((a,b)=>a.d-b.d);return c.length?c[0].l:null}
+const WALL_S=[95,370];
+function wallLane(p){const c=[0,1,2].map(l=>near(l,p)).filter(n=>n.d<=WALL_W*laneK(n.l)&&n.s>=WALL_S[0]&&n.s<=endOf(WALL_S,n.l)).sort((a,b)=>a.d-b.d);return c.length?c[0].l:null}
 const spotLane=(kind,p)=>UNITS[kind]?unitLane(p):BUILDINGS[kind].wall?wallLane(p):towerLane(p);
 // 길 위의 위치와 진행 방향(길 번호의 거리가 늘어나는 쪽)
 function onLane(l,p){const s=project(l,p),q=point(l,s),a=point(l,s-5),b=point(l,s+5),d=dist(a,b);return{x:q.x,y:q.y,dir:{x:(b.x-a.x)/d,y:(b.y-a.y)/d}}}
@@ -24,8 +28,10 @@ const along=(t,o)=>(o.x-t.x)*t.dir.x+(o.y-t.y)*t.dir.y;
 function gapTo(u,t){
  if(!t.dir)return dist(u,t)-t.r-u.r;
  const across=Math.abs((u.x-t.x)*t.dir.y-(u.y-t.y)*t.dir.x);
- return Math.hypot(Math.max(0,Math.abs(along(t,u))-WALL_T),Math.max(0,across-WALL_W))-u.r;
+ return Math.hypot(Math.max(0,Math.abs(along(t,u))-wallT(t)),Math.max(0,across-WALL_W*laneK(t.lane)))-u.r;
 }
+// 건물의 원래 자리. 깨어난 수호상(t.home이 있음)은 t.x, t.y가 지금 서 있는 곳이므로, 사거리나 배치 간격은 이것으로 잴 것
+const homeOf=t=>t.home||t;
 const toSide=(side,p)=>side?flip(p):{x:p.x,y:p.y};
 const sideLane=(side,l)=>side?2-l:l;
 // 설치물이 서는 자리. 옆길이 처음 꺾이는 곳(BEND) 근처에서는 적이 옆에서 들어와 막지 못하므로, 가까운 쪽으로 밀어 놓음
@@ -34,6 +40,15 @@ function wallSpot(side,l,s){const L=len(l);let o=side?L-s:s;if(l!==1&&Math.abs(o
 // 1라운드에는 아랫길에 배치할 수 없음 (l은 양쪽 공통 길 번호)
 const laneOpen=l=>S.round>1||l!==2;
 function placeUnit(side,u,p){const q=toSide(side,p),l=unitLane(q);if(l===null||!laneOpen(sideLane(side,l))||soleOut(side,u.kind))return false;Object.assign(u,{lane:sideLane(side,l),x:p.x,y:p.y});return true}
+// 산 유닛은 대기 칸을 거치지 않고 가운데 길의 빈자리에 배치됨. 근접 유닛은 앞줄부터, 원거리 유닛은 뒷줄부터 채움. 빈자리가 없으면 가장 덜 붐비는 곳
+function musterMid(side,u){
+ const own=S.p[side].roster.filter(o=>o!==u&&o.lane===1).flatMap(o=>packSpots(o.kind,o.x,o.y)),rows=[215,193,171,149,127,105,83],L=len(1);let best=null,room=-1;
+ for(const s of isFar(u)?[105,83,127,149,171,193,215]:rows)for(const off of[0,22,-22,44,-44,66,-66]){
+  const q=onLane(1,point(1,side?L-s:s)),p={x:q.x-q.dir.y*off,y:q.y+q.dir.x*off};if(unitLane(toSide(side,p))!==1)continue;
+  const near=Math.min(1e3,...packSpots(u.kind,p.x,p.y).flatMap(a=>own.map(b=>dist(a,b))));
+  if(near>=20)return placeUnit(side,u,p);if(near>room){room=near;best=p}}
+ return!!best&&placeUnit(side,u,best);
+}
 // 내 유닛 여러 명을 p로 함께 옮길 때 각자 설 자리 [유닛, 위치]. 앞뒤 간격과 길 가운데에서 벗어난 정도를 그대로 두고, 범위 밖으로 나가면 안쪽으로 당김. 놓을 수 없는 곳이면 null
 function teamSpots(list,p){
  const l=unitLane(p);if(l===null||!laneOpen(l)||!list.length)return null;
@@ -47,15 +62,16 @@ function teamSpots(list,p){
 function placeTower(t,p){
  const wall=!!BUILDINGS[t.kind].wall,q=toSide(t.side,p),own=spotLane(t.kind,q);if(own===null)return false;
  const l=sideLane(t.side,own),at=wall?wallSpot(t.side,l,project(l,p)):{x:p.x,y:p.y};
- if(!laneOpen(l)||S.p[t.side].towers.some(o=>o!==t&&o.lane!==null&&!!o.dir==wall&&(!wall||o.lane==l)&&dist(o,at)<(wall?30:56)))return false;
- Object.assign(t,{lane:l},at);if(BUILDINGS[t.kind].ward)setWard(t);return true}
+ if(!laneOpen(l)||S.p[t.side].towers.some(o=>o!==t&&o.lane!==null&&!!o.dir==wall&&(!wall||o.lane==l)&&dist(homeOf(o),at)<(wall?30:TOWER_GAP)))return false;
+ Object.assign(t,{lane:l},at);if(t.home)t.home=t.aim=null;if(BUILDINGS[t.kind].ward)setWard(t);return true}
 // 결계석이 결계를 만드는 자리: 같은 길에서 적 쪽으로 조금 앞
-const wardSpot=(side,l,p)=>wallSpot(side,l,project(l,p)+(side?-1:1)*BUILDINGS.wardstone.ward);
+// 결계석이 본부 바로 옆이면 결계가 본부에 겹치지 않게 설치물 범위의 시작으로 밀어냄
+function wardSpot(side,l,p){const L=len(l),s=project(l,p),own=Math.max(WALL_S[0],(side?L-s:s)+BUILDINGS.wardstone.ward);return wallSpot(side,l,side?L-own:own)}
 function randomUnit(side,u,lane){
  const q=point(sideLane(side,lane),90+Math.random()*130),p={x:q.x+Math.random()*40-20,y:q.y+Math.random()*40-20};
  if(!placeUnit(side,u,toSide(side,p)))placeUnit(side,u,toSide(side,point(sideLane(side,lane),170)));
 }
 function randomTower(t){for(let i=0;i<300;i++){const l=rand(3),p=BUILDINGS[t.kind].wall?point(l,WALL_S[0]+Math.random()*(endOf(WALL_S,l)-WALL_S[0])):{x:Math.random()*(LO+400),y:MAP-Math.random()*(LO+400)};
- // 수호상은 사거리가 짧으므로 길에 바짝 붙임
- if(BUILDINGS[t.kind].stun&&![0,1,2].some(l=>near(l,p).d<=62))continue;
+ // 수호상은 깨어나는 범위가 좁으므로 길에 바짝 붙임
+ if(BUILDINGS[t.kind].stun&&![0,1,2].some(l=>near(l,p).d<=66+laneMore(l)))continue;
  if(placeTower(t,toSide(t.side,p)))return true}return false}

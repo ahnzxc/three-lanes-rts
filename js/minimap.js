@@ -9,8 +9,8 @@ function drawMini(){
  const dot=(o,r,col)=>{r*=MK;mg.beginPath();mg.arc(o.x,o.y,r,0,7);mg.fillStyle=col;mg.fill();mg.lineWidth=6*MK;mg.strokeStyle='#10151d';mg.stroke()};
  const sq=(o,r,col)=>{r*=MK;mg.fillStyle=col;mg.fillRect(o.x-r,o.y-r,r*2,r*2);mg.lineWidth=6*MK;mg.strokeStyle='#10151d';mg.strokeRect(o.x-r,o.y-r,r*2,r*2)};
  mg.fillStyle='#4f8a52';mg.fillRect(0,0,MAP,MAP);
- mg.strokeStyle='#cdae78';mg.lineWidth=70;mg.lineJoin=mg.lineCap='round';
- for(const l of LANES){mg.beginPath();l.forEach(([x,y])=>mg.lineTo(x,y));mg.stroke()}
+ mg.strokeStyle='#cdae78';mg.lineJoin=mg.lineCap='round';
+ LANES.forEach((l,k)=>{mg.lineWidth=ROAD_W*2*laneK(k);mg.beginPath();l.forEach(([x,y])=>mg.lineTo(x,y));mg.stroke()});
  mf.globalCompositeOperation='copy';mf.fillStyle='#0a101ca8';mf.fillRect(0,0,MAP,MAP);
  mf.globalCompositeOperation='destination-out';mf.fillStyle='#000';
  for(const e of mine){mf.beginPath();mf.arc(e.x,e.y,e.v,0,7);mf.fill()}

@@ -60,8 +60,8 @@ const ICONS={
  tower:`<path d="M6 4h5v3h3V4h4v3h3V4h5v9h-3l2 17H7l2-17H6z" fill="#9aa7b8"/><path d="M6 11h20v2H6z" fill="#6d7a8c"/><path d="M16 27V18" stroke="#f2c14e" stroke-width="2.500"/><path d="M16 14l4 6h-8z" fill="#f2c14e"/>`,
  // 대포: 바퀴 달린 포신과 날아가는 포탄
  cannon:`<path d="M3 29h22" stroke="#8a5c32" stroke-width="3" stroke-linecap="round"/><path d="M4 17L20 6l6 8-16 11q-5 1-7-2t1-6z" fill="#7f8b9d"/><path d="M19 4l3-2 7 10-3 2z" fill="#aab4c3"/><circle cx="12" cy="23" r="6" fill="#b07a45" stroke="#6f4824" stroke-width="2"/><circle cx="12" cy="23" r="1.800" fill="#f2c14e"/><circle cx="28" cy="4" r="3" fill="#ff9d2e"/>`,
- // 화염방사탑: 불을 얹은 탑
- flame:`<path d="M8 17h16l2 13H6z" fill="#9aa7b8"/><path d="M5 15h22v4H5z" fill="#6d7a8c"/><path d="M16 1q8 6 7 11 0 4-7 4t-7-4q0-3 3-5 1 2 2 2 2-3 2-8z" fill="#ff7a2e"/><path d="M16 8q4 3 3 6-1 2-3 2t-3-2q0-3 3-6z" fill="#ffd65a"/>`,
+ // 전장 용광로: 용암이 끓어 넘치는 솥
+ furnace:`<path d="M7 23h18l2 8H5z" fill="#7b6a63"/><path d="M12 31q0-6 4-6t4 6z" fill="#ffb03a"/><path d="M3 12h3v13H3zM26 12h3v13h-3z" fill="#6d7a8c"/><path d="M6 11h20q0 13-10 13T6 11z" fill="#3f444f"/><ellipse cx="16" cy="11" rx="11" ry="3.800" fill="#6d7a8c"/><ellipse cx="16" cy="11" rx="9" ry="2.700" fill="#ff7a2e"/><path d="M20 12q4 0 4 4t-1.500 4-1.500-3-2-3z" fill="#ff7a2e"/><circle cx="13" cy="7" r="2.200" fill="#ffb03a"/><circle cx="18.500" cy="4" r="1.500" fill="#ffd65a"/><ellipse cx="15" cy="10.800" rx="4" ry="1.200" fill="#ffd65a"/>`,
  // 보급고: 나무 상자와 금화
  supply:`<path d="M3 11h21v18H3z" fill="#b07a45"/><path d="M3 11h21v4H3zM3 25h21v4H3z" fill="#8a5c32"/><path d="M5 25l17-10" stroke="#8a5c32" stroke-width="3"/><circle cx="23" cy="9" r="7" fill="#f2c14e" stroke="#b57f1c" stroke-width="1.500"/><path d="M23 5.500v7" stroke="#b57f1c" stroke-width="2.500"/>`,
  // 공병대 기지: 천막과 망치
@@ -75,9 +75,10 @@ const ICONS={
  // 총동원령: 깃발을 단 나팔. 왕실 보병: 깃이 달린 금테 투구
  muster:`<path d="M3 14l17-7v18L3 18z" fill="#f2c14e"/><path d="M20 5q9 2 9 11t-9 11z" fill="#ffe08a" stroke="#c98a2b" stroke-width="1.500"/><path d="M8 18h9v10l-4.500-3L8 28z" fill="#4c8dff" stroke="#cfe0ff" stroke-width="1"/><circle cx="3" cy="16" r="2.500" fill="#c98a2b"/>`,
  royal:`<path d="M14 2h5q5 2 5 9H14z" fill="#4c8dff"/><path d="M5 20Q5 8 16 8t11 12v8h-7v-8h-8v8H5z" fill="#dfe6ee"/><path d="M4 16h24v4H4z" fill="#f2c14e"/><path d="M12 20h8v7q-4 3-8 0z" fill="#ffd7ae"/><g fill="#1d2433"><circle cx="14" cy="23" r="1"/><circle cx="18" cy="23" r="1"/></g>`,
- // 전속력 돌파: 앞으로 향한 화살표
+ // 전력 질주: 앞으로 향한 화살표
  stand:`<path d="M9 3v26" stroke="#8a5a33" stroke-width="3" stroke-linecap="round"/><path d="M10 4h17l-5 5.500 5 5.500H10z" fill="#ffd27a"/><path d="M3 29h26" stroke="#ffd27a" stroke-width="3" stroke-linecap="round"/><path d="M18 19h10v4q0 4-5 6-5-2-5-6z" fill="#5f73b8" stroke="#e8ecf2" stroke-width="1.500"/>`,
  advance:`<path d="M4 29L20 13" stroke="#8a5a33" stroke-width="3" stroke-linecap="round"/><path d="M13 4h15v15l-5-5-8 8-5-5 8-8z" fill="#a8ffb0"/><path d="M16 29l12-1M21 24l8-1" stroke="#4fdc6a" stroke-width="2.500" stroke-linecap="round"/>`,
+ retreat:`<path d="M28 3L12 19" stroke="#8a5a33" stroke-width="3" stroke-linecap="round"/><path d="M19 28H4V13l5 5 8-8 5 5-8 8z" fill="#9fc4ff"/><path d="M16 3L4 4M11 8L3 9" stroke="#5f8fe0" stroke-width="2.500" stroke-linecap="round"/>`,
  rush:`<path d="M10 5h6l9 11-9 11h-6l8-11z" fill="#4fdc6a"/><path d="M18 5h5l8 11-8 11h-5l8-11z" fill="#a8ffb0"/><path d="M2 10h7M1 16h11M2 22h7" stroke="#dfe6ee" stroke-width="2.500" stroke-linecap="round"/>`,
  // 성전 경비: 금빛 무늬가 있는 큰 흰 방패
  templar:`<path d="M27 4v24" stroke="#b07a45" stroke-width="3" stroke-linecap="round"/><circle cx="27" cy="6" r="4" fill="#aab4c3"/><path d="M3 4h20v14q0 8-10 12Q3 26 3 18z" fill="#f3efe2" stroke="#4c8dff" stroke-width="2.500"/><path d="M13 8v17M7 14h12" stroke="#f2c14e" stroke-width="3"/>`,

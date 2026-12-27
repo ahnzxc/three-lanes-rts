@@ -4,7 +4,7 @@ const wiped=side=>locked()&&!S.units.some(u=>u.side==side&&u.hp>0);
 function eyes(side){
  const P=S.p[side],all=wiped(side);
  return[{x:P.base.x,y:P.base.y,v:VISION.base},
-  ...P.towers.filter(t=>t.lane!==null).map(t=>({x:t.x,y:t.y,v:VISION.building})),
+  ...P.towers.filter(t=>t.lane!==null).map(t=>({x:t.x,y:t.y,v:VISION.building+reachMore(t)})),
   ...S.units.filter(u=>(all||u.side==side)&&u.hp>0).map(u=>({x:u.x,y:u.y,v:VISION.unit}))];
 }
 // 은신한 유닛은 시야 안이어도 보이지 않고, 사냥감으로 표시된 유닛은 안개 속이어도 보임 (hunt.js). 상대의 것인지는 부르는 쪽에서 먼저 확인함

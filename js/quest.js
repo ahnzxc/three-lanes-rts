@@ -85,4 +85,4 @@ const questLone=(side,list)=>questStep(side,(g,n)=>g.type=='lone'?n+[0,1,2].some
 // 중립 몬스터 d가 죽었을 때: 근처에 살아 있는 kind가 있으면 1 (누가 처치했든)
 function questMonster(d){for(let side=0;side<2;side++)questStep(side,(g,n)=>g.type=='monster'&&S.units.some(u=>u.side==side&&u.kind==g.kind&&u.hp>0&&dist(u,d)<=g.r)?n+1:n)}
 // 거점(POSTS의 i번째)을 빼앗겼을 때: 이어서 세던 턴 수가 처음으로 돌아감
-const questLost=(side,i)=>questStep(side,(g,n,id)=>{if(g.type!='posts'||g.post!==undefined&&g.post!==i)return n;if(n)tell(side,`거점을 빼앗겨 '${QUESTS[id].name}' ${questWord(side)}의 진행이 초기화되었습니다.`);return 0});
+const questLost=(side,i)=>questStep(side,(g,n,id)=>{if(g.type!='posts'||g.starts||g.post!==undefined&&g.post!==i)return n;if(n)tell(side,`거점을 빼앗겨 '${QUESTS[id].name}' ${questWord(side)}의 진행이 초기화되었습니다.`);return 0});

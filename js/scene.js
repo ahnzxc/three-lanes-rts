@@ -11,3 +11,6 @@ const toon=new T.MeshToonMaterial({vertexColors:true,gradientMap:grad}),ink=new 
 const ghostMat=new T.MeshToonMaterial({vertexColors:true,gradientMap:grad,transparent:true,opacity:.5,depthWrite:false});
 // 색은 칠하지 않고 깊이만 남김. 반투명한 모형보다 먼저 그려 겉면 안쪽(눈알 뒤쪽, 겹친 팔다리)이 비치지 않게 함
 const maskMat=ghostMat.clone();maskMat.colorWrite=false;maskMat.depthWrite=true;
+// 출격을 기다리는 유닛: 덜 투명하고 밝은 테두리가 있으며, 겹친 설치물과 건물보다 앞에 보이도록 깊이를 카메라 쪽으로 당김
+const inFront=m=>{m.polygonOffset=true;m.polygonOffsetFactor=0;m.polygonOffsetUnits=-20000;return m};
+const waitMat=inFront(ghostMat.clone()),waitMask=inFront(maskMat.clone()),waitInk=inFront(new T.MeshBasicMaterial({color:0xf2f8ff,side:T.BackSide,transparent:true,depthWrite:false}));waitMat.opacity=.8;

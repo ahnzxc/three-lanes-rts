@@ -20,7 +20,7 @@ function tagsOf(k,loan){
  const u=UNITS[k],b=BUILDINGS[k],sp=SPELLS[k];if(ITEMS[k]&&COST[k])return'장비 · 유닛마다 1개';if(ITEMS[k])return'장인 아이템 · 유닛마다 '+ITEM_MAX+'개까지';if(k=='surge')return'1회용 · 쓸 때까지 남음';if(loan)return'1회용 · 다음 턴이 시작되면 사라짐';
  if(u)return(u.air?'공중 · ':'')+(u.range<50?'근접':'원거리')+(u.limit?' · '+u.limit+'명만':'')+(u.pack?' · 한 번에 '+u.pack+'마리':'');
  if(b)return(b.wall?'길 위에 놓음':'길 옆에 놓음')+(b.limit?' · 최대 '+b.limit+'채':'');
- return[sp.el&&ELEMENTS[sp.el].name,sp.mana?'마나 '+manaCost(S.p[0],k,true):'라운드당 '+sp.uses+'회',sp.toll&&'본부 체력 '+sp.toll+' 소모'].filter(Boolean).join(' · ');
+ return[sp.el&&ELEMENTS[sp.el].name,sp.mana?'마나 '+manaCost(S.p[0],k,true):'라운드당 '+sp.uses+'회'+(S.phase=='round'&&!S.p[0].spells[k].length?'(지금 사면 '+usesIfBought(S.p[0],k)+'회)':''),sp.toll&&'본부 체력 '+sp.toll+' 소모'].filter(Boolean).join(' · ');
 }
 const tipOf=(k,loan)=>`<small>${tagsOf(k,loan)}</small>${(ITEMS[k]?ITEMS[k].desc:masterOf(0,k)?.desc||DESC[k]).replace(/ ?스킬: /,(m,at)=>(at?'<br>':'')+'<em>스킬</em> ')}`;
 const needOf=k=>{const id=questLock(k);return id?`'${QUESTS[id].name}' ${questWord(0)} 완료 필요`:shutBy(k)?`'${QUESTS[shutBy(k)].name}'를 완료해 쓸 수 없음`:''};
@@ -77,21 +77,39 @@ function poolUi(){
   :N.miracles?row('신앙심','faith',P.faith,MIRACLE_COST,times?`기적을 ${times}번 쓸 수 있습니다`:`${MIRACLE_COST}이 모이면 기적 사용 가능`):'';
  if(html===poolKey)return;poolKey=html;const box=$('#pool');box.innerHTML=html;box.className=N&&N.miracles?'faith'+(times?' ready':''):'';
 }
+// 상대의 주문: '상대 주문' 버튼을 누르면 가진 주문과 이번 라운드에 남은 횟수가 보임. 마나와 재사용 대기, 마력 폭주는 보여 주지 않음(마력 폭주는 건물을 짐작할 수 있으므로)
+let bookOpen=false,bookKey=null;
+$('#foeBtn').onclick=()=>{bookOpen=!bookOpen};
+function bookHtml(P){
+ const row=(k,left,once,off)=>`<li class="${off||left===0?'none':''}">${icon(k)}<b>${nameOf(k,1)}</b><span>${once?'1회용':off?'종류 제한':left===Infinity?'횟수 제한 없음':left+'/'+SPELLS[k].uses+'회 남음'}</span></li>`;
+ const own=Object.keys(P.spells).filter(k=>P.spells[k].length);
+ return`<p>${NATIONS[P.nation].name} · 가진 주문 ${own.length}개 · 쓴 종류 ${P.tried.length}/${spellMax(P)}</p>`+(own.length||P.loan?'<ul>'+(P.loan?row(P.loan,1,true):'')+own.map(k=>row(k,spellLeft(P,k),false,!canTry(P,k))).join('')+'</ul>':'<p>아직 가진 주문이 없습니다.</p>');
+}
+// 상대가 주문을 쓰면 안개와 관계없이 알림. 같은 주문을 이어 쓰면 한 알림에 횟수로 묶음. S.castSeen: 마지막으로 알린 주문의 번호
+const CAST_SHOW=5000;
+function castUi(){
+ const P=S.p[1],btn=$('#foeBtn'),box=$('#foeBook'),list=$('#casts');btn.hidden=!P.nation;if(!P.nation){bookOpen=false;list.textContent=''}
+ const html=bookOpen?bookHtml(P):'';if(html!==bookKey){bookKey=html;box.innerHTML=html;box.hidden=!html;btn.setAttribute('aria-expanded',bookOpen);btn.classList.toggle('on',bookOpen)}
+ for(const c of P.log){if(c.id<=(S.castSeen||0))continue;S.castSeen=c.id;
+  let d=list.lastElementChild;const n=d&&d.dataset.k==c.k?+d.dataset.n+1:1;if(n<2){d=document.createElement('div');d.dataset.k=c.k;list.append(d);if(list.children.length>4)list.firstElementChild.remove()}
+  d.dataset.n=n;d.innerHTML=`${icon(c.k)}<span>적이 주문 사용<b>${nameOf(c.k,1)}${n>1?' ×'+n:''}</b>${c.left===null?'':`<small>${c.left?c.left+'회 남음':'이번 라운드에 모두 씀'}</small>`}</span>`;
+  clearTimeout(d.timer);d.timer=setTimeout(()=>d.remove(),CAST_SHOW);playWide('cast')}
+}
 function ui(){
- questUi();vowUi();omenUi();if(aim&&aim.i===LOAN&&S.p[0].loan!==aim.k)aim=false; // 겨누던 1회용 주문이 사라짐
+ questUi();vowUi();omenUi();castUi();if(aim&&aim.i===LOAN&&S.p[0].loan!==aim.k)aim=false; // 겨누던 1회용 주문이 사라짐
  const P=S.p[0],prep=S.phase=='prep';
  if(P.nation&&shopIced!==iced(0)){const t=shopTab;buildShop();shopTab=t} // 냉기 주문의 이름, 티어, 설명이 바뀜
  if(prep!=shopPrep){shopPrep=prep;shopTab=null} // 라운드가 시작되거나 끝나면 목록을 닫음
  // 라운드 중에는 유닛과 주문만 살 수 있고, 유닛은 마지막 턴부터 살 수 없음
  const sells=c=>(!P.nation||NATIONS[P.nation].tiers.flat().some(k=>SHOP[c][1][k]))&&(prep||SHOP[c][1]===SPELLS||SHOP[c][1]===GOODS&&!locked());if(shopTab!==null&&!sells(shopTab))shopTab=null;
  document.querySelectorAll('[data-cat]').forEach(b=>{const c=+b.dataset.cat;b.classList.toggle('on',c===shopTab);b.style.display=sells(c)?'':'none';
-  const spell=SHOP[c][1]===SPELLS,t=SHOP[c][0]+(spell?` (사용 ${P.tried.length}/${spellMax(P)}종)`:'')+(prep?'':' 추가 구매'+(spell?' · 10% 비쌈':' (10% 비쌈)'));if(b.textContent!=t)b.textContent=t});
+  const spell=SHOP[c][1]===SPELLS,t=SHOP[c][0]+(spell?` (사용 ${P.tried.length}/${spellMax(P)}종)`:'')+(prep?'':' 추가 구매'+(spell?` · ${RUSH_PRICE-100}% 비쌈`:` (${RUSH_PRICE-100}% 비쌈)`));if(b.textContent!=t)b.textContent=t});
  document.querySelectorAll('[data-tactic]').forEach(b=>{const k=b.dataset.tactic;
   if(TACTICS[k].toggle){const on=P.muster,t=on?'해제':TACTICS[k].short,c=b.querySelector('.cost');b.disabled=!canMuster(0);b.classList.toggle('on',on);if(c.textContent!=t){c.textContent=t;b.setAttribute('aria-label','전술: '+TACTICS[k].name+(on?' 해제':''))}return} // 총동원령
-  b.disabled=prep||S.over||k=='stand'&&standOver();b.classList.toggle('on',!!aim&&aim.k==k)});
+  b.disabled=S.over||S.waiting||(k=='retreat'?!canRetreat(0):k=='stand'?standOver():prep&&!S.orders.some(o=>!o.side));b.classList.toggle('on',!!aim&&aim.k==k)});
  document.querySelectorAll('[data-miracle]').forEach(b=>{b.disabled=!canMiracle(0,b.dataset.miracle);b.classList.toggle('on',!!aim&&aim.k==b.dataset.miracle)});
  // 판매 칸: 끌고 있는 것의 판매 가격을 보여 줌
- const sold=drag&&(!drag.spell||drag.item)&&(!drag.gear||COST[drag.type])&&drag.moved?'판매\n+'+(drag.team?picks():[drag.item]).reduce((n,o)=>n+sellPrice(o),0)+'G':'판매',box=$('#sell');
+ const sold=drag&&(!drag.spell||drag.item)&&(!drag.gear||COST[drag.type])&&drag.moved?!drag.team&&noSell(0,drag.item)?'판매\n불가':'판매\n+'+(drag.team?picks():[drag.item]).reduce((n,o)=>n+sellPrice(o),0)+'G':'판매',box=$('#sell');
  if(box.textContent!=sold)box.textContent=sold;box.classList.toggle('ready',sold!='판매');box.classList.toggle('over',sold!='판매'&&!!drag.sell);
  document.querySelectorAll('[data-panel]').forEach(d=>d.style.display=+d.dataset.panel===shopTab?'':'none');
  // 오른쪽에 있는 버튼은 설명을 왼쪽으로 펼침 (버튼이 많으면 여러 줄이 되므로 위치로 정함)
@@ -103,7 +121,7 @@ function ui(){
  poolUi();
  $('#fill').style.width=(last?0:100*S.t/(prep?PREP:TURN))+'%';
  // 가격은 라운드 중에, 시골 용사의 이름은 진화하면 바뀜
- document.querySelectorAll('[data-buy]').forEach(b=>{const k=b.dataset.buy,name=nameOf(k),n=priceOf(0,k),cost=b.querySelector('.cost');b.disabled=!canBuy(0,k);b.classList.toggle('sealed',!unlocked(0,k)||spellShut(0,k));
+ document.querySelectorAll('[data-buy]').forEach(b=>{const k=b.dataset.buy,name=nameOf(k),n=priceOf(0,k),cost=b.querySelector('.cost');if(SPELLS[k]?.uses){const t=b.querySelector('.tip small'),s=tagsOf(k);if(t.textContent!==s)t.textContent=s}b.disabled=!canBuy(0,k);b.classList.toggle('sealed',!unlocked(0,k)||spellShut(0,k));
   if(b.dataset.name!=name||cost.textContent!=n+'G'){b.dataset.name=name;cost.textContent=n+'G';b.setAttribute('aria-label',name+' '+n+'골드');b.querySelector('.tip b').textContent=name}});
  document.querySelectorAll('[data-tier]').forEach(d=>{const n=+d.dataset.tier,t=n+'티어'+(S.round<n?'\n'+(n-1)+'라운드 뒤 해금':''),s=d.firstChild;if(s.textContent!=t)s.textContent=t});
  $('#ready').disabled=!prep||S.waiting;

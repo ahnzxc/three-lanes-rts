@@ -24,13 +24,17 @@ function craft(side,o){
 }
 // 턴 시작: 장인이 일하는 대장간마다
 function smithyTurn(side){for(const t of S.p[side].towers){const w=BUILDINGS[t.kind].work;if(w&&t.pupils>0&&t.lane!==null&&t.hp>0&&Math.random()<w.rate)craft(side,t)}}
-// 장인: 같은 길의 가까운, 다친 아군 건물 옆에 붙어 수리. 수리할 것이 없으면 false. 위치 사수로 멈춘 동안에는 자리를 떠나지 않음
+// 장인: 같은 길의 가까운, 다친 아군 건물 옆에 붙어 수리. 다친 건물이 없으면 가까운 우리 본부를 수리. 둘 다 없으면 false. 고르는 것은 battle.js의 mendPick
+function hurtBase(u){ // 장인이 지금 수리할 수 있는 다친 본부 (거리는 건물과 같음). 마지막 턴이 길어지면 라운드가 끝나도록 본부는 더 수리하지 않음
+ const{r,stand}=UNITS[u.kind].tend,b=S.p[u.side].base;
+ return b.hp>0&&b.hp<b.max-1e-6&&!standOver()&&gapTo(u,b)<=r&&(!u.stand||gapTo({...postOf(u),r:u.r},b)<=stand)?b:null;
+}
 function tend(u,towers,dt){
- const{hp,r}=UNITS[u.kind].tend;if(u.stand||u.phantom)return false;
- const t=towers.filter(t=>!t.dir&&t.side==u.side&&t.lane===u.lane&&t.hp>0&&t.hp<t.max-1e-6&&dist(t,u)<=r).sort((a,b)=>dist(a,u)-dist(b,u))[0];if(!t)return false;
- u.fix=t;if(gapTo(u,t)>6){walk(u,t,dt);return true}
- u.halt=true;u.face={x:t.x,y:t.y};const n=Math.min(t.max-t.hp,hp*mendRoll(u,'fix',dt)*healRate(t));t.hp+=n;u.mended=(u.mended||0)+n;questMend(u.side,n);
- u.fixed=(u.fixed||0)+dt;if(u.fixed>=.999){note(t,'수리 +'+Math.ceil(u.mended),'#8df09a');u.fixed=u.mended=0}
+ const{hp}=UNITS[u.kind].tend;if(u.phantom)return false;
+ const t=mendPick(u,towers,UNITS[u.kind].tend,t=>!t.dir)||hurtBase(u);if(!t)return false;
+ u.fix=t;leavePost(u);if(gapTo(u,t)>6){walk(u,t,dt);return true}
+ u.halt=true;u.face={x:t.x,y:t.y};const n=Math.min(t.max-t.hp,hp*mendRoll(u,'fix',dt)*healRate(t));t.hp+=n;u.mended=(u.mended||0)+n;if(!t.base)questMend(u.side,n); // 본부는 구조물이 아니므로 '장인 정신'의 회복량에 세지 않음
+ u.fixed=(u.fixed||0)+dt;if(u.fixed>=PACE-.001){note(t,'수리 +'+Math.ceil(u.mended),'#8df09a');if(t.base)questBase(u.side);u.fixed=u.mended=0}
  return true;
 }
 // 구조물을 회복한 양과 본부의 지금 체력을 퀘스트에 셈

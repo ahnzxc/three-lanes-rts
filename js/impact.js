@@ -3,7 +3,7 @@ if(!window.THREE)throw new Error('three') // 3D 라이브러리가 없으면 여
 // battle.js의 mark가 S.fx에 넣은 {id, clash:무기, mat:맞은 것의 재질, res:굴림의 결과, w:세기, x,y, a:때린 방향, to:맞은 것의 id, life, full, lag:맞기까지의 시간, tx,ty:쏜 곳, by:쏜 것의 id, src:쏜 것의 종류, soft}을 draw.js가 여기로 넘김
 // 무기. 적지 않은 근접 유닛은 베기(slash), 원거리 유닛은 비전(arcane), 건물은 화살(arrow). 폭발음만 내는 것은 blast
 const WEAPONS={stab:'royal gladeguard',claw:'hound gargoyle thornsprite',blunt:'king templar paladin inquisitor sapper artisan mastersmith manapot golem runegolem minigolem giantgolem statue',
- arrow:'archer gladebow tower',rock:'catapult',shell:'cannon',flame:'flame',holy:'priest angel',dark:'necro',arcane:'adept mirror',frost:'froster icespire',fire:'pyro crystal'};
+ arrow:'archer gladebow tower',rock:'catapult',shell:'cannon',laser:'crystal',holy:'priest angel',dark:'necro',arcane:'adept mirror',frost:'froster icespire',fire:'pyro furnace'};
 const BASE_WEAPON={kingdom:'arrow',holy:'holy',academy:'fire',union:'arrow'}; // 본부의 공격
 // 날아가는 무기. slow: 맞기까지 걸리는 가장 긴 시간(초, 보통 .1), arc: 솟아오르는 높이(거리에 대한 비율), rgb: 빛, col: 색, r: 크기
 const SHOTS={arrow:{rgb:'255,240,200',col:'#ffe9b8',r:3},rock:{slow:.16,arc:.3,rgb:'216,200,168',col:'#a89a80',r:6},shell:{slow:.12,arc:.08,rgb:'255,190,90',col:'#3a3f4b',r:6},
@@ -76,8 +76,8 @@ const WEAPON_FX={
  // 불: 솟아오르는 불꽃
  fire(p,d,s,k,f){glow(p,(f.soft?12:22)*s,'255,110,30',.75*(1-k));const n=f.soft?3:7,e=easeOut(k*1.8);
   for(let i=0;i<n;i++){const a=d+(spray(f,i)-.5)*(f.soft?6:3.4),q=off(p,a,(3+13*spray(f,i+11)*e)*s);q.y-=k*(10+spray(f,i+5)*12)*s*fxPx;const h=(1-k)*(9+spray(f,i+3)*8)*s*fxPx;q.y+=h*.4;flameAt(q,Math.max(.1,h))}},
- // 화염방사: 온몸을 핥는 불길
- flame(p,d,s,k,f){WEAPON_FX.fire(p,d,s*1.05,k,f)},
+ // 광선: 맞은 곳에서 튀는 불똥과 달아오르는 고리. 광선 자체는 draw.js의 drawLaser
+ laser(p,d,s,k,f){glow(p,17*s,'255,120,50',.8*(1-k));halo(p,(3+11*easeOut(k*2))*s,2*s*(1-k),'#ffd08a');for(let i=0;i<6;i++){const a=d+(spray(f,i)-.5)*4.4;lance(off(p,a,(4+16*easeOut(k*1.6)*spray(f,i+9))*s),a,4*s,3*s,1.1*s*(1-k),i%2?'#fff0c0':'#ff8a3a')}},
  // 서리: 사방으로 돋는 얼음 가시와 눈가루
  frost(p,d,s,k,f){glow(p,(f.soft?11:19)*s,'140,225,255',.7*(1-k));const e=easeOut(k*4),n=f.soft?4:8;
   for(let i=0;i<n;i++){const a=d+i*Math.PI*2/n+spray(f,i)*.4,r=(7+spray(f,i+4)*9)*s*e;lance(off(p,a,r*.5),a,r*.5,r*.75,2.6*s*(1-k),i%2?'#8fe3ff':'#e9fbff')}
@@ -158,7 +158,7 @@ const WEAPON_SOUNDS={
  rock({noise,tone},v){tone({f:112*v,to:36,dur:.32,vol:.7});noise({f:750*v,to:120,dur:.28,vol:.6});for(let i=0;i<3;i++)noise({f:(900+i*300)*v,pass:'bandpass',q:6,at:.09+i*.06,dur:.04,vol:.2})},
  shell({noise,tone},v){tone({f:122*v,to:33,dur:.42,vol:.72});noise({f:2300*v,to:160,dur:.36,vol:.58});noise({f:4600,pass:'highpass',dur:.04,vol:.22})},
  fire({noise,tone},v){noise({f:1900*v,to:260*v,dur:.26,vol:.46});tone({f:155*v,to:54*v,dur:.16,vol:.36});noise({f:3400*v,pass:'bandpass',q:5,at:.07,dur:.03,vol:.16})},
- flame({noise},v){noise({f:1100*v,to:420*v,pass:'bandpass',q:.8,dur:.24,vol:.36,rise:.04});noise({f:300*v,to:150*v,dur:.22,vol:.3,rise:.03})},
+ laser({noise,tone},v){tone({f:310*v,to:350*v,type:'sawtooth',dur:.42,vol:.1,cut:1100,wobble:[24,12]});noise({f:2600*v,to:1500*v,pass:'bandpass',q:3,dur:.3,vol:.17,rise:.03})},
  frost({noise,tone},v){noise({f:4600,pass:'highpass',dur:.07,vol:.2});[2350,3150,4050].forEach((f,i)=>tone({f:f*v,to:f*v*.9,at:i*.028,dur:.13,vol:.075}));tone({f:260*v,to:120*v,type:'triangle',dur:.07,vol:.22})},
  holy({noise,tone},v){[1047,1568,2093].forEach((f,i)=>tone({f:f*v,at:i*.012,dur:.3-i*.05,vol:.1-i*.02}));noise({f:4200,pass:'highpass',dur:.05,vol:.12});tone({f:300*v,to:130*v,type:'triangle',dur:.08,vol:.24})},
  dark({noise,tone},v){tone({f:230*v,to:72*v,type:'sawtooth',dur:.26,vol:.26,cut:650,wobble:[14,18]});noise({f:520*v,to:150*v,dur:.2,vol:.34})},
@@ -188,7 +188,7 @@ const MATTER_SOUNDS={
 // 타격 한 번의 소리를 만듦
 function hitSound(kit,f,v){
  const{tone,noise}=kit;if(f.res=='miss'){noise({f:1900*v,to:650*v,pass:'bandpass',q:1.4,dur:.15,vol:.5,rise:.04});return}
- WEAPON_SOUNDS[f.clash](kit,v);if(f.soft)return;if(f.clash!='blast'&&f.clash!='flame')(MATTER_SOUNDS[has(MATTER_SOUNDS,f.mat)?f.mat:'soft'])(kit,v);
+ WEAPON_SOUNDS[f.clash](kit,v);if(f.soft)return;if(f.clash!='blast'&&f.clash!='laser')(MATTER_SOUNDS[has(MATTER_SOUNDS,f.mat)?f.mat:'soft'])(kit,v);
  if(f.res=='hard'||f.res=='crit')tone({f:105,to:40,dur:.2,vol:f.res=='crit'?.7:.45});
  if(f.res=='crit'){noise({f:3400,to:700,dur:.16,vol:.32});[1760,2640].forEach(q=>tone({f:q,at:.01,dur:.32,vol:.06}))}
  if(f.dead){noise({f:380,to:90,at:.07,dur:.22,vol:.5});tone({f:85,to:38,at:.07,dur:.2,vol:.45})} // 쓰러지는 소리

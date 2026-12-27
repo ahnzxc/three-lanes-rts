@@ -5,22 +5,25 @@ let uid=0;const newId=()=>isGuest()?0:++uid;
 // 처음 상태로 돌리고 시작 화면을 엶
 function reset(){
  leaveNet();chatClear();questSide=0;heard.clear();struck.clear(); // 효과음을 낸 이펙트의 번호
- // stacks: 시골 용사의 스택 (게임 내내 유지). spells: 주문 종류별로, 가진 주문마다 남은 재사용 대기 시간(초. 0이면 사용 가능). casts: 이번 라운드에 주문 종류별로 쓴 횟수
+ // stacks: 시골 용사의 스택 (게임 내내 유지). spells: 주문 종류별로, 가진 주문마다 남은 재사용 대기 시간(초. 0이면 사용 가능). casts: 이번 라운드에 주문 종류별로 쓴 횟수(라운드 중에 사서 줄어든 횟수도 포함)
  // rank: 시골 용사의 진화 단계 (0 시골 용사, 1 깨어난 용사, 2 궁극의 용사)
  // muster: 총동원령이 켜져 있는지. disarm: 이번 턴에 왕실 보병이 출격해 본부가 공격하지 못하는지
  // genesis: 만물 창조로 본부의 체력이 회복될 때까지 남은 시간 (0이면 기다리지 않음)
+ // fell: 이번 턴에 후퇴 명령을 썼는지
  // gates: 차원문을 열어 둔 거점의 순서(POSTS). 다음 턴 시작에 쓰고 비움
  // used: 이번 라운드에 쓴 주문의 종류. recent: 이 게임에서 마지막으로 쓴 주문의 종류. loan: 이단심문관이나 대마법사가 만든 1회용 주문의 종류 (없으면 null)
  // surge: 1회용 주문 '마력 폭주'를 가지고 있는지 (loan과 따로이고 쓸 때까지 남음). free: 마력 폭주의 효과 {n: 마나가 들지 않는 남은 주문 수, used: 이미 적용받은 주문}. 없으면 null
+ // log: 최근에 쓴 주문 {id, k:종류, left:남은 횟수(횟수 제한이 없거나 1회용이면 null)}. 상대에게 알리는 데 씀 (ui.js의 castUi)
  // tried: 이 게임에서 한 번이라도 쓴 주문의 종류(1회용은 제외). spellMax종류까지
  // rest: 재사용 대기 중에 판 주문의 남은 시간. 다시 사면 이어짐 (팔았다 사서 대기를 없애지 못하게)
+ // spellPaid: 라운드 중에 비싸게 산 주문의 산 가격. 쓰지 않고 팔면 이 가격을 돌려받고, 한 번 쓰면 지워져 원래 가격이 됨
  // items: 대기 칸에 있는 장인 아이템. 유닛에게 준 것은 그 유닛의 items에 들어감 (craft.js)
  // nation: 고른 세력 (고르기 전에는 null). mana: 학회가 주문에 쓰는 진영의 마나 (유닛의 에너지 u.energy와는 별개). last: 마지막으로 쓴 주문의 속성 (과부하 판정용, 라운드가 끝나면 지워짐)
- const side=(n)=>({nation:null,gold:GOLD[0],roster:[],towers:[],stacks:0,rank:0,mana:0,last:null,heat:0,quests:{},faith:0,path:null,vows:[],reroll:0,boons:{},muster:false,disarm:false,genesis:0,gates:[],used:[],recent:null,loan:null,surge:false,free:null,tried:[],casts:{},rest:{},items:[],spells:Object.fromEntries(Object.keys(SPELLS).map(k=>[k,[]])),base:{side:n,hp:1500,max:1500,r:50,x:n?HI:LO,y:n?LO:HI,cd:0,base:true}});
+ const side=(n)=>({nation:null,gold:GOLD[0],roster:[],towers:[],stacks:0,rank:0,mana:0,last:null,heat:0,quests:{},faith:0,path:null,vows:[],reroll:0,boons:{},muster:false,disarm:false,fell:false,genesis:0,gates:[],used:[],recent:null,loan:null,surge:false,free:null,log:[],tried:[],casts:{},rest:{},spellPaid:{},items:[],spells:Object.fromEntries(Object.keys(SPELLS).map(k=>[k,[]])),base:{side:n,hp:1500,max:1500,r:50,x:n?HI:LO,y:n?LO:HI,cd:0,base:true}});
  // waiting: 세력을 고르는 중. graves: 성국 유닛이 죽은 자리의 무덤
  // pvp: 다른 플레이어와 대전 중. ready: PvP에서 준비 완료를 누른 진영. lose: 본부가 파괴된 진영
- // posts: 거점(POSTS)마다 차지한 진영(owner)과 각 진영이 알고 있는 주인(known). 없으면 null
- S={posts:POSTS.map(()=>({owner:null,known:[null,null]})),pvp:false,ready:[false,false],lose:[false,false],waiting:true,graves:[],p:[side(0),side(1)],phase:'prep',round:1,turn:0,t:PREP,units:[],fx:[],orders:[],falls:[],stones:[],sanctums:[],hells:[],chips:[],bushes:[],nulls:[],lit:[[],[]],litWait:0,over:false,scout:[false,false],dragon:null,chest:null,mind:newMind()};
+ // posts: 거점(POSTS)마다 차지한 진영(owner)과 각 진영이 알고 있는 주인(known). 없으면 null. paid: 마지막으로 골드를 받은 진영, run: 그 진영이 이어서 받은 횟수, looted: 진영마다 마지막으로 탈환 보상을 받은 턴
+ S={posts:POSTS.map(()=>({owner:null,known:[null,null],paid:null,run:0,looted:[0,0]})),pvp:false,ready:[false,false],lose:[false,false],waiting:true,graves:[],p:[side(0),side(1)],phase:'prep',round:1,turn:0,t:PREP,units:[],fx:[],orders:[],falls:[],stones:[],sanctums:[],hells:[],chips:[],bushes:[],nulls:[],lit:[[],[]],litWait:0,over:false,scout:[false,false],dragon:null,chest:null,mind:newMind()};
  sel=drag=null;aim=false;$('#over').style.display='none';say('');ui();showMenu('mode');
 }
 // 양쪽 세력이 정해지면 준비 시간이 시작됨
@@ -29,7 +32,7 @@ function begin(mine,foe,pvp){
  S.p[0].nation=mine;S.p[1].nation=foe;S.p.forEach(P=>P.mana=NATIONS[P.nation].mana?.start||0);S.pvp=pvp;S.waiting=false;
  paused=false;$('#pause').textContent='일시정지';document.body.classList.toggle('pvp',pvp); // PvP에서는 배속과 일시정지를 숨김
  $('#nation').style.display='none';$('#chat').hidden=!pvp;buildShop();buildTactics();vowPrep(0);vowPrep(1);if(!pvp)aiShop();
- say('상대는 '+NATIONS[S.p[1].nation].name+'입니다. 유닛을 산 뒤, 아래 대기 칸에서 지도의 파란 범위 안으로 하나씩 끌어다 놓으세요. 1라운드에는 아랫길을 쓸 수 없습니다.');ui();
+ say('상대는 '+NATIONS[S.p[1].nation].name+'입니다. 유닛을 사면 가운데 길에 바로 배치됩니다. 끌어서 파란 범위 안의 다른 곳으로 옮길 수 있습니다. 1라운드에는 아랫길을 쓸 수 없습니다.');ui();
 }
 const say=t=>$('#msg').textContent=t;
 // 그 진영의 사람에게 보여 줄 안내
@@ -49,6 +52,8 @@ const tiersOf=side=>{const T=NATIONS[S.p[side].nation].tiers,all=T.flat();return
 const spellMax=P=>P.quests.condense?.done?CONDENSE.spells:SPELL_MAX; // '마나 압축'을 완료하면 늘어남
 // 이번 라운드에 더 쓸 수 있는 횟수. 횟수 제한이 없는 주문(학회)은 Infinity. 팔았다 다시 사도 이어짐
 const spellLeft=(P,k)=>SPELLS[k].uses?Math.max(0,SPELLS[k].uses-(P.casts[k]||0)):Infinity;
+// 지금 사면 이번 라운드에 쓸 수 있는 횟수. 라운드 중에는 남은 턴(지금 턴 포함)의 비율만큼만(올림). 3라운드는 횟수가 회복되는 SPELL_REFILL턴을 한 묶음으로 봄. 팔았다 다시 사도 이미 줄어든 횟수보다 늘어나지 않음
+const usesIfBought=(P,k)=>{const n=SPELLS[k].uses;return!n?Infinity:S.phase!='round'?spellLeft(P,k):Math.min(spellLeft(P,k),Math.ceil(n*(SPELL_REFILL-(S.turn-1)%SPELL_REFILL)/SPELL_REFILL))};
 const canTry=(P,k)=>P.tried.includes(k)||P.tried.length<spellMax(P);
 // 살 수 있는 수가 정해진 것을 이미 다 샀는지. 주문은 종류마다 1개이고, spellMax종류를 쓴 뒤에는 써 본 것만 살 수 있음
 const spellCount=P=>Object.values(P.spells).reduce((n,l)=>n+l.length,0);
@@ -66,18 +71,22 @@ function buy(side,k){
  P.gold-=price;
  if(UNITS[k])P.roster.push({id:newId(),kind:k,lane:null,paid:Math.min(COST[k],price)}); // paid: 되팔 때의 가격 (할인받은 유닛을 비싸게 팔지 못하게)
  else if(ITEMS[k])P.items.push({id:newId(),kind:k,lane:null}); // 공중부양 빗자루
- else if(SPELLS[k]){P.spells[k].push(P.rest[k]||0);delete P.rest[k]}
+ else if(SPELLS[k]){if(SPELLS[k].uses&&S.phase=='round')P.casts[k]=SPELLS[k].uses-usesIfBought(P,k);P.spells[k].push(P.rest[k]||0);delete P.rest[k];if(price>COST[k])P.spellPaid[k]=price}
  else P.towers.push(newBuilding(k,side));
  return true;
 }
-// 판매 가격: 유닛은 원래 가격(할인받았으면 산 가격), 건물은 원래 가격에 남은 체력 비율을 곱함, 주문은 언제나 원래 가격
-const sellPrice=o=>SPELLS[o.kind]?COST[o.kind]:UNITS[o.kind]?o.paid??COST[o.kind]:ITEMS[o.kind]?COST[o.kind]||0:Math.floor(COST[o.kind]*Math.max(0,o.hp)/o.max);
+// 사람이 살 때: 유닛은 바로 가운데 길에 배치됨 (AI는 buy를 부르고 스스로 배치함). 전장에 살아 있어 배치할 수 없는 유닛은 대기 칸에 남음
+function recruit(side,k){if(!buy(side,k))return false;if(UNITS[k])musterMid(side,S.p[side].roster.at(-1));return true}
+// 판매 가격: 유닛은 원래 가격(할인받았으면 산 가격), 건물은 원래 가격에 남은 체력 비율을 곱함, 주문은 원래 가격(라운드 중에 비싸게 사서 아직 쓰지 않았으면 산 가격)
+const sellPrice=(o,side=0)=>SPELLS[o.kind]?S.p[side].spellPaid[o.kind]||COST[o.kind]:UNITS[o.kind]?o.paid??COST[o.kind]:ITEMS[o.kind]?COST[o.kind]||0:Math.floor(COST[o.kind]*Math.max(0,o.hp)/o.max);
 // 건물은 준비 시간에만, 유닛과 주문은 언제든 팔 수 있음. 주문은 종류마다 1개뿐이라 o는 {kind}만 있으면 됨. 이미 출격한 유닛은 전장에 그대로 남음. 결계석을 팔면 결계도 사라짐(되팔아서 결계만 공짜로 남기지 못하게)
+// 팔 수 없는 유닛이면 그 까닭, 아니면 ''. 팔아도 잃는 출격이 없어 골드만 공짜로 돌려받는 두 경우를 막음
+const noSell=(side,o)=>!UNITS[o.kind]?'':soleOut(side,o.kind)?nameOf(o.kind)+'은 전장에 살아 있는 동안 팔 수 없습니다.':locked()&&o.lane!==null?'마지막 턴에는 배치한 유닛을 팔 수 없습니다. 다음 준비 시간에 팔 수 있습니다.':'';
 function sell(side,o){
  const P=S.p[side],unit=!!UNITS[o.kind];
  if(ITEMS[o.kind]){if(S.over||S.waiting||!COST[o.kind]||!P.items.includes(o))return false;P.gold+=sellPrice(o);P.items=P.items.filter(i=>i!==o);return true} // 산 아이템만 팔 수 있음
- if(SPELLS[o.kind]){if(S.over||S.waiting||!P.spells[o.kind].length)return false;P.gold+=sellPrice(o);const c=P.spells[o.kind].pop();if(c>0)P.rest[o.kind]=c;return true}
- if(S.over||S.waiting||unit&&UNITS[o.kind].levy||!unit&&(S.phase!='prep'||BUILDINGS[o.kind].summon)||!(unit?P.roster:P.towers).includes(o))return false;
+ if(SPELLS[o.kind]){if(S.over||S.waiting||!P.spells[o.kind].length)return false;P.gold+=sellPrice(o,side);delete P.spellPaid[o.kind];const c=P.spells[o.kind].pop();if(c>0)P.rest[o.kind]=c;return true}
+ if(S.over||S.waiting||unit&&UNITS[o.kind].levy||!unit&&(S.phase!='prep'||BUILDINGS[o.kind].summon)||!(unit?P.roster:P.towers).includes(o)||noSell(side,o))return false;
  P.gold+=sellPrice(o);
  if(unit)ungear(side,o); // 아이템은 대기 칸으로 돌아옴
  if(unit)P.roster=P.roster.filter(u=>u!==o);else P.towers=P.towers.filter(t=>t!==o&&t!==o.ward);
@@ -100,7 +109,7 @@ function startRound(){
  const late=[0,1].map(side=>choosePath(side,'balance')); // 길을 고르지 않은 채로 라운드가 시작되면 균형
  S.phase='round';S.turn=0;sel=drag=null;S.graves=[];S.sanctums=[];S.ready=[false,false];S.scout=[false,false];
  S.p.forEach(P=>{[...P.towers,P.base].forEach(t=>t.rot=t.chill=t.flame=0)}); // 지난 라운드에 붙은 불, 부패, 빙결은 사라짐
- let m='라운드 시작! 반투명 유닛을 끌면 다음 턴의 길을 바꾸거나 팔 수 있습니다. 라운드 중에도 유닛과 주문을 살 수 있습니다(10% 비쌈).';
+ let m='라운드 시작! 반투명 유닛을 끌면 다음 턴의 길을 바꾸거나 팔 수 있습니다. 라운드 중에도 유닛과 주문을 살 수 있습니다('+(RUSH_PRICE-100)+'% 비쌈).';
  if(S.round==1)m+=' 윗길과 가운데 길의 거점은 마지막으로 통과한 유닛의 진영이 차지합니다.';
  if(S.round==2){spawnDragon();m='라운드 시작! 아랫길 한가운데에 드래곤이 나타났습니다.'}
  for(const side of[0,1])tell(side,(late[side]?"맹세를 고르지 않아 '균형'으로 정해졌습니다. ":'')+m);startTurn();
@@ -117,20 +126,20 @@ function startTurn(){
  if(S.turn>1&&!S.pvp)aiTurn();
  for(const side of[0,1]){shiftTurn(side);guardTurn(side)} // 천왕성의 강화가 먼저
  for(let side=0;side<2;side++){
-  const P=S.p[side],before=S.units.length;P.disarm=false;P.loan=null; // 쓰지 않은 1회용 주문은 사라짐
+  const P=S.p[side],before=S.units.length;P.disarm=P.fell=false;P.loan=null; // 쓰지 않은 1회용 주문은 사라짐
   const paid=!P.muster; // 총동원령이 켜져 있으면 턴마다 받는 기본 골드가 없음 (거점과 건물의 골드는 그대로 받음)
   if(paid)P.gold+=TURN_GOLD;note(P.base,paid?'+'+TURN_GOLD+'G':'총동원: 기본 골드 없음',paid?'#f2c14e':'#ffb36b');
-  POSTS.forEach((q,i)=>{if(q.gold&&S.posts[i].owner===side){const n=postGold(side,q);P.gold+=n;S.fx.push({side,x:q.x,y:q.y,text:'+'+n+'G',col:'#f2c14e',life:1})}});
+  POSTS.forEach((q,i)=>{const p=S.posts[i];if(q.gold&&p.owner===side){const n=postGold(side,i);p.run=postRun(side,i);p.paid=side;P.gold+=n;S.fx.push({side,x:q.x,y:q.y,text:'+'+n+'G',col:'#f2c14e',life:1})}});
   spellRest(side,Infinity); // 기다리던 주문은 턴이 시작되면 모두 다시 쓸 수 있음
   if((S.turn-1)%SPELL_REFILL==0){if(Object.keys(P.casts).length)tell(side,'주문의 사용 횟수가 모두 회복되었습니다.');P.casts={}}
   for(const t of P.towers){const n=BUILDINGS[t.kind].income;if(n&&t.lane!==null){P.gold+=n;note(t,'+'+n+'G','#f2c14e')}}
   for(const t of P.towers){const b=BUILDINGS[t.kind].bank;if(!b||t.lane===null)continue;t.stock=(t.stock||0)+(t.shift?BUILDINGS.uranus.shift.stock:1);if(t.stock>=b.n){t.stock-=b.n;P.gold+=b.gold;note(t,'+'+b.gold+'G','#f2c14e')}} // 소통의 수성
   for(const t of P.towers)if(BUILDINGS[t.kind].doom&&t.lane!==null)callStone(t);
   for(const t of P.towers){const n=BUILDINGS[t.kind].baseHp;if(n&&t.lane!==null){P.base.max+=n;P.base.hp+=n;note(t,'본부 +'+n,'#8df09a')}}
-  questBase(side);smithyTurn(side);
+  questBase(side);smithyTurn(side);stoneRest(side);
   for(const t of P.towers){const n=BUILDINGS[t.kind].faith;if(n&&t.lane!==null)gainFaith(side,n+BOON.faith*boon(side,'offering'),t)}
   gainPool(side,turnMana(side));
-  for(const t of P.towers){const n=BUILDINGS[t.kind].mana;if(!n||t.lane===null)continue;const got=gainPool(side,n);if(got){note(t,'마나 +'+got,'#8fc8ff');questWell(side,got)}}
+  for(const t of P.towers){const m=BUILDINGS[t.kind].mana;if(!m||t.lane===null)continue;const got=gainPool(side,m[0]+rand(m[1]-m[0]+1));if(got){note(t,'마나 +'+got,'#8fc8ff');questWell(side,got)}}
   for(const t of P.towers){const n=BUILDINGS[t.kind].tide;if(!n||t.lane===null||P.surge||Math.random()>=n)continue;P.surge=true;note(t,'마력 폭주!','#9fb8ff');tell(side,`초월의 해왕성이 1회용 주문 '${SPELLS.surge.name}'를 만들었습니다. 쓸 때까지 대기 칸에 남습니다.`)}
   const gates=openGates(side);
   for(const r of P.roster){
@@ -177,7 +186,7 @@ function hillGuard(side){
 // 차원문: (x,y)에서 가장 가까운 길의 거점에 열 수 있으면 거점의 순서(숫자), 없으면 이유(글)
 function portalAt(side,x,y){
  if(locked())return'마지막 턴에는 더 출격하지 않으므로 차원문을 열 수 없습니다.';
- const n=[0,1,2].map(l=>near(l,{x,y})).sort((a,b)=>a.d-b.d)[0],i=n.d<=SPELLS.portal.r?POSTS.findIndex(q=>q.lane===n.l):-1,P=S.p[side];
+ const n=[0,1,2].map(l=>near(l,{x,y})).sort((a,b)=>a.d-b.d)[0],i=n.d<=SPELLS.portal.r*laneK(n.l)?POSTS.findIndex(q=>q.lane===n.l):-1,P=S.p[side];
  if(i<0)return'거점이 있는 윗길이나 가운데 길 위를 누르세요.';
  if(S.posts[i].owner!==side)return'내가 차지한 거점에만 차원문을 열 수 있습니다.';
  if(nulled(side,POSTS[i]))return'무효화 영역 안에 있는 거점에는 차원문을 열 수 없습니다.';
@@ -199,7 +208,7 @@ function gateSpot(side,u){
 }
 function sortie(side,kind,lane,x,y,items=[]){
  const q=point(lane,project(lane,{x,y})),{hp:base,r=11,stack}=UNITS[kind],hp=(base+(stack?stack.hp*S.p[side].stacks:0))*(1+BOON.hp*boon(side,'devotion'))*(1+gearOf({items},'hp'));
- const off={x:Math.max(-28,Math.min(28,x-q.x)),y:Math.max(-28,Math.min(28,y-q.y))};
+ const far=32*laneK(lane),off={x:Math.max(-far,Math.min(far,x-q.x)),y:Math.max(-far,Math.min(far,y-q.y))};
  S.units.push({id:newId(),side,kind,lane,x,y,off,hp,max:hp,r,cd:0,...(items.length?{items:[...items]}:{}),...(UNITS[kind].skill?{energy:UNITS[kind].skill.start||0}:{}),...(UNITS[kind].sneak?{veil:HIDDEN}:{})});
 }
 // 한 번 배치하면 여러 마리가 다니는 유닛(UNITS의 pack)이 설 자리: 배치한 곳을 가운데로 길을 가로질러 나란히. 다른 유닛은 그 자리 하나
@@ -239,7 +248,8 @@ function gainStacks(){
 }
 function endRound(){
  sel=drag=null;S.phase='prep';S.round++;S.t=PREP;S.turn=0;aim=false;S.hells=[];S.chips=[];S.bushes=[];S.orders=[];S.falls=[];S.stones=[];S.nulls=[];
- S.p.forEach(P=>{P.gold+=GOLD[S.round-1];P.last=null;P.heat=0;P.disarm=false;P.gates=[];P.used=[];P.casts={};P.loan=null;P.towers.forEach(t=>t.shift=false)});spellRest(0,Infinity);spellRest(1,Infinity);vowPrep(0);vowPrep(1); // 건물의 체력은 회복되지 않고 그대로 이어짐
+ S.posts.forEach(p=>{p.paid=null;p.run=0}); // 윗길 거점의 골드는 다시 처음부터
+ S.p.forEach(P=>{P.gold+=GOLD[S.round-1];P.last=null;P.heat=0;P.disarm=P.fell=false;P.gates=[];P.used=[];P.casts={};P.loan=null;P.towers.forEach(t=>{t.shift=false;t.aim=t.pour=null;t.heat=0})});spellRest(0,Infinity);spellRest(1,Infinity);vowPrep(0);vowPrep(1); // 건물의 체력은 회복되지 않고 그대로 이어짐
  if(!S.pvp)aiShop();
  for(let side=0;side<2;side++)tell(side,S.round+'라운드 준비 시간입니다. 골드가 지급되었습니다.'+(S.round==2?' 이제 아랫길에도 배치할 수 있습니다.':'')+(NATIONS[S.p[side].nation].tiers[S.round-1]?' '+S.round+'티어가 해금되었습니다.':''));
 }
@@ -279,13 +289,13 @@ function chillUp(t,time=CHILL.time){
  if(unit&&iced(side)&&Math.random()<FROST.rate)stunUp(side,t,FROST.stun);
 }
 function stunUp(side,t,time){if(!(t.stun>time))daze(side,t,'stun',time)} // 더 길게 남은 기절은 줄이지 않음
-// 화상: 걸린 적은 1초마다 화염 속성 피해를 받고 회복량이 줄어듦. 다시 걸리면 시간만 다시 셈. t.flame: 남은 시간
+// 화상: 걸린 적은 PACE초마다 화염 속성 피해를 받고 회복량이 줄어듦. 다시 걸리면 시간만 다시 셈. t.flame: 남은 시간
 function kindle(t){if(t.hp<=0)return;if(!(t.flame>0))t.flameTick=0;t.flame=BURN.time}
 const healRate=t=>t.flame>0?BURN.heal:1; // 받는 회복량의 배수. 회복하는 것을 새로 만들 때 healUnit과 healBase를 거치지 않으면 직접 곱할 것
 function igniteStep(towers,dt){
  const{dmg,raze,vsChill}=BURN;
  for(const t of[...S.units,...towers,S.p[0].base,S.p[1].base,...(S.dragon?[S.dragon]:[])]){
-  if(!(t.flame>0)||t.hp<=0)continue;t.flame-=dt;t.flameTick+=dt;if(t.flame<=1e-6){t.flame=0;t.flared=true}if(t.flameTick<.999)continue;
+  if(!(t.flame>0)||t.hp<=0)continue;t.flame-=dt;t.flameTick+=dt;if(t.flame<=1e-6){t.flame=0;t.flared=true}if(t.flameTick<PACE-.001)continue;
   t.flameTick=0;scorch(t,(t.base||BUILDINGS[t.kind]?raze:dmg)*(t.chill>0?vsChill:1),false,'fire',{k:'fire',w:.6,soft:true})}
  flareStep(towers);
 }
@@ -322,8 +332,8 @@ const stopped=u=>u.sleep>0||u.stun>0;
 function note(o,text,col){S.fx.push({x:o.x,y:o.y,text,col,life:1})}
 // 피해 굴림. 확률과 배수는 config.js의 ROLL. 게임의 모든 피해는 swing, strike(공격)나 scorch(주문, 스킬, 폭발, 불)를 거침
 const dice=()=>(rand(6)+rand(6)+2)/7;
-// 회복 굴림: 적힌 회복량은 평균값이고, 피해와 같은 주사위(0.29~1.71배)만 곱함. 한 번에 회복하는 것은 n*dice(), 계속 회복하는 것은 1초 회복량*mendRoll(대상, 종류, dt)로 1초마다 새로 굴림
-function mendRoll(o,key,dt){const m=o.mending||(o.mending={}),f=m[key]||(m[key]={t:0,k:1});if(f.t<=1e-6){f.t+=1;f.k=dice()}f.t-=dt;return f.k*dt}
+// 회복 굴림: 적힌 회복량은 평균값이고, 피해와 같은 주사위(0.29~1.71배)만 곱함. 한 번에 회복하는 것은 n*dice(), 계속 회복하는 것은 1초 회복량*mendRoll(대상, 종류, dt)로 PACE초마다 새로 굴림 (회복 속도도 PACE로 나뉨)
+function mendRoll(o,key,dt){const m=o.mending||(o.mending={}),f=m[key]||(m[key]={t:0,k:1});dt/=PACE;if(f.t<=1e-6){f.t+=1;f.k=dice()}f.t-=dt;return f.k*dt}
 let rolled=1; // 마지막 명중 굴림의 결과(배수). 타격 이펙트(battle.js의 clash)에만 씀
 const rollHit=(crit,hard,miss)=>{const r=Math.random();return r>=1-crit?ROLL.crit:r<miss?0:r>=1-crit-hard?ROLL.hard:1}; // crit이 1이면 빗나가지 않음
 const rollSave=()=>{const r=Math.random();return r<ROLL.save?ROLL.low:r>=1-ROLL.save?ROLL.high:1};
@@ -332,9 +342,9 @@ function hit(t,n,k){const u=UNITS[t.kind];n=Math.max(0,n-(u&&u.armor||0));const 
 // 공격 한 번(유닛, 건물, 본부, 드래곤). 빗나가면 아무 일도 없고 false. 빙결이나 기절처럼 맞은 뒤의 효과는 true일 때만 줄 것
 // miss: 빗나갈 확률. ROLL.miss에, 유닛은 밀집으로 늘어난 만큼(u.jam), 원거리 유닛이 찰흙 골렘과 룬 골렘을 공격할 때는 UNITS의 dodge를 더함. 휠윈드를 도는 유닛은 누가 공격하든 더 잘 피함
 // side: 공격한 진영 (드래곤은 없음), harsh: 치명타일 때 더 곱하는 값 (밀집. 유닛의 공격에만)
-// els: 피해의 속성 목록 (fire, ice)
+// els: 피해의 속성 목록 (fire, ice). 후퇴하는 유닛은 누가 공격하든 치명타를 더 잘 맞음
 function swing(t,n,crit,hard,miss,side,harsh,...els){
- const r=rolled=rollHit(crit,hard,miss+(t.whirl>0&&!stopped(t)?SPELLS.whirl.dodge:0));if(!r){note(t,'빗나감','#c3ccd8');return false}
+ const r=rolled=rollHit(crit+(t.retreat?TACTICS.retreat.crit:0),hard,miss+(t.whirl>0&&!stopped(t)?SPELLS.whirl.dodge:0));if(!r){note(t,'빗나감','#c3ccd8');return false}
  if(t.miracle>0&&r<ROLL.crit)return true; // 불멸: 치명타가 아니면 피해가 없음 (빙결 같은 부가 효과는 걸림)
  const big=r===ROLL.crit,P=S.p[side],d=hit(t,n*r*(big&&P?.quests.critmax?.done?CRIT_BOOST:1)*(big?harsh:1),dice());tally(t,d,els);
  if(big){note(t,'치명타! '+Math.round(d),'#ffb03a');if(P)questStep(side,(g,v)=>g.type=='crit'?v+d:v)}
@@ -342,7 +352,7 @@ function swing(t,n,crit,hard,miss,side,harsh,...els){
 }
 // 건물과 본부(b)의 공격. sure: 반드시 치명타, from: 다른 곳에서 번진 피해면 그 가운데(타격 이펙트에만 씀)
 function shot(b,t,atk,sure,el,from){
- const guarded=t.shield>0||t.miracle>0,ok=swing(t,atk*farGuard(t),sure?1:CRIT,ROLL.hardTower,ROLL.miss,b.side,1,el);
+ const guarded=t.shield>0||t.miracle>0,ok=swing(t,atk*farGuard(t),sure?1:CRIT,ROLL.hardTower,ROLL.miss,b.side,1,el);resent(t,b);
  clash(b,t,guarded,t.hp<=0,atk,el,from);return ok;
 }
 // 속성 피해를 퀘스트에 셈. 화상을 입히는 피해와 화상은 화염(fire), 빙결을 입히는 피해는 냉기(ice). 화면에 뜨는 숫자 그대로 셈 (남은 체력보다 큰 피해도 그대로)
@@ -358,14 +368,14 @@ function scorch(t,n,show,el,by){ // el: 피해의 속성, by: 타격 이펙트 {
 // 화염 장벽이 설 자리(길 가운데와 방향). 쓸 수 없으면 까닭을 글로 돌려줌
 function firewallSpot(side,x,y){
  const n=[0,1,2].filter(laneOpen).map(l=>near(l,{x,y})).sort((a,b)=>a.d-b.d)[0];
- if(n.d>SPELLS.firewall.r)return'화염 장벽은 길 위에만 세울 수 있습니다. 길 위를 누르세요.';
+ if(n.d>SPELLS.firewall.r*laneK(n.l))return'화염 장벽은 길 위에만 세울 수 있습니다. 길 위를 누르세요.';
  const q=onLane(n.l,{x,y});
  if(nulled(side,q))return'상대의 무효화 영역 안에는 주문을 쓸 수 없습니다.';
  return litLong(side,q)?q:'시야가 '+SPELLS.firewall.lit+'초 이상 이어진 곳에만 쓸 수 있습니다.';
 }
 // 유닛(드래곤 포함)의 공격. 빗나가면 false
 function strike(u,tg,atk,mult=1,sure=false,basic=true,el,from){ // sure: 반드시 치명타, basic: 기본 공격 (장인의 검이 적용됨), from: 다른 곳에서 번진 피해면 그 가운데
- const n=atk*mult*(u.wither>0?SPELLS.wither.weak:1)*(UNITS[u.kind]?.range>=50?farGuard(tg):1),crit=sure?1:CRIT+preyCrit(u,tg)+(UNITS[u.kind]&&inAura(u)?UNITS.commander.skill.aura.crit:0)+postCrit(u)+(UNITS[u.kind]?.crit||0)+(u.edge||0)+(u.gust||0)+gearOf(u,'crit')+BOON.crit*boon(u.side,'justice')+(UNITS[u.kind]?.race=='undead'?BOON.undead*boon(u.side,'forbidden'):0); // 금기된 타락의 맹세: 언데드만
+ const n=atk*mult*(u.wither>0?SPELLS.wither.weak:1)*(UNITS[u.kind]?.range>=50?farGuard(tg):1),crit=sure?1:CRIT+preyCrit(u,tg)+(UNITS[u.kind]&&inAura(u)?UNITS.commander.skill.aura.crit:0)+(UNITS[u.kind]?.crit||0)+hillCrit(u)+(u.edge||0)+(u.gust||0)+gearOf(u,'crit')+BOON.crit*boon(u.side,'justice')+(UNITS[u.kind]?.race=='undead'?BOON.undead*boon(u.side,'forbidden'):0); // 금기된 타락의 맹세: 언데드만
  const alive=tg.hp>0,had=Math.max(0,tg.hp)+(tg.shield||0),guarded=tg.shield>0||tg.miracle>0;
  const ok=swing(tg,n,crit,ROLL.hardUnit,ROLL.miss+(u.jam||0)+(UNITS[u.kind]?.range>=50&&UNITS[tg.kind]?.dodge||0),u.side,UNITS[u.kind]?1+(tg.mob||0):1,el,u.ignite>0&&'fire');clash(u,tg,guarded,alive&&tg.hp<=0,atk*mult,el,from); // 타격 이펙트와 소리
  if(!ok)return false;
@@ -383,6 +393,8 @@ function gainPool(side,n){const P=S.p[side],m=NATIONS[P.nation].mana;if(!m)retur
 // 턴이 시작될 때 얻는 마나. '마나 순환'을 완료했고 마나가 적으면 더 얻음
 const turnMana=side=>{const P=S.p[side],n=NATIONS[P.nation].mana?.turn||0;return n&&P.quests.manaflow?.done&&P.mana<=MANA_FLOW.below?n+MANA_FLOW.mana:n};
 // 룬 장벽: 이 진영이 주문을 쓸 때마다 체력을 회복 (회복 굴림)
+// 턴이 시작될 때 제자리에 굳어 있는 수호상의 체력 회복. 깨어나 있으면(home이 있으면) 회복하지 않음
+function stoneRest(side){for(const t of S.p[side].towers){const h=BUILDINGS[t.kind].wake?.heal;if(!h||t.lane===null||t.home||t.hp<=0||t.hp>=t.max)continue;const n=Math.min(t.max-t.hp,h*dice()*healRate(t));t.hp+=n;note(t,'+'+Math.ceil(n),'#8df09a')}}
 function regrow(side){for(const t of S.p[side].towers){const h=BUILDINGS[t.kind].regrow;if(!h||t.lane===null||t.hp<=0||t.hp>=t.max)continue;const n=Math.min(t.max-t.hp,h*dice()*healRate(t));t.hp+=n;note(t,'+'+Math.ceil(n),'#8df09a');questMend(side,n)}}
 const overloaded=(P,k)=>!!SPELLS[k].el&&P.last===SPELLS[k].el;
 const isFree=(P,k)=>!!P.free&&!!SPELLS[k].mana&&!P.free.used.includes(k); // 마력 폭주로 마나가 들지 않는 주문인지
@@ -397,7 +409,7 @@ const spellReady=(P,k)=>P.loan===k||canTry(P,k)&&hasMana(P,k)&&spellLeft(P,k)>0&
 // 다다음 턴 시작까지 남은 시간. 마지막 턴에는 다음 턴이 없으므로 TURN초마다 턴이 바뀌는 것으로 계산
 const holdTime=()=>(S.t>0?S.t:(S.t%TURN+TURN)%TURN)+TURN;
 // 휠윈드를 받을 수 있는 유닛: 근접 유닛만. 자폭하는 광신도, 공격하지 않는 환영과 상자를 든 유닛, 이미 돌고 있는 유닛은 제외
-const canWhirl=u=>UNITS[u.kind].range<50&&!UNITS[u.kind].blast&&!u.phantom&&!u.chest&&!(u.whirl>0)&&!(u.breath>0);
+const canWhirl=u=>UNITS[u.kind].range<50&&!UNITS[u.kind].blast&&!u.phantom&&!u.chest&&!(u.whirl>0)&&!(u.breath>0)&&!u.retreat;
 // 아군 주문을 (x,y)에 쓸 때 효과를 받을 유닛. single이면 가장 가까운 1명
 function blessed(side,k,x,y){
  const sp=SPELLS[k],at={x,y},list=S.units.filter(u=>u.side==side&&u.hp>0&&dist(u,at)<sp.r+u.r&&!(k=='sacrifice'&&u.hp<u.max-1e-6)&&!(k=='solo'&&u.solo)&&!(k=='whirl'&&!canWhirl(u))&&!(k=='ignite'&&(u.phantom||u.chest||UNITS[u.kind].star))&&!(k=='haste'&&u.phantom)&&!(sp.single&&nulled(side,u))); // 일당백은 이미 걸린 유닛에게 다시 쓰지 않음
@@ -424,11 +436,12 @@ const canAscend=(side,x,y)=>gravesIn(x,y,SPELLS.ascend.r).length>0||soulList(x,y
 // 주문 사용. 쓰지 못했으면 false (아군 주문은 범위 안에 아군이, 되살리기와 성불과 성역은 무덤이 모자라면 쓰지 않음)
 // i는 같은 주문을 여러 개 가졌을 때 쓸 주문의 순서. LOAN이면 1회용 주문(마나가 들지 않고, 쓰면 사라짐. 학회의 과부하는 늘어남). 없으면 1회용 주문, 준비된 것 중 첫 번째 순서로 고름
 // to, ids: 공간 이동으로 갈 길과 미리 고른 유닛의 번호. ids가 있으면 (x,y)는 그 유닛들의 한가운데이고, 너무 멀리 흩어진 유닛은 뺌
+const logCast=(P,k,left)=>{P.log=[...P.log.slice(-5),{id:(P.log.at(-1)?.id||0)+1,k,left}]};
 function cast(side,k,x,y,i=S.p[side].loan===k?LOAN:S.p[side].spells[k].findIndex(c=>c<=0),to,ids){
  const P=S.p[side],sp=SPELLS[k],loan=i===LOAN&&P.loan===k,inside=t=>dist(t,{x,y})<sp.r+t.r;
  if(k=='surge'){ // 마력 폭주: 쓸 곳을 고르지 않음. 남은 효과가 있으면 처음부터 다시 셈
   if(S.over||S.phase!='round'||!P.surge)return false;
-  P.surge=false;P.free={n:sp.count,used:[]};note(P.base,'마력 폭주!',sp.line);S.fx.push({side,x:P.base.x,y:P.base.y,r:P.base.r+30,life:.8,line:sp.line,fill:sp.fill});attuneAll(side);regrow(side);return true}
+  P.surge=false;P.free={n:sp.count,used:[]};note(P.base,'마력 폭주!',sp.line);S.fx.push({side,x:P.base.x,y:P.base.y,r:P.base.r+30,life:.8,line:sp.line,fill:sp.fill});logCast(P,k,null);attuneAll(side);regrow(side);return true}
  if(S.over||S.phase!='round'||!loan&&(!(P.spells[k][i]<=0)||!hasMana(P,k)||!canTry(P,k)||!spellLeft(P,k))||spellShut(side,k)||sp.toll&&P.base.hp<=sp.toll)return false; // 본부의 체력을 다 쓰는 저주는 쓸 수 없음
  if(sp.graves&&gravesIn(x,y,sp.r).length<sp.graves)return false;
  if(sp.sight&&!seenBy(eyes(side),{x,y}))return false;
@@ -487,7 +500,9 @@ function cast(side,k,x,y,i=S.p[side].loan===k?LOAN:S.p[side].spells[k].findIndex
  breakVow(side,k);
  for(const u of runes)if(S.units.includes(u)){u.runed=true;note(u,'충전!','#c9b0ff')} // 룬 골렘
  if(loan){P.loan=null;if(NATIONS[P.nation].mana&&sp.el){P.last=sp.el;P.heat=heat}}else if(sp.mana){if(isFree(P,k)){P.free.used.push(k);if(--P.free.n<=0)P.free=null}P.mana-=cost;P.last=sp.el;P.heat=heat}else{P.spells[k][i]=locked()?SPELL_WAIT:Math.max(0,S.t);P.casts[k]=(P.casts[k]||0)+1}
+ if(!loan)delete P.spellPaid[k]; // 한 번이라도 쓰면 원래 가격에 팔림
  if(!loan&&!P.tried.includes(k))P.tried.push(k);
+ logCast(P,k,loan||!sp.uses?null:spellLeft(P,k));
  P.recent=k;if(!P.used.includes(k))P.used.push(k);
  questStep(side,(g,n)=>g.type=='cast'&&g.kind==k?n+1:n);
  attuneAll(side);regrow(side);return true;
@@ -510,7 +525,7 @@ function burst({k,side,x,y}){
   .forEach(t=>{if(t.hp<=0||dist(t,{x,y})>=sp.r+t.r)return;scorch(t,(sp.raze&&(t.base||BUILDINGS[t.kind])?sp.raze:sp.dmg)*(sp.vsChill&&t.chill>0?sp.vsChill:1),true,sp.el,{k:'fire',from:{x,y}});if(sp.el=='fire')kindle(t)});
  S.fx.push({boom:true,x,y,r:sp.r,life:.6,side},{id:newId(),clash:'blast',res:'hit',w:sp.r/70,a:0,to:0,side,x,y,life:.3,full:.3}); // blast: 폭발음
 }
-// 1, 2라운드의 마지막 턴이 시작되고 20초가 지나면 위치 사수를 쓸 수 없음 (유닛이 계속 서 있어 라운드가 끝나지 않는 것을 막음)
+// 1, 2라운드의 마지막 턴이 시작되고 한 턴의 시간(TURN)이 지나면 위치 사수를 쓸 수 없음 (유닛이 계속 서 있어 라운드가 끝나지 않는 것을 막음)
 const standOver=()=>locked()&&S.t<=0;
 // 총동원령: 준비 시간에도 쓸 수 있고, 라운드가 바뀌어도 해제할 때까지 이어짐. 마지막 턴에는 더 출격하지 않으므로 해제만 가능
 const canMuster=side=>{const P=S.p[side];return!S.over&&!S.waiting&&!!NATIONS[P.nation].tactics?.includes('muster')&&(P.muster||!locked())};
@@ -521,56 +536,118 @@ function muster(side){
  else{P.roster.filter(u=>UNITS[u.kind].levy).forEach(u=>ungear(side,u));P.roster=P.roster.filter(u=>!UNITS[u.kind].levy)} // 이미 출격한 왕실 보병은 전장에 남고, 본부는 이번 턴이 끝날 때까지 공격하지 못함
  return true;
 }
-// 왕실 보병이 출격한 턴에는 본부가 공격하지 못함. 1, 2라운드의 마지막 턴이 길어지면 20초 뒤 턴이 바뀐 것으로 보고 다시 공격함
+// 왕실 보병이 출격한 턴에는 본부가 공격하지 못함. 1, 2라운드의 마지막 턴이 길어지면 TURN초 뒤 턴이 바뀐 것으로 보고 다시 공격함
 const disarmed=side=>S.phase=='round'&&S.p[side].disarm&&S.t>0;
 // 전술 사용. 쓰지 못했으면 false. S.orders: 위치 사수를 명령한 곳. 유닛의 u.stand.o가 자신을 멈춘 곳을 가리킴
 function command(side,k,x,y){
- if(k=='muster')return muster(side);
+ if(k=='muster'){if(!muster(side))return false;S.p[side].roster.filter(u=>UNITS[u.kind].levy&&u.lane===null).forEach(u=>musterMid(side,u));return true} // 받은 왕실 보병은 바로 가운데 길에 배치됨 (AI는 muster를 부르고 스스로 배치함)
  const list=NATIONS[S.p[side].nation]?.tactics,at={x,y};
- if(S.over||S.phase!='round'||!list||!list.includes(k))return false;
+ if(S.over||S.waiting||!list||!list.includes(k))return false; // 준비 시간에도 미리 놓거나 지울 수 있음
  const tc=TACTICS[k];
- if(k=='stand'){
+ if(k=='retreat'){if(!fallBack(side,at))return false}
+ else if(k=='stand'){
   if(standOver()||S.orders.filter(o=>o.side==side).length>=tc.max||![0,1,2].some(l=>near(l,at).d<tc.r))return false;
   S.orders.push({side,x,y,r:tc.r});
  }else{
   // 멈춘 유닛이 1명이라도 범위 안에 있거나, 명령한 곳의 가운데가 범위 안이면 그곳의 명령이 끝남
-  const done=S.orders.filter(o=>o.side==side&&(dist(o,at)<tc.r||S.units.some(u=>u.stand&&u.stand.o===o&&u.hp>0&&dist(u,at)<tc.r+u.r)));
+  const done=S.orders.filter(o=>o.side==side&&(dist(o,at)<tc.r||S.units.some(u=>(u.stand||u.retreat)?.o===o&&u.hp>0&&dist(u,at)<tc.r+u.r)));
   if(!done.length)return false;endStand(done);
  }
  S.fx.push({spell:true,x,y,r:tc.r,life:SPELL_SHOW*(S.pvp?1:speed||1),side,line:tc.line,fill:tc.fill});
  return true;
 }
-function endStand(done){S.orders=S.orders.filter(o=>!done.includes(o));for(const u of S.units)if(u.stand&&done.includes(u.stand.o))u.stand=null}
+function endStand(done){S.orders=S.orders.filter(o=>!done.includes(o));for(const u of S.units){if(u.stand&&done.includes(u.stand.o))u.stand=null;if(u.retreat&&done.includes(u.retreat.o))u.retreat=null}}
+// 후퇴 명령. u.retreat: 물러나는 중인 유닛의 {o:모일 곳(S.orders), wall:그 앞의 아군 설치물, s:멈출 곳(길을 따라 잰 거리)}
+const canRetreat=side=>S.phase=='round'&&!S.over&&!S.waiting&&!standOver()&&!S.p[side].fell;
+// 길마다 물러날 유닛과 모일 곳 [{l,units,wall,s,x,y}]. x, y는 모일 곳의 가운데. 상자를 든 유닛, 환영, 휠윈드나 불 뿜기 중인 유닛, 이미 물러나는 유닛과, 모일 곳보다 앞에 있지 않은 유닛은 제외
+function retreatPlan(side,at){
+ const{r,back,home,behind}=TACTICS.retreat,dir=side?-1:1,plan=[];
+ for(const l of[0,1,2]){
+  const L=len(l),deep=p=>side?L-project(l,p):project(l,p),along=d=>side?L-d:d; // deep: 본부에서 길을 따라 잰 거리
+  const near=S.units.filter(u=>u.side===side&&u.lane===l&&u.hp>0&&!u.chest&&!u.phantom&&!u.retreat&&!(u.whirl>0)&&!(u.breath>0)&&dist(u,at)<r+u.r);if(!near.length)continue;
+  const from=deep(at),to=Math.max(home,from-back);
+  const wall=S.p[side].towers.filter(t=>t.dir&&t.lane===l&&t.hp>0&&deep(t)<from&&deep(t)>to-behind).sort((a,b)=>deep(b)-deep(a))[0];
+  const stop=wall?deep(wall)-wallT(wall)-14:to,units=near.filter(u=>deep(u)-stop>=20);if(!units.length)continue;
+  plan.push({l,units,wall,s:along(stop),...point(l,along(Math.max(40,wall?deep(wall)-behind:to)))});
+ }
+ return plan;
+}
+// 모일 곳은 그 길의 유닛만 멈추는 위치 사수(o.lane)가 됨. 바로 그 자리에 이미 위치 사수가 있으면 함께 씀
+function fallBack(side,at){
+ if(!canRetreat(side))return false;
+ const plan=retreatPlan(side,at),mine=S.orders.filter(o=>o.side===side),old=p=>mine.find(o=>(o.lane===undefined||o.lane===p.l)&&dist(o,p)<40);
+ if(!plan.length||mine.length+plan.filter(p=>!old(p)).length>TACTICS.stand.max)return false;
+ const used=[];
+ for(const p of plan){
+  let o=old(p);if(!o)S.orders.push(o={side,x:p.x,y:p.y,r:TACTICS.stand.r,lane:p.l});
+  o.fought=true;o.calm=0;used.push(o); // 도착하면 진형을 갖춤
+  for(const u of p.units){u.stand=null;u.retreat={o,wall:p.wall,s:p.s}}
+ }
+ // 물러난 자리에 아무도 남지 않은 위치 사수는 끝남 (다시 전진할 때 그곳에서 또 멈추지 않게)
+ endStand(mine.filter(o=>!used.includes(o)&&dist(o,at)<TACTICS.retreat.r&&!S.units.some(u=>u.hp>0&&u.stand?.o===o)));
+ return S.p[side].fell=true;
+}
+// 물러나는 동안에는 공격, 스킬, 수리를 하지 않음. 다 오면 그 자리에서 위치 사수로 멈춤
+function retreatStep(u,dt){
+ const t=u.retreat,dir=u.side?-1:1;
+ if((project(u.lane,u)-t.s)*dir>3){const p=point(u.lane,t.s);walk(u,nextSpot(u,-dir)||{x:p.x+u.off.x,y:p.y+u.off.y},dt);return}
+ u.retreat=null;u.stand={o:t.o,wall:t.wall,s:null};u.halt=true;u.face=nextSpot(u,dir)||S.p[1-u.side].base;
+}
 // 위치 사수 범위에 있거나 들어온 유닛에게 멈출 곳을 정해 줌. 근접 유닛은 길을 따라 조금 더 앞, 원거리 유닛은 그 자리. 범위 안에 아군 설치물이 있으면 모두 그 바로 뒤(여러 개면 가장 앞의 것). 이미 설치물을 지나간 유닛은 그 자리
 function joinStand(u){
- if(u.stand)return;const o=S.orders.find(o=>o.side==u.side&&dist(o,u)<o.r+u.r);if(!o)return;
+ if(u.stand)return;const o=S.orders.find(o=>o.side==u.side&&(o.lane===undefined||o.lane===u.lane)&&dist(o,u)<o.r+u.r);if(!o)return;
  const dir=u.side?-1:1,at=t=>project(u.lane,t);
- const walls=S.p[u.side].towers.filter(t=>t.dir&&t.lane===u.lane&&t.hp>0&&dist(t,o)<o.r+WALL_T);
+ const walls=S.p[u.side].towers.filter(t=>t.dir&&t.lane===u.lane&&t.hp>0&&dist(t,o)<o.r+wallT(t));
  const wall=walls.filter(t=>along(t,u)*dir<0).sort((a,b)=>(at(b)-at(a))*dir)[0];
  const step=UNITS[u.kind].range<50&&!walls.length?Math.max(40,Math.min(len(u.lane)-40,at(u)+dir*TACTICS.stand.ahead)):null;
- u.stand={o,wall,s:wall?at(wall)-dir*(WALL_T+u.r+3):step}; // s가 null이면 다 온 것
+ u.stand={o,wall,s:wall?at(wall)-dir*(wallT(wall)+u.r+3):step}; // s가 null이면 다 온 것
 }
 // 설치물 뒤에 선 유닛(위치 사수, 수리 중인 공병)이 서로 밀려 설치물 앞으로 나가지 않게 함
 function keepBehind(){
- for(const u of S.units){const w=u.stand&&u.stand.wall||u.fix;if(!w||!w.dir||w.hp<=0)continue; // 건물을 수리하는 장인은 제외
-  const dir=u.side?-1:1,over=along(w,u)*dir+WALL_T+u.r+1;if(over>0&&over<=2*(WALL_T+u.r)+2){u.x-=w.dir.x*over*dir;u.y-=w.dir.y*over*dir}}
+ for(const u of S.units){const w=u.stand&&u.stand.wall||u.halt&&u.fix;if(!w||!w.dir||w.hp<=0)continue; // 건물을 수리하는 장인은 제외
+  const dir=u.side?-1:1,over=along(w,u)*dir+wallT(w)+u.r+1;if(over>0&&over<=2*(wallT(w)+u.r)+2){u.x-=w.dir.x*over*dir;u.y-=w.dir.y*over*dir}}
 }
-// 멈춘 유닛이 다가가 싸울 적: 위치 사수 범위 안의 가장 가까운 적 유닛. 근접 유닛은 AGGRO 안의 적만, 원거리 유닛은 범위 안이면 거리와 관계없음. 앞을 막은 아군 설치물이 남아 있으면 그 안쪽으로 들어온 적만
+// f가 위치 사수 o로 멈춘 유닛을 공격하고 있는지. f.at: 이번 순간 사거리 안에 겨눈 것 (battle.js의 step)
+const besets=(f,o)=>f.at?.stand?.o===o&&f.at.hp>0||!!UNITS[f.kind].star&&!f.phantom&&S.units.some(u=>u.stand?.o===o&&u.hp>0&&dist(u,f)<UNITS[f.kind].star.r+u.r);
+// 멈춘 유닛이 다가가 싸울 가장 가까운 적 유닛. 범위 안의 적(근접 유닛은 AGGRO 안만)과, 범위 밖 chase 안에서 이곳의 아군을 공격하는 적. 한번 쫓기 시작한 적은 chase를 벗어날 때까지 쫓음
+// 앞을 막은 아군 설치물이 남아 있으면 그 안쪽으로 들어온 적만
 function standFoe(u,foes){
- const{o,wall}=u.stand,dir=u.side?-1:1;let tg=null,best=UNITS[u.kind].range<50?AGGRO:1e9;
- for(const f of foes){if(!UNITS[f.kind]||f.hp<=0||dist(f,o)>=o.r+f.r||wall&&wall.hp>0&&along(wall,f)*dir>=0)continue;const d=gapTo(u,f);if(d<=best){best=d;tg=f}}
+ const t=u.stand,{o,wall}=t,dir=u.side?-1:1;let tg=null,best=1e9;
+ for(const f of foes){if(!UNITS[f.kind]||f.hp<=0||wall&&wall.hp>0&&along(wall,f)*dir>=0)continue;
+  const d=gapTo(u,f),out=dist(f,o)-f.r-o.r;
+  if(d<best&&(out<0&&(isFar(u)||d<=AGGRO)||out<TACTICS.stand.chase&&(f===t.foe||besets(f,o)))){best=d;tg=f}}
  return tg;
 }
-// 싸우고 있지 않은 유닛이 멈출 곳까지 걸어가거나 멈춰 있음. 범위 안의 적에게는 사거리가 닿을 때까지 다가가고, 적이 없어지면 있던 자리(t.back)로 돌아옴
+// 싸우고 있지 않은 유닛이 멈출 곳까지 걸어가거나 멈춰 있음. 적에게는 사거리가 닿을 때까지 다가가고, 적이 없어지면 자기 자리(t.back)로 돌아옴
 function keepStand(u,foes,dt){
- const t=u.stand,spot=()=>{const p=point(u.lane,t.s);return{x:p.x+u.off.x,y:p.y+u.off.y}},foe=standFoe(u,foes);
+ const t=u.stand,dir=u.side?-1:1,spot=()=>{const p=point(u.lane,t.s);return{x:p.x+u.off.x,y:p.y+u.off.y}},foe=t.foe=standFoe(u,foes);
  if(foe){t.back=t.back||(t.s===null?{x:u.x,y:u.y}:spot());t.s=null;t.away=true;walk(u,foe,dt);return}
- if(t.away){if(dist(u,t.back)<=12)t.away=false;else{walk(u,t.back,dt);return}} // t.back은 처음 자리를 계속 기억함(싸울 때마다 조금씩 밀리지 않게)
+ if(t.away){if(dist(u,t.back)<=6){t.away=false;u.face=nextSpot(u,dir)||S.p[1-u.side].base}else{walk(u,t.back,dt);return}} // 돌아오면 다시 적 쪽을 봄
  if(t.s!==null){
-  const s=project(u.lane,u),dir=u.side?-1:1,goal=spot();
+  const s=project(u.lane,u),goal=spot();
   if((t.s-s)*dir<=3||dist(u,goal)<=5)t.s=null;else{walk(u,goal,dt);return}
  }
  u.halt=true;
 }
-// 20턴부터 매 턴 공격력 증가. 1, 2라운드의 마지막 턴이 길어지면 20초마다 턴이 바뀌는 것으로 계산 (서로 회복만 하며 끝나지 않는 것을 막음)
+// 위치 사수마다 전투가 끝났는지 살펴, 끝나면 진형을 갖추게 함. 한 번 싸운 곳(o.fought)은 나중에 들어온 유닛도 진형에 넣음
+function standStep(dt){
+ for(const o of S.orders){
+  const held=S.units.filter(u=>u.stand?.o===o&&u.hp>0&&!u.chest);
+  if(held.some(u=>u.fighting||u.stand.foe?.hp>0)){o.fought=true;o.calm=0;continue}
+  o.calm=(o.calm||0)+dt;if(!o.fought||o.calm<.5)continue; // 적이 잠깐 끊긴 것이면 자리를 옮기지 않음
+  if(o.calm-dt<.5||held.some(u=>!u.stand.formed))for(const l of[0,1,2])for(const wall of new Set(held.filter(u=>u.lane===l).map(wallOf)))formUp(o,l,wall,held.filter(u=>u.lane===l&&wallOf(u)===wall));
+ }
+}
+const wallOf=u=>u.stand.wall?.hp>0?u.stand.wall:null;
+// 진형: 근접 유닛이 앞줄, 원거리 유닛이 뒷줄. 설치물이 있으면 그 바로 뒤부터, 없으면 사수 범위의 가운데를 중심으로 섬. 줄이 많으면 범위를 벗어나지 않게 간격을 좁힘
+const FORM={row:4,gap:24,side:20};
+function formUp(o,l,wall,list){
+ const dir=o.side?-1:1,k=laneK(l),n=near(l,o),half=Math.sqrt(Math.max(0,o.r*o.r-n.d*n.d))*.85,ahead=u=>project(l,u)*dir;
+ const across=u=>{const q=onLane(l,u);return(u.y-q.y)*q.dir.x-(u.x-q.x)*q.dir.y},rows=[];
+ for(const far of[false,true]){const part=list.filter(u=>isFar(u)===far).sort((a,b)=>ahead(b)-ahead(a));while(part.length)rows.push(part.splice(0,FORM.row).sort((a,b)=>across(a)-across(b)))}
+ const lead=wall?project(l,wall)-dir*(wallT(wall)+14):null,room=wall?Math.max(0,(lead-n.s)*dir+half):2*half,gap=Math.min(FORM.gap,room/Math.max(1,rows.length-1)),front=wall?lead:n.s+dir*gap*(rows.length-1)/2;
+ rows.forEach((row,i)=>{const q=onLane(l,point(l,Math.max(40,Math.min(len(l)-40,front-dir*gap*i))));
+  row.forEach((u,j)=>{const w=(j-(row.length-1)/2)*FORM.side*k;Object.assign(u.stand,{back:{x:q.x-q.dir.y*w,y:q.y+q.dir.x*w},s:null,away:true,formed:true})})});
+}
+// 20턴부터 매 턴 공격력 증가. 1, 2라운드의 마지막 턴이 길어지면 TURN초마다 턴이 바뀌는 것으로 계산 (서로 회복만 하며 끝나지 않는 것을 막음)
 const power=()=>{const n=S.turn+(S.phase=='round'&&S.t<=0?1+Math.floor(-S.t/TURN):0);return n>=20?1+.1*(n-19):1};

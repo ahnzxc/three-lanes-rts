@@ -108,7 +108,28 @@ button.on{border-color:#f2c14e}
 #omen span{font-size:clamp(13px,1.5vw,18px);color:#fff;text-shadow:0 0 4px #000,0 1px 3px #000}
 @keyframes omen{0%{opacity:0;transform:scale(1.35)}9%{opacity:1;transform:none}82%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-14px)}}
 #warn{position:absolute;right:6px;top:6px;padding:4px 10px;border:2px solid #ff6b6b;border-radius:8px;background:#3a1216e6;color:#ffd0c8;font-size:12px;font-weight:700;pointer-events:none}
-@media (prefers-reduced-motion:reduce){#omen.show{animation:none}}
+/* 상대의 주문 목록과, 상대가 주문을 썼을 때의 알림. 좁은 화면은 지도 오른쪽 아래에서 위로, 넓은 화면은 오른쪽 위에서 아래로 쌓임 */
+#foeBox{position:absolute;right:6px;bottom:6px;z-index:1;width:190px;display:flex;flex-direction:column-reverse;align-items:flex-end;gap:5px;font-size:12px;pointer-events:none}
+#foeBtn{padding:4px 10px;border-color:#a8474a;background:#14181fe6;font-size:inherit;font-weight:700;pointer-events:auto}
+#foeBtn.on{border-color:#ff6b6b}
+#foeBtn[hidden],#foeBook[hidden]{display:none}
+#foeBook{width:100%;max-height:230px;overflow-y:auto;padding:6px 8px;border:2px solid #a8474a;border-radius:8px;background:#14181ff2;word-break:keep-all;pointer-events:auto}
+#foeBook p{color:#aab4c3}
+#foeBook ul{list-style:none}
+#foeBook li{display:flex;align-items:center;gap:6px;margin-top:4px;padding-top:4px;border-top:1px solid #2b323e}
+#foeBook svg{flex:0 0 24px;width:24px;height:24px}
+#foeBook li b{flex:1}
+#foeBook li span{color:#f2c14e;text-align:right}
+#foeBook li.none{opacity:.55}
+#foeBook li.none span{color:#ff9d96}
+#casts{display:flex;flex-direction:column;align-items:flex-end;gap:5px;width:100%}
+#casts>div{display:flex;align-items:center;gap:8px;padding:3px 8px;line-height:1.25;border:2px solid #ff6b6b;border-radius:8px;background:#3a1216f0;color:#ffd0c8;word-break:keep-all;animation:cast .35s both}
+#casts>div:nth-last-child(n+3){display:none}
+#casts svg{flex:0 0 26px;width:26px;height:26px}
+#casts b{display:block;font-size:1.25em;line-height:1.25;color:#fff}
+#casts small{color:#f2c14e;font-size:inherit}
+@keyframes cast{from{opacity:0;transform:translateX(30px)}}
+@media (prefers-reduced-motion:reduce){#omen.show,#casts>div{animation:none}}
 /* 성국의 계시 화면: 준비 시간에 뜨는 카드 3장 */
 #vows{position:fixed;inset:0;z-index:9;display:none;place-content:safe center;justify-items:center;gap:16px;padding:20px 14px;overflow:auto;background:radial-gradient(ellipse at 50% 0,#6b5420cc,#0b0e14e8 60%)}
 #vowTitle{max-width:1000px;font-size:clamp(22px,3.4vw,42px);line-height:1.25;text-align:center;word-break:keep-all;color:#fff3b0;text-shadow:0 0 22px #f2c14eaa,0 2px 3px #000}
@@ -191,6 +212,10 @@ button.on{border-color:#f2c14e}
  #omen{top:112px}
  #chat{top:auto;bottom:262px;width:280px}
  #warn{left:50%;right:auto;top:76px;transform:translateX(-50%);font-size:14px}
+ #foeBox{right:10px;top:10px;bottom:auto;width:240px;flex-direction:column;font-size:13px}
+ #foeBook{max-height:max(120px,calc(100vh - 560px))}
+ #casts>div:nth-last-child(n){display:flex;width:100%;padding:5px 9px}
+ #casts svg{flex-basis:32px;width:32px;height:32px}
  #bar{margin:4px 0 0}
  #panel{bottom:10px;width:600px;left:max(10px,min(calc(50% - 300px),calc(100% - 840px)))}
  #shop{margin-top:0}

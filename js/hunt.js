@@ -30,11 +30,11 @@ function veilStep(dt){
 // 덤불이 자랄 자리: p에서 가장 가까운 길가. 윗길과 아랫길은 지도 안쪽, 가운데 길은 p에 가까운 쪽. 다른 길, 건물, 거점, 드래곤과 겹치면 길을 따라 옮김. 없으면 null
 function bushSpot(lane,p){
  const L=len(lane),from=project(lane,p),c=lane===1?p:{x:HALF,y:HALF};
- const free=q=>[0,1,2].every(l=>near(l,q).d>=BUSH.off-1)&&S.p.every(P=>dist(P.base,q)>=P.base.r+BUSH.r+20&&P.towers.every(t=>t.lane===null||t.hp<=0||dist(t,q)>=BUSH.r+t.r))
-  &&POSTS.every(o=>dist({x:o.x-44,y:o.y-44},q)>=BUSH.r+15)&&dist(DRAGON,q)>=DRAGON.r+BUSH.r+10; // 거점은 깃발이 서 있는 곳
+ const free=q=>[0,1,2].every(l=>near(l,q).d>=BUSH.off+laneMore(l)-1)&&S.p.every(P=>dist(P.base,q)>=P.base.r+BUSH.r+20&&P.towers.every(t=>t.lane===null||t.hp<=0||dist(homeOf(t),q)>=BUSH.r+t.r))
+  &&POSTS.every(o=>dist(flagSpot(o),q)>=BUSH.r+15)&&dist(DRAGON,q)>=DRAGON.r+BUSH.r+10; // 거점은 깃발이 서 있는 곳
  for(let d=0;d<=400;d+=10)for(const s of d?[from-d,from+d]:[from]){
   if(s<60||s>L-60)continue;
-  const o=onLane(lane,point(lane,s)),n={x:-o.dir.y,y:o.dir.x},k=(c.x-o.x)*n.x+(c.y-o.y)*n.y>=0?BUSH.off:-BUSH.off,q={x:o.x+n.x*k,y:o.y+n.y*k};
+  const o=onLane(lane,point(lane,s)),n={x:-o.dir.y,y:o.dir.x},k=(BUSH.off+laneMore(lane))*((c.x-o.x)*n.x+(c.y-o.y)*n.y>=0?1:-1),q={x:o.x+n.x*k,y:o.y+n.y*k};
   if(free(q))return q}
  return null;
 }
@@ -52,7 +52,7 @@ function burnBushes(x,y,r){
 }
 // 전진하던 유닛이 들를 덤불. 가운데 가까이에 닿으면 들른 것으로 치고 멈추지 않고 길로 돌아감. 방금 싸워서 숨지 못하거나 이미 숨어 있는 도적은 지나침
 function bushGoal(u){
- if(!S.bushes.length||u.veil>BUSH.after||u.bare>1.5||!canVeil(u))return null;
+ if(!S.bushes.length||u.veil>BUSH.after||u.bare>1.5*PACE||!canVeil(u))return null;
  const s=project(u.lane,u),k=u.side?-1:1,ahead=b=>(project(b.lane,b)-s)*k;
  const b=S.bushes.filter(b=>b.side===u.side&&b.lane===u.lane&&!u.been?.includes(b.id)&&ahead(b)>-25&&ahead(b)<90).sort((a,b)=>ahead(a)-ahead(b))[0];if(!b)return null;
  if(dist(u,b)>22)return b;
