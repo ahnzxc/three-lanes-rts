@@ -232,7 +232,7 @@ const TACTICS={
 const ELEMENTS={fire:{name:'화염',col:'#ff9d5c'},ice:{name:'냉기',col:'#8fe3ff'},arcane:{name:'비전',col:'#c9b0ff'}},OVERLOAD={base:.5,max:4};
 // uses: 한 라운드에 쓸 수 있는 횟수 (game.js의 spellLeft). 마나를 쓰는 학회의 주문에는 없음
 const SPELLS={
- fire:{name:'화염구',mana:15,el:'fire',r:80,dmg:50,raze:80,vsChill:2,fall:1,sight:true, // fall: 떨어지는 데 걸리는 시간(초). 땅에 닿을 때 피해를 줌. raze: 건물과 본부에 주는 피해. vsChill: 빙결에 걸린 적에게 주는 피해 배수. sight: 떨어질 때까지 시야가 이어져야 함
+ fire:{name:'화염구',mana:15,el:'fire',r:40,dmg:50,raze:80,vsChill:2,fall:1,sight:true, // fall: 떨어지는 데 걸리는 시간(초). 땅에 닿을 때 피해를 줌. raze: 건물과 본부에 주는 피해. vsChill: 빙결에 걸린 적에게 주는 피해 배수. sight: 떨어질 때까지 시야가 이어져야 함
 line:'#ffd27a',fill:'#ff9d2e99'},
  rush:{name:'전력 질주',uses:4,r:100,ally:true,time:4,speed:1.5,line:'#a8ffb0',fill:'#4fdc6a66'},
  // 돌격 진형: time초(실제 값) 동안 기본 공격력이 근접 유닛은 +atk.near, 원거리 유닛은 +atk.far (game.js의 atkOf)
@@ -324,7 +324,9 @@ const HIT_SLOW={time:.3,move:.5,every:1}; // 공격받은 유닛이 잠깐 느�
 const MANA_FLOW={below:50,mana:10}; // '마나 순환'의 보상: 턴이 시작될 때 마나가 below 이하이면 더 얻는 마나
 const CRIT_BOOST=1.25; // '주문 극대화'의 보상: 치명타 피해에 곱하는 값
 const GAP_MAX=Math.round(8+(120-8)*PACE); // 본부와 드래곤을 공격할 수 있는 최대 거리. 반격받지 않는 곳에서 때리지 못하게 함
-const TURN_GOLD=30,RUSH_PRICE=120; // 매 턴 시작에 양쪽이 받는 골드, 라운드 중 유닛과 주문의 가격(원래 가격의 %)
+const TURN_GOLD=30,RUSH_PRICE=120; // 매 턴 시작에 양쪽이 받는 골드, 라운드 중 유닛, 구조물, 주문의 가격(원래 가격의 %)
+// 라운드 중에 놓은 건물과 설치물의 건설 (모두 PACE와 관계없는 실제 값). time: 공격받지 않을 때 걸리는 시간(초), start: 처음 체력의 비율, calm: 공격받은 뒤 다시 체력이 오르기까지의 시간(초)
+const BUILD={time:20,start:.1,calm:3};
 const SPELL_MAX=5; // 한 진영이 한 게임에서 쓸 수 있는 주문의 종류 수 (1회용 주문은 제외). 실제 제한은 spellMax로 구할 것
 const CONDENSE={spells:10,mana:150}; // '마나 압축'의 보상: 늘어난 주문 종류 제한과 마나 최대치
 const MARCH_SPEED=2; // 마지막 턴에 한쪽이 전멸하고 남은 유닛이 이동만 할 때의 배속 (고른 배속에 곱함)

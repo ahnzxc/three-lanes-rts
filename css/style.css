@@ -378,3 +378,5 @@ button.down .tip,.tier .down .tip,#tray .down .tip{bottom:auto;top:calc(100% + 6
  #dock{order:1;flex:1 0 100%}
  #ready{margin-left:auto}
 }
+/* 휴대폰: 라운드 중에도 종류 버튼 3개가 모두 보이므로 글자가 넘치지 않게 간격을 줄임 */
+@media (max-width:480px){.cats{gap:4px}.cats button{padding-inline:3px;gap:3px}.cats button small{font-size:11px}}

@@ -19,7 +19,7 @@ const sortSets=list=>SETS.map(s=>[s,list.filter(k=>setOf(k)==s).sort((a,b)=>COST
 function tagsOf(k,loan){
  const u=UNITS[k],b=BUILDINGS[k],sp=SPELLS[k];if(ITEMS[k]&&COST[k])return'장비 · 유닛마다 1개';if(ITEMS[k])return'장인 아이템 · 유닛마다 '+ITEM_MAX+'개까지';if(k=='surge')return'1회용 · 쓸 때까지 남음';if(loan)return'1회용 · 다음 턴이 시작되면 사라짐';
  if(u)return(u.air?'공중 · ':'')+(u.range<50?'근접':'원거리')+(u.limit?' · '+u.limit+'명만':'')+(u.pack?' · 한 번에 '+u.pack+'마리':'');
- if(b)return(b.wall?'길 위에 놓음':'길 옆에 놓음')+(b.limit?' · 최대 '+b.limit+'채':'');
+ if(b)return(b.wall?'길 위에 놓음':'길 옆에 놓음')+(b.limit?' · 최대 '+b.limit+'채':'')+(S.phase=='round'?' · 짓는 데 '+BUILD.time+'초':'');
  return[sp.el&&ELEMENTS[sp.el].name,sp.mana?'마나 '+manaCost(S.p[0],k,true):'라운드당 '+sp.uses+'회'+(S.phase=='round'&&!S.p[0].spells[k].length?'(지금 사면 '+usesIfBought(S.p[0],k)+'회)':''),sp.toll&&'본부 체력 '+sp.toll+' 소모'].filter(Boolean).join(' · ');
 }
 // 짧은 설명과 자세한 설명 (guide.js). 숙련된 주문이면 그 설명
@@ -143,8 +143,8 @@ function ui(){
  const P=S.p[0],prep=S.phase=='prep';
  if(P.nation&&(shopIced!==iced(0)||shopWide!==WIDE)){const t=shopTab;buildShop();shopTab=t} // 냉기 주문의 이름, 티어, 설명이 바뀌거나, 화면의 넓이가 바뀜
  if(prep!=shopPrep){shopPrep=prep;if(!WIDE)shopTab=null} // 휴대폰: 라운드가 시작되거나 끝나면 목록을 닫음
- // 라운드 중에는 유닛과 주문만 살 수 있고, 유닛은 마지막 턴부터 살 수 없음
- const sells=c=>(!P.nation||NATIONS[P.nation].tiers.flat().some(k=>SHOP[c][1][k]))&&(prep||SHOP[c][1]===SPELLS||SHOP[c][1]===GOODS&&!locked());if(shopTab!==null&&!sells(shopTab))shopTab=null;
+ // 유닛은 마지막 턴부터 살 수 없음
+ const sells=c=>(!P.nation||NATIONS[P.nation].tiers.flat().some(k=>SHOP[c][1][k]))&&(prep||SHOP[c][1]!==GOODS||!locked());if(shopTab!==null&&!sells(shopTab))shopTab=null;
  if(WIDE&&P.nation&&shopTab===null)shopTab=[0,1,2].find(sells)??null; // 넓은 화면은 늘 열어 둠
  document.querySelectorAll('[data-cat]').forEach(b=>{const c=+b.dataset.cat;b.classList.toggle('on',c===shopTab);b.style.display=sells(c)?'':'none';
   const spell=SHOP[c][1]===SPELLS,t=`<kbd>${c+1}</kbd><b>${SHOP[c][0]}</b>`+(spell?`<small title="쓴 주문의 종류">${P.tried.length}/${spellMax(P)}종</small>`:'')+(prep?'':`<small class="rush">+${RUSH_PRICE-100}%</small>`);if(b.html!==t){b.html=t;b.innerHTML=t;b.setAttribute('aria-expanded',false)}if(b.getAttribute('aria-expanded')!=String(c===shopTab))b.setAttribute('aria-expanded',c===shopTab)});
@@ -166,7 +166,7 @@ function ui(){
  poolUi();
  $('#fill').style.width=(last?0:100*S.t/(prep?PREP:TURN))+'%';
  // 가격은 라운드 중에, 시골 용사의 이름은 진화하면 바뀜
- if(P.nation) document.querySelectorAll('[data-buy]').forEach(b=>{const k=b.dataset.buy,name=nameOf(k),n=priceOf(0,k),cost=b.querySelector('.cost');if(SPELLS[k]?.uses){const t=b.querySelector('.tip small'),s=tagsOf(k);if(t.textContent!==s)t.textContent=s}setOff(b,!canBuy(0,k));const need=needOf(k),seal=b.querySelector('.need'),hv=haveOf(P,k),have=b.querySelector('.have');b.classList.toggle('sealed',!!need);b.classList.toggle('poor',!need&&S.round>=tierOf(k,0)&&P.gold<n);
+ if(P.nation) document.querySelectorAll('[data-buy]').forEach(b=>{const k=b.dataset.buy,name=nameOf(k),n=priceOf(0,k),cost=b.querySelector('.cost');if(SPELLS[k]?.uses||BUILDINGS[k]){const t=b.querySelector('.tip small'),s=tagsOf(k);if(t.textContent!==s)t.textContent=s}setOff(b,!canBuy(0,k));const need=needOf(k),seal=b.querySelector('.need'),hv=haveOf(P,k),have=b.querySelector('.have');b.classList.toggle('sealed',!!need);b.classList.toggle('poor',!need&&S.round>=tierOf(k,0)&&P.gold<n);
   if(seal.textContent!=need)seal.textContent=need;const ht=hv?SPELLS[k]?'✓':'×'+hv:'';if(have.textContent!=ht)have.textContent=ht;
   if(b.dataset.name!=name||cost.textContent!=n+'G'){b.dataset.name=name;cost.textContent=n+'G';b.setAttribute('aria-label',name+' '+n+'골드');b.querySelector('.tip b').textContent=name}});
  document.querySelectorAll('[data-tier]').forEach(d=>{const n=+d.dataset.tier,t=S.round<n?'🔒 '+(n-1)+'라운드 뒤':'',s=d.querySelector('.label small');if(s.textContent!=t)s.textContent=t;d.classList.toggle('shut',!!t)});
@@ -174,7 +174,7 @@ function ui(){
  $('#ready').textContent=(S.pvp&&prep&&S.ready[0]?'준비 취소':'준비 완료')+(S.pvp&&prep&&S.ready[1]?' (상대 준비됨)':'');
  // 대기 칸: 산 것마다 버튼을 하나씩 만듦. data-i는 그 종류의 목록(roster, towers, spells[k])에서의 순서
  const chips=[];
- for(const list of[P.roster,P.towers])list.forEach((o,i)=>{if(o.lane===null)chips.push([o.kind,i,nameOf(o.kind),0,!!sel&&sel.item===o,!prep&&!UNITS[o.kind]||soleOut(0,o.kind)])});
+ for(const list of[P.roster,P.towers])list.forEach((o,i)=>{if(o.lane===null)chips.push([o.kind,i,nameOf(o.kind),0,!!sel&&sel.item===o,soleOut(0,o.kind)])});
  P.items.forEach((o,i)=>chips.push([o.kind,i,nameOf(o.kind),0,!!sel&&sel.item===o,locked()&&!COST[o.kind]])); // 장인 아이템과 빗자루. 마지막 턴에는 더 출격하지 않으므로 줄 수 없고, 산 것은 팔 수만 있음
  for(const k in P.spells)P.spells[k].forEach((c,i)=>chips.push([k,i,nameOf(k),Math.ceil(c),!!aim&&aim.k==k&&aim.i==i,!canTry(P,k)||!prep&&(c>0||!spellLeft(P,k)||!hasMana(P,k)||spellShut(0,k)||k=='portal'&&locked()), // 쓸 수 없는 주문도 팔 수 있게 흐리게만 보이고 끌 수 있음
 isFree(P,k)?'0':manaCost(P,k),overloaded(P,k)&&!isFree(P,k),k=='bolt'&&heatOf(P,k)?boltDmg(P):0,P.tried.includes(k)?0:canTry(P,k)?1:2,SPELLS[k].uses?spellLeft(P,k):null])); // 마지막 값: 한 번도 쓰지 않았으면 1, 종류 제한 때문에 쓸 수 없으면 2. 그다음은 이번 라운드에 남은 횟수

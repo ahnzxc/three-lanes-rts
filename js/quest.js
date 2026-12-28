@@ -60,7 +60,7 @@ function finishQuest(side,id){
 }
 // 턴이 시작될 때(골드를 받기 전): 가지고 있는 수(own), 거점 점령(posts), 가진 골드(save), 놓아 둔 건물(keep)을 셈. save와 keep은 조건이 맞지 않은 턴에도 센 수가 남음
 const questTurn=side=>{autoQuest(side);questStep(side,(g,n,id)=>g.type=='planets'?planetTurn(side,g,n,id):g.type=='own'?(owned(S.p[side],g.kind)>=g.n?g.n:0):g.type=='posts'?(S.posts.every((p,i)=>p.owner===side||g.post!==undefined&&g.post!==i)?n+1:0)
- :g.type=='hold'?n+S.posts.filter(p=>p.owner===side).length:g.type=='save'?n+(S.p[side].gold>=g.gold[S.round-1]):g.type=='keep'?n+(S.p[side].towers.filter(t=>(!g.kind||t.kind==g.kind)&&t.lane!==null&&t.hp>0).length>=g.min):n)};
+ :g.type=='hold'?n+S.posts.filter(p=>p.owner===side).length:g.type=='save'?n+(S.p[side].gold>=g.gold[S.round-1]):g.type=='keep'?n+(S.p[side].towers.filter(t=>(!g.kind||t.kind==g.kind)&&built(t)).length>=g.min):n)};
 // 상대에게 보여 줄 퀘스트. 상대가 지은 건물을 짐작할 수 있는 것은 PvP에서 보내지도 않음
 // foeHides: 건물을 놓아야 나타나는 것과 그 연계는 나타난 것만으로 건물이 드러나므로 통째로 숨김
 // foeBlurs: 누구에게나 나타나지만 채운 수로 건물이 드러나는 것(공양의 맹세의 기도실, 마나 압축의 마나 샘)과 상대의 신앙심이 드러나는 것(절대선의 맹세)은 이름만 보여 줌
@@ -68,7 +68,7 @@ const foeHides=id=>{const q=QUESTS[id];return(q.needs||[]).some(k=>BUILDINGS[k])
 const foeBlurs=id=>QUESTS[id].goals.some(g=>['keep','planets','mana','well','basehp','mend','offer','faith'].includes(g.type));
 const foeView=P=>({quests:Object.fromEntries(Object.entries(P.quests).filter(([id])=>!foeHides(id)).map(([id,q])=>[id,foeBlurs(id)?{done:q.done,got:q.got.map(()=>0)}:q])),
  boons:Object.fromEntries(Object.entries(P.boons).filter(([id])=>!foeHides(id)&&!foeBlurs(id)))});
-const planetCount=(P,kinds)=>kinds.filter(k=>P.towers.some(t=>t.kind==k&&t.lane!==null&&t.hp>0)).length; // 놓아 둔 행성의 종류 수
+const planetCount=(P,kinds)=>kinds.filter(k=>P.towers.some(t=>t.kind==k&&built(t))).length; // 놓아 둔 행성의 종류 수
 function planetTurn(side,g,n,id){
  if(g.round&&(S.round!==g.round||S.turn!==1))return n;
  if(planetCount(S.p[side],g.kinds)===g.kinds.length)return n+1;

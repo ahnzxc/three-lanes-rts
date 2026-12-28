@@ -180,6 +180,17 @@ function drawStatue(t,m,now,vis){
  if(t.fighting&&!paused)heave(t,m,arm,blow);
 }
 // 아랫길의 관문: 보이는 아군(그 관문의 진영)이 가까이 오면 창살이 올라감. 모양일 뿐이고, 실제로 막는 것은 lowroad.js의 lowGates
+// 짓는 중인 건물: 아래에서부터 올라오고 둘레에 나무 비계가 있음. 설치물은 올라오기만 함
+const scaffolds=new WeakMap();
+function makeScaffold(){
+ const p=[],w='#a9743f',d='#7a5232';for(const x of[-.62,.62])for(const z of[-.62,.62])p.push([cyl(.05,.06,1.7,6),d,x,.85,z]);
+ for(const y of[.6,1.35])for(const s of[-.62,.62])p.push([box(1.4,.07,.09),w,0,y,s],[box(.09,.07,1.4),w,s,y+.08,0]);
+ return build(p);
+}
+function drawBuild(t,m){
+ const s=buildingSize(t.kind);m.scale.y=s*(.2+.8*Math.min(1,t.hp/t.max));if(t.dir)return;
+ if(!scaffolds.has(t))scaffolds.set(t,{});model(scaffolds.get(t),makeScaffold,t.x,t.y).scale.setScalar(s);
+}
 function drawGates(vis){GATES.forEach((q,i)=>{const open=S.units.some(u=>u.side===q.side&&u.lane===LOW.lane&&dist(u,q)<90&&(!u.side||vis(u))),bars=lowGates3d[i].children[1],to=open?1.05:0;bars.position.y+=(to-bars.position.y)*.12})}
 function draw(){
  const mine=eyes(0),vis=o=>seenBy(mine,o);
@@ -224,6 +235,7 @@ function draw(){
    if(m.userData.fig)drawStatue(t,m,now,vis);
    if(m.userData.pot)drawPour(t,m,paused?0:now);
    flinch(t,m,true); // 맞으면 흔들림 (impact.js)
+   if(t.build)drawBuild(t,m);
    if(t.shift)ring(t.x,t.y,t.r+14+2*Math.sin(now*.3),'#8df0e6','#8df0e633'); // 변화의 천왕성이 강화한 행성
    if(t.chill>0)ring(t.x,t.y,t.r+8,'#8fe3ff','#8fe3ff66');
    bars.push([t,(PLANETS.includes(t.kind)?3.2:BUILDINGS[t.kind].knell?3.5:BUILDINGS[t.kind].avenge?3:2.3)*buildingSize(t.kind),30*(WIDE?.7:1)])}
@@ -389,12 +401,13 @@ function draw(){
  if(D&&vis(D)&&scaleOf(D)<1)label(D,3.7,'용의 비늘 · 피해 -'+Math.round((1-scaleOf(D))*100)+'%');
  if(S.nest!==null&&low)label(RING,.3,S.nest>0?'드래곤 '+S.nest+'턴 뒤':'맹약의 용이 쓰러지면 드래곤 등장');
  for(const P of S.p)for(const t of P.towers)if(t.numb>0&&t.lane!==null&&(!t.side||vis(t))&&BUILDINGS[t.kind].atk)label(t,2.3*buildingSize(t.kind),'공격 불가');
+ for(const P of S.p)for(const t of P.towers)if(t.build&&t.lane!==null&&(!t.side||vis(t)))label(t,2.3*buildingSize(t.kind),(t.struck>0?'건설 멈춤 ':'건설 ')+Math.floor(100*t.hp/t.max)+'%');
  for(const P of S.p){const s=P.blood>0?'용의 피 '+Math.ceil(P.blood)+'초':'',e=P.eye>0?'용의 눈 '+Math.ceil(P.eye)+'초':'';if(s||e)label({x:P.base.x,y:P.base.y-90},.3,[e,s].filter(Boolean).join(' · '))}
  for(const[f,sp]of waits)label(f,.3,sp.name.split(' : ').pop()+' '+Math.ceil(f.t)+'초');
  for(const z of S.nulls)label(z,.3,(z.side?'주문 불가 ':'무효화 ')+Math.ceil(z.t)+'초');
  for(const l of S.p[0].gates){const q=gateFront(0,l);if(q)label(q,.3,'차원문 '+Math.ceil(Math.max(0,S.t))+'초')}
- for(const t of S.p[0].towers)if(BUILDINGS[t.kind].bank&&t.lane!==null)label(t,3.2*buildingSize(t.kind),'중첩 '+(t.stock||0)+'/'+BUILDINGS[t.kind].bank.n);
- for(const P of S.p)for(const t of P.towers)if(BUILDINGS[t.kind].doom&&t.lane!==null&&(!t.side||vis(t)))label(t,3.2*buildingSize(t.kind),'중첩 '+(t.stock||0)+' · 피해 '+Math.round(stoneDmg(t))); // 시련의 토성: 상대의 것도 보이면 표시
+ for(const t of S.p[0].towers)if(BUILDINGS[t.kind].bank&&t.lane!==null&&!t.build)label(t,3.2*buildingSize(t.kind),'중첩 '+(t.stock||0)+'/'+BUILDINGS[t.kind].bank.n);
+ for(const P of S.p)for(const t of P.towers)if(BUILDINGS[t.kind].doom&&t.lane!==null&&!t.build&&(!t.side||vis(t)))label(t,3.2*buildingSize(t.kind),'중첩 '+(t.stock||0)+' · 피해 '+Math.round(stoneDmg(t))); // 시련의 토성: 상대의 것도 보이면 표시
  for(const t of S.p[0].towers)if(t.pupils>0&&t.lane!==null)label(t,2.3*buildingSize(t.kind),BUILDINGS[t.kind].work?'장인':'종자 '+t.pupils+'명');
  for(const P of S.p){const b=P.base,p=scr(b.x,b.y+62,.2);g.fillStyle='#000b';const s=WIDE?1.35:1;g.fillRect(p.x-21*s,p.y-8*s,42*s,16*s);text(Math.max(0,Math.ceil(b.hp)),p.x,p.y,12,COL[b.side]);
   if(disarmed(b.side)){g.fillStyle='#000b';g.fillRect(p.x-30*s,p.y+10*s,60*s,16*s);text('공격 불가',p.x,p.y+18*s,12,'#ffb36b')}} // 왕실 보병이 출격한 턴

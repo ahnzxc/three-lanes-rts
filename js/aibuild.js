@@ -83,7 +83,7 @@ const aiPressed=()=>{const t=aiThreat(0);return t>=50&&t>aiForce(0)*1.2};
 // 상성이 너무 불리하면 유닛을 팔고 빌드를 바꿈. 라운드 중에도 유닛은 원래 가격에 팔 수 있어 사는 값 20%만 손해. 이미 출격한 유닛은 전장에 남음
 // 본 것이 충분하고(saw: 가격 합), 이길 확률이 low보다 낮고, 바꾸면 gain 넘게 오를 때만. 이리저리 바꾸며 골드를 버리지 않게 한 라운드에 most번까지
 const AI_SWITCH={saw:150,low:.42,gain:.2,most:2};
-// 건물은 준비 시간에만 살 수 있으므로, 건물 없이 되는 빌드로만 바꿈
+// 라운드 중에는 건물이 비싸고 짓는 데 시간이 걸리므로, 건물 없이 되는 빌드로만 바꿈
 const aiCanSwitch=b=>!b.back&&!b.guard&&!b.walls;
 function aiSwitch(){
  const P=S.p[1],M=S.mind,X=AI_SWITCH;if(locked()||S.turn<2||M.swaps>=X.most||[0,1,2].reduce((n,l)=>n+aiThreat(l),0)<X.saw)return false;

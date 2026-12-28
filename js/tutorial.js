@@ -9,10 +9,10 @@ const LESSONS=[
  {title:'화면 보기',text:()=>WIDE?'빈 곳을 끌거나 화살표키를 누르면 화면이 움직입니다. 마우스 휠을 굴리면 확대, 축소됩니다.':'\'확대\'를 누르면 가까이 보이고, 빈 곳을 끌면 화면이 움직입니다.',at:()=>WIDE?'#zoomOut':'#zoom'},
  {title:'유닛 사기',text:()=>WIDE?'오른쪽 아래의 구매 창에서 보병을 사세요. 아이콘에 적힌 글자 Q를 눌러도 됩니다.':'\'유닛\'을 누르고 보병을 사세요.',at:shopAt(0,'inf'),done:()=>S.p[0].roster.length>0,skip:()=>act.buy('inf'),enter(){homeCam()}},
  {title:'유닛 옮기기',text:()=>'산 유닛은 길 위에 바로 놓입니다. 끌어서 파란 범위 안의 다른 곳으로 옮겨 보세요.',done:()=>{const u=S.p[0].roster[0],a=S.learn.at;return!!u&&!!a&&u.lane!==null&&(u.x!==a.x||u.y!==a.y)},enter(){shopTab=null;const u=S.p[0].roster[0];S.learn.at=u&&{x:u.x,y:u.y}}},
- {title:'건물 짓기',text:()=>mineOf('tower')?'대기 칸의 쇠뇌탑을 길옆의 하늘색 범위로 끌어다 놓으세요.':'\'구조물\'을 누르고 쇠뇌탑을 사세요. 건물은 준비 시간에만 지을 수 있습니다.',at:()=>mineOf('tower')?'#tray [data-item="tower"]':shopAt(1,'tower')(),done:()=>!!mineOf('tower')&&mineOf('tower').lane!==null},
+ {title:'건물 짓기',text:()=>mineOf('tower')?'대기 칸의 쇠뇌탑을 길옆의 하늘색 범위로 끌어다 놓으세요.':'\'구조물\'을 누르고 쇠뇌탑을 사세요. 준비 시간에 놓은 건물은 바로 완성됩니다.',at:()=>mineOf('tower')?'#tray [data-item="tower"]':shopAt(1,'tower')(),done:()=>!!mineOf('tower')&&mineOf('tower').lane!==null},
  {title:'주문 사기',text:()=>'\'주문\'을 누르고 전력 질주를 사세요. 아군을 잠시 빠르게 합니다.',at:shopAt(2,'rush'),done:()=>S.p[0].spells.rush.length>0,skip:()=>act.buy('rush'),enter(){shopTab=null}},
  {title:'라운드 시작',text:()=>'\'준비 완료\'를 누르면 라운드가 시작됩니다.',at:()=>'#ready',done:()=>S.phase=='round',skip:()=>act.ready(),enter(){shopTab=null}},
- {title:'턴',text:()=>`${TURN}초마다 새 턴이 시작되고, 배치한 유닛이 매번 다시 출격합니다. 라운드 중에도 유닛과 주문을 살 수 있습니다.`},
+ {title:'턴',text:()=>`${TURN}초마다 새 턴이 시작되고, 배치한 유닛이 매번 다시 출격합니다. 라운드 중에도 유닛, 구조물, 주문을 살 수 있습니다.`},
  {title:'주문 쓰기',text:()=>S.p[0].spells.rush.length?'대기 칸의 전력 질주를 내 유닛 위로 끌어다 놓으세요.':'\'주문\'에서 전력 질주를 사세요.',at:()=>S.p[0].spells.rush.length?'#tray [data-item="rush"]':shopAt(2,'rush')(),done:()=>S.p[0].tried.includes('rush'),enter(){homeCam()}},
  {title:'준비 끝!',text:()=>`라운드가 끝나면 골드를 받고 다시 준비합니다. ${matchMedia('(hover:hover)').matches?'구매 버튼을 오른쪽 클릭하면 하나를 팔고, Ctrl을 누른 채로 오른쪽 클릭하면':'버튼을 길게 누르면'} 자세한 설명이 보입니다.`,run:true}
 ];

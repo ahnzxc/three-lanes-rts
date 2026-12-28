@@ -3,7 +3,7 @@ if(!window.THREE)throw new Error('three') // 3D 라이브러리가 없으면 여
 // 방장(host)만 게임을 계산하고(내가 0번, 상대가 1번 진영), 참가자(guest)는 명령을 보내고 받은 상태를 그리기만 함
 // 참가자도 자기가 왼쪽 아래 0번 진영으로 보이도록, 방장이 진영을 바꾸고 좌표의 x와 y를 맞바꿔 보냄.
 // 이렇게 뒤집으면 두 본부만 자리를 바꾸고 길 번호와 드래곤의 위치는 그대로임
-const LOBBY='threelane-autobattle-v186-'; // 수치나 주고받는 형식을 바꾸면 v 뒤의 숫자를 올릴 것 (버전이 다른 사람과 만나지 않게)
+const LOBBY='threelane-autobattle-v187-'; // 수치나 주고받는 형식을 바꾸면 v 뒤의 숫자를 올릴 것 (버전이 다른 사람과 만나지 않게)
 const SLOTS=4,SEND_MS=100,LOST_MS=12000;
 // job: 상대 찾기를 취소하면 늘어나서 이전 시도가 모두 무효가 됨. seq: 내가 보낸 명령 수, ack: 방장이 처리한 명령 수
 const NET={role:null,conn:null,peer:null,job:0,seq:0,ack:0,sent:0,heard:0};
@@ -115,7 +115,7 @@ function hostGot(m){
  else if(m.c=='item'){const o=P.items.find(o=>o.id===m.id),u=P.roster.find(u=>u.id===m.to);if(o&&u)equip(1,o,u)}
  else if(!ok)return;
  else if(m.c=='unit'){const u=P.roster.find(u=>u.id===m.id);if(u&&!locked())placeUnit(1,u,at)}
- else if(m.c=='tower'){const t=P.towers.find(t=>t.id===m.id);if(t&&S.phase=='prep'&&!BUILDINGS[t.kind].summon)placeTower(t,at)}
+ else if(m.c=='tower'){const t=P.towers.find(t=>t.id===m.id);if(t&&!BUILDINGS[t.kind].summon)placeTower(t,at)}
  else if(m.c=='cast'&&has(SPELLS,m.k)&&Number.isInteger(m.i))cast(1,m.k,at.x,at.y,m.i,m.to,m.ids);
  else if(m.c=='miracle'&&has(MIRACLES,m.k))useMiracle(1,m.k,at.x,at.y);
  else if(m.c=='tactic')command(1,m.k,at.x,at.y);
@@ -126,7 +126,7 @@ const r1=v=>Math.round(v*10)/10;
 function snapshot(){
  const w=eyes(1),see=o=>seenBy(w,o),me=S.p[1],foe=S.p[0],seen=o=>o.side===1||see(o);
  const XY=o=>[r1(o.y),r1(o.x)],stale=new Set(S.fx.filter(f=>f.clash).slice(0,-80)); // stale: 큰 난전에서 보내는 양이 너무 커지지 않게, 타격 이펙트는 최근 80개까지만 보냄
- const tower=t=>[t.id,t.kind,t.lane,...XY(t),r1(t.hp),t.max,r1(t.cd),t.dir?[-t.dir.y,-t.dir.x]:0,t.aim&&t.aim.hp>0?XY(t.aim):0,t.side===1&&t.pupils||0,t.rot>0?1:0,t.chill>0?1:0,t.flame>0?1:0,(t.side===1||BUILDINGS[t.kind].doom)&&t.stock||0,r1(t.shield||0),t.shift?1:0,t.home?[...XY(t.home),t.fighting?1:0]:0,t.heat||0,t.pour&&S.phase=='round'?XY(t.pour):0,r1(t.charge||0),t.numb>0?1:0]; // 상대 학교에 들어간 종자 수와 소통의 수성의 중첩은 알려 주지 않음
+ const tower=t=>[t.id,t.kind,t.lane,...XY(t),r1(t.hp),t.max,r1(t.cd),t.dir?[-t.dir.y,-t.dir.x]:0,t.aim&&t.aim.hp>0?XY(t.aim):0,t.side===1&&t.pupils||0,t.rot>0?1:0,t.chill>0?1:0,t.flame>0?1:0,(t.side===1||BUILDINGS[t.kind].doom)&&t.stock||0,r1(t.shield||0),t.shift?1:0,t.home?[...XY(t.home),t.fighting?1:0]:0,t.heat||0,t.pour&&S.phase=='round'?XY(t.pour):0,r1(t.charge||0),t.numb>0?1:0,t.build?t.struck>0?2:1:0,t.side===1&&t.paid||0]; // 상대 학교에 들어간 종자 수와 소통의 수성의 중첩은 알려 주지 않음
  const side=(P,mine)=>({nation:P.nation,stacks:P.stacks,rank:P.rank,disarm:P.disarm?1:0,eye:r1(P.eye),blood:r1(P.blood),genesis:mine||see(P.base)?r1(P.genesis):0,omen:!mine&&(NATIONS[P.nation].miracles&&P.faith>=MIRACLE_COST||NATIONS[P.nation].mana&&P.mana>=MANA_WARN)?1:0,hp:r1(P.base.hp),max:P.base.max,flame:P.base.flame>0&&(mine||see(P.base))?1:0,
   roster:(mine?P.roster:[]).map( // 상대의 대기 중 유닛은 시야 안이어도 알려 주지 않음
 u=>[u.id,u.kind,u.lane,...XY(u),u.paid??COST[u.kind],(u.items||[]).map(o=>[o.id,o.kind])]),
@@ -171,7 +171,7 @@ function applyState(m){
   if(side){P.faith=q.omen?MIRACLE_COST:0;P.mana=q.omen?MANA_WARN:0} // 경고(miraclefx.js의 omenUi)에만 씀
   P.stacks=+q.stacks;P.eye=+q.eye||0;P.blood=+q.blood||0;P.disarm=!!q.disarm;P.genesis=+q.genesis||0;P.rank=Math.max(0,Math.min(UNITS.hero.stack.names.length,Math.floor(+q.rank)||0));P.base.hp=+q.hp;P.base.max=+q.max;P.base.flame=q.flame?1:0;
   P.roster=q.roster.filter(known(UNITS)).map(([id,kind,l,x,y,paid,items])=>get(id,{kind,lane:lane(l),x:+x,y:+y,paid:+paid,items:gears(items)}));
-  P.towers=q.towers.filter(known(BUILDINGS)).map(([id,kind,l,x,y,hp,max,cd,dir,aimAt,pupils,rot,chill,flame,stock,shield,shift,home,heat,pour,charge,numb])=>{const was=old.get(id),glide=was&&was.home&&Math.hypot(was.x-x,was.y-y)<60;return get(id,{kind,side,lane:lane(l),nx:+x,ny:+y,...(glide?{}:{x:+x,y:+y}),home:pt(home),fighting:!!(home&&home[2]),hp:+hp,max:+max,cd:+cd,r:22,rot:rot?1:0,chill:chill?1:0,flame:flame?1:0,pupils:+pupils||0,stock:+stock||0,shield:+shield||0,shift:!!shift,heat:+heat||0,pour:pt(pour),charge:+charge||0,numb:numb?1:0,...(dir?{dir:pt(dir)}:{}),aim:aimAt?{...pt(aimAt),hp:1}:null})}); // 깨어난 수호상은 다음 상태까지 부드럽게 옮김(guestTick)
+  P.towers=q.towers.filter(known(BUILDINGS)).map(([id,kind,l,x,y,hp,max,cd,dir,aimAt,pupils,rot,chill,flame,stock,shield,shift,home,heat,pour,charge,numb,build,paid])=>{const was=old.get(id),glide=was&&was.home&&Math.hypot(was.x-x,was.y-y)<60;return get(id,{kind,side,lane:lane(l),nx:+x,ny:+y,...(glide?{}:{x:+x,y:+y}),home:pt(home),fighting:!!(home&&home[2]),hp:+hp,max:+max,cd:+cd,r:22,rot:rot?1:0,chill:chill?1:0,flame:flame?1:0,pupils:+pupils||0,stock:+stock||0,shield:+shield||0,shift:!!shift,heat:+heat||0,pour:pt(pour),charge:+charge||0,numb:numb?1:0,build:build?1:0,struck:build==2?1:0,paid:+paid||0,...(dir?{dir:pt(dir)}:{}),aim:aimAt?{...pt(aimAt),hp:1}:null})}); // 깨어난 수호상은 다음 상태까지 부드럽게 옮김(guestTick)
  });
  const card=k=>has(TROVE.cards,k);S.nest=m.nest===null?null:+m.nest||0;S.p[0].fallen=m.fallen.filter(k=>has(BUILDINGS,k)).map(kind=>({kind}));S.p[0].hoard=m.hoard?{cards:m.hoard.cards.filter(card),pick:card(m.hoard.pick)?m.hoard.pick:null}:null;
  S.flights=m.flights.map(([id,side,x,y,dx,dy])=>{const fresh=!old.has(id);return get(id,{side:side?1:0,nx:+x,ny:+y,dx:+dx,dy:+dy,...(fresh?{x:+x,y:+y}:{})})});

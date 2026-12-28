@@ -20,8 +20,8 @@ function put(p){
  let ok=false;
  const unit=!!UNITS[sel.type],l=spotLane(sel.type,p);
  if(unit&&!locked())ok=act.unit(sel.item,p);
- if(!unit&&S.phase=='prep')ok=act.tower(sel.item,p);
- if(ok){const low=unit&&sel.item.lane===LOW.lane;sel=null;say(low?'아랫길의 유닛은 한가운데까지만 나아가 기다립니다.':unit&&movable().length>1?'여러 명을 옮기려면 본부 근처의 빈 곳에서 끌어 네모로 감싸세요.':'')}
+ if(!unit&&(S.phase=='prep'||sel.item.lane===null))ok=act.tower(sel.item,p);
+ if(ok){const low=unit&&sel.item.lane===LOW.lane;sel=null;say(!unit&&S.phase=='round'?'짓기 시작했습니다. '+BUILD.time+'초 뒤 체력이 가득 차면 작동하고, 공격받는 동안에는 멈춥니다.':low?'아랫길의 유닛은 한가운데까지만 나아가 기다립니다.':unit&&movable().length>1?'여러 명을 옮기려면 본부 근처의 빈 곳에서 끌어 네모로 감싸세요.':'')}
  else if(l!==null&&!laneOpen(l))say('1라운드에는 아랫길에 배치할 수 없습니다.');
  else if(!unit&&l===null&&[0,1,2].map(l=>near(l,p)).sort((a,b)=>a.d-b.d)[0].l===LOW.lane&&near(LOW.lane,p).d<TOWER_IN)say('아랫길에는 건물을 지을 수 없습니다.');
  else say('그곳에는 놓을 수 없습니다. '+hint(sel.type));
@@ -205,7 +205,7 @@ $('#shop').addEventListener('click',e=>{
  if(b.dataset.cat)pickCat(+b.dataset.cat);else if(b.dataset.page)shopTier[shopTab]=+b.dataset.page;
  else{
   const k=b.dataset.buy,name=b.dataset.name;if(isOff(b)){say(name+': '+whyNot(k));return}
-  if(act.buy(k))say(UNITS[k]?josa(name,'을','를')+' 가운데 길에 배치했습니다. '+(S.phase=='prep'?'':'다음 턴부터 출격합니다. ')+'끌어서 옮길 수 있습니다.':josa(name,'을','를')+' 샀습니다. '+(ITEMS[k]?'대기 칸에서 배치한 유닛에게 끌어다 놓으세요.':BUILDINGS[k]?'대기 칸에서 지도로 끌어다 놓으세요.':S.phase=='prep'?'라운드가 시작되면 쓸 수 있습니다.':SPELLS[k].uses?'이번 라운드에는 '+(isGuest()?usesIfBought:spellLeft)(S.p[0],k)+'번 쓸 수 있습니다.':'대기 칸에서 바로 쓸 수 있습니다.'))}
+  if(act.buy(k))say(UNITS[k]?josa(name,'을','를')+' 가운데 길에 배치했습니다. '+(S.phase=='prep'?'':'다음 턴부터 출격합니다. ')+'끌어서 옮길 수 있습니다.':josa(name,'을','를')+' 샀습니다. '+(ITEMS[k]?'대기 칸에서 배치한 유닛에게 끌어다 놓으세요.':BUILDINGS[k]?'대기 칸에서 지도로 끌어다 놓으'+(S.phase=='prep'?'세요.':'면 '+BUILD.time+'초 동안 짓습니다.'):S.phase=='prep'?'라운드가 시작되면 쓸 수 있습니다.':SPELLS[k].uses?'이번 라운드에는 '+(isGuest()?usesIfBought:spellLeft)(S.p[0],k)+'번 쓸 수 있습니다.':'대기 칸에서 바로 쓸 수 있습니다.'))}
 });
 // 구매 버튼을 오른쪽 클릭: 그 종류를 하나 팖 (info.js에서 부름). 아직 배치하지 않은 것 → 장비가 없는 것 → 나중에 산 것 순서로 고름
 function sellOne(k){

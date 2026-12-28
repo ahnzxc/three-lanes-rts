@@ -233,6 +233,8 @@ function aiTurn(){
  // 턴마다 모인 골드로 상대에게 맞는 유닛과 주문을 더 삼. 위험하면 있는 대로 유닛을 삼. 절제의 맹세가 있고 이미 큰돈이 모였으면(보물 상자 등) 그만큼 남김
  const e=aiRead(),save=P.quests.temperance&&!danger&&P.gold>=saveGoal(),spare=()=>save?P.gold-saveGoal():P.gold;
  if(!danger&&spellCount(P)<Math.min(spellMax(P),AI_SPELLS(P.nation)[S.round-1]+1)&&Math.random()<.4){const k=aiSpellPick(spare()*.9);if(k)buy(1,k)}
+ // 새 건물은 다 짓는 데 시간이 걸리므로, 위험하지 않을 때 가끔 골드의 절반까지만
+ if(!danger&&Math.random()<.35){const k=aiPick(aiGoods().filter(k=>BUILDINGS[k]&&priceOf(1,k)<=spare()*.5),k=>aiWeight(k,e,{}));if(k)aiBuild(k)}
  for(let i=0;i<20&&(danger||Math.random()<.7);i++){
   const k=aiPick(aiGoods().filter(k=>(UNITS[k]||ITEMS[k])&&priceOf(1,k)<=spare()),k=>AI_ACE[P.nation].includes(k)?25*aiFit(k,e):k=='hero'?6:aiWeight(k,e,{}));
   if(!k||!aiRecruit(k))break}
@@ -306,13 +308,13 @@ function aiCast(watch){
   if(!M.volley&&P.mana>=BOLT_SAVE&&prey.length&&spellReady(P,'bolt'))M.volley=true;
   if(M.volley){use('bolt',prey,1,1);if(!done)M.volley=false,P.plan=null}}
  // 빙결에 걸린 적이 모여 있으면 화염구가 2배
- use('fire',foes.filter(u=>u.chill>0),80,3,!M.volley&&overRate(P,'fire')<2);
+ use('fire',foes.filter(u=>u.chill>0),SPELLS.fire.r,3,!M.volley&&overRate(P,'fire')<2);
  use('meteor',foes.filter(u=>u.fighting||stopped(u)),110,3); // 떨어지는 동안 피하지 못하게 싸우는 적에게
- use('fire',foes,80,3);
+ use('fire',foes,SPELLS.fire.r,3);
  use('firewall',foes.filter(u=>foes.some(o=>o.lane===u.lane&&(o.fighting||stopped(o))&&dist(o,u)<SPELLS.firewall.wide)),SPELLS.firewall.wide,6); // 싸우느라 3초 뒤에도 그 자리에 있을 무리에게. 마나가 넉넉해도 6명 이상일 때만
  // 건물: 여럿이 모여 있거나 아군이 공격하고 있을 때. 본부는 화염구로 끝낼 수 있을 만큼 약할 때
  if(base.hp<=300&&seenBy(watch,base))use('fire',[base],1,1,!M.volley);
- use('fire',forts.filter(t=>t.chill>0&&t.hp>60),1,1);use('fire',forts,80,2);if(P.mana>=90)use('fire',forts.filter(t=>t.hp>40),1,1);
+ use('fire',forts.filter(t=>t.chill>0&&t.hp>60),1,1);use('fire',forts,SPELLS.fire.r,2);if(P.mana>=90)use('fire',forts.filter(t=>t.hp>40),1,1);
  use('meteor',forts.filter(t=>!BUILDINGS[t.kind].wall),110,2);
  use('dream',seen.filter(u=>!stopped(u)),90,3);use('dream',seen.filter(u=>u.chest&&!stopped(u)),1,1);
  // 퇴치는 싸우는 강한 대상 1명이나 약한 대상 3명에게

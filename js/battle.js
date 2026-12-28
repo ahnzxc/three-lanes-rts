@@ -11,7 +11,7 @@ function nextSpot(u,dir){
 const siege=(st,t)=>st.gentle&&t.base?st.gentle:st.siege&&(t.base&&!st.sparesBase||BUILDINGS[t.kind]&&!BUILDINGS[t.kind].wall)?st.siege:1;
 // 목책은 같은 길의 적만 막음. 적이 목책 앞면을 넘어가면 되돌림. 이미 완전히 지나간 적은 그대로 둠(결계는 라운드 중에 다시 생기므로)
 function blockWalls(towers){
- for(const t of towers){if(!t.dir||t.hp<=0)continue;const sign=t.side?-1:1;
+ for(const t of towers){if(!t.dir||t.hp<=0||t.build)continue;const sign=t.side?-1:1;
   for(const u of S.units){if(u.side==t.side||u.lane!=t.lane||fliesOver(u,t))continue;
    const over=wallT(t)+u.r+1-along(t,u)*sign;if(over>0&&over<=2*(wallT(t)+u.r)+1){u.x+=t.dir.x*over*sign;u.y+=t.dir.y*over*sign}}}
 }
@@ -20,7 +20,7 @@ function blockWalls(towers){
 function marching(){
  if(!locked()||S.over||wiped(0)===wiped(1)||S.falls.length||S.stones.length||S.hells.length||S.flights.length)return false;
  const left=S.units.filter(u=>u.hp>0),e=wiped(0)?0:1,D=S.dragon;
- const guns=[...S.p[e].towers.filter(t=>t.lane!==null&&t.hp>0&&BUILDINGS[t.kind].atk),...(disarmed(e)?[]:[S.p[e].base])];
+ const guns=[...S.p[e].towers.filter(t=>built(t)&&BUILDINGS[t.kind].atk),...(disarmed(e)?[]:[S.p[e].base])];
  return!left.some(u=>u.fighting||u.retreat||guns.some(b=>gunHits(b,u)&&(b.base||u.lane==b.lane)&&dist(homeOf(b),u)<rangeOf(b))||D&&dist(D,u)-D.r-u.r<=D.range);
 }
 const gunOf=b=>b.base?BASE_GUN:BUILDINGS[b.kind];
@@ -172,7 +172,7 @@ function explode(u,towers){
 }
 // 종자가 들어갈 가장 가까운 기사 학교나, 장인이 들어갈 대장간 (같은 길만. 없으면 null)
 const guild=t=>BUILDINGS[t.kind].drill||BUILDINGS[t.kind].work;
-const roomy=t=>!BUILDINGS[t.kind].work||!t.pupils&&t.hp>=t.max-1e-6; // 대장간은 비어 있고 체력이 가득할 때만 받음
+const roomy=t=>!t.build&&(!BUILDINGS[t.kind].work||!t.pupils&&t.hp>=t.max-1e-6); // 대장간은 비어 있고 체력이 가득할 때만 받음
 const schoolFor=(u,towers)=>towers.filter(t=>{const d=guild(t);return d&&d.from==u.kind&&roomy(t)&&t.side==u.side&&t.lane===u.lane&&t.hp>0&&dist(t,u)<=d.r+reachMore(t)}).sort((a,b)=>dist(a,u)-dist(b,u))[0]||null;
 // 대장간에 들어간 장인은 계속 안에 있음(t.pupils가 1). 학교에 닿은 종자는 전장에서 사라지고 다음 턴 시작에 기사로 나옴. 죽은 것이 아니므로 처치나 스택으로 세지 않음
 function enroll(){
@@ -234,7 +234,7 @@ function resent(u,b){if(UNITS[u.kind]&&BUILDINGS[b?.kind]&&!resents(u,u.grudge)&
 // 지금 u가 먼저 노려야 할 건물. 환영, 위치 사수로 멈춘 유닛, 휠윈드 중인 유닛은 자기 규칙을 따름. 사거리가 닿지 않고 적 설치물이 앞을 막고 있으면 설치물부터
 function grudgeOf(u,towers,far){
  const b=u.grudge;if(!b||u.phantom||u.stand||u.whirl>0||!resents(u,b))return null;if(gapTo(u,b)<=far)return b;
- return towers.some(w=>{const k=w.side?-1:1;return w.dir&&w.hp>0&&w.side!=u.side&&w.lane===u.lane&&!fliesOver(u,w)&&along(w,u)*k>0&&along(w,b)*k<0})?null:b;
+ return towers.some(w=>{const k=w.side?-1:1;return w.dir&&w.hp>0&&!w.build&&w.side!=u.side&&w.lane===u.lane&&!fliesOver(u,w)&&along(w,u)*k>0&&along(w,b)*k<0})?null:b;
 }
 // 맞서 싸우지 않고 지나가는 적(공중 유닛을 때리지 못하는 근접 유닛, 상자를 든 유닛, 후퇴하는 유닛 등)을 때리는 근접 유닛은, 사거리 안에서도 멈추지 않고 바짝 따라붙음
 // 멈춰서 때리면 적이 사거리를 막 벗어나고, 이동 속도가 같아 다시 닿지 못한 채 쫓기만 하게 됨
@@ -300,14 +300,15 @@ function step(dt){
   const k=(18-d)/d*.15;if(!(a.root>0||stopped(a))){a.x-=dx*k;a.y-=dy*k}if(!(b.root>0||stopped(b))){b.x+=dx*k;b.y+=dy*k}
  }
  blockWalls(towers);lowGates();keepBehind();postStep();
- for(const b of [...towers.filter(t=>BUILDINGS[t.kind].atk),S.p[0].base,S.p[1].base])shoot(b,dt);
+ for(const b of [...towers.filter(t=>BUILDINGS[t.kind].atk&&!t.build),S.p[0].base,S.p[1].base])shoot(b,dt);
  if(!S.pvp)aiStep();
- faithStep(dt);genesisStep(dt);hellStep(dt);plagueStep(dt);bellStep(towers,dt);stoneStep(dt);troveStep(towers,dt);igniteStep(towers,dt);mendStep(towers,dt);for(const t of towers){if(t.rot>0)t.rot-=dt;if(t.chill>0)t.chill-=dt}
+ faithStep(dt);genesisStep(dt);hellStep(dt);plagueStep(dt);bellStep(towers,dt);stoneStep(dt);troveStep(towers,dt);igniteStep(towers,dt);mendStep(towers,dt);buildStep(towers,dt);for(const t of towers){if(t.rot>0)t.rot-=dt;if(t.chill>0)t.chill-=dt}
  enroll();spillCrew(towers);
  dropChests();
  gainStacks();questNear();starMana();siphonMana();plagueSpread();bellMourn(towers);leaveGraves();mourn();splitGolems();thornsLeft();razed(towers);
  S.units=S.units.filter(u=>u.hp>0);
- S.p.forEach(P=>{for(const t of P.towers)if(t.hp<=0&&!BUILDINGS[t.kind].summon)P.fallen.push({kind:t.kind,lane:t.lane,x:homeOf(t).x,y:homeOf(t).y,dir:t.dir});P.towers=P.towers.filter(t=>t.hp>0)}); // fallen: 용의 허물wardStep(dt);
+ S.p.forEach(P=>{for(const t of P.towers)if(t.hp<=0&&!BUILDINGS[t.kind].summon)P.fallen.push({kind:t.kind,lane:t.lane,x:homeOf(t).x,y:homeOf(t).y,dir:t.dir});P.towers=P.towers.filter(t=>t.hp>0)}); // fallen: 용의 허물
+ wardStep(dt);
  const a=S.p[0].base.hp<=0,b=S.p[1].base.hp<=0;
  if(a||b){S.lose=[a,b];gameOver(a&&b?'무승부':b?'승리!':'패배');return}
  S.t-=dt;spellRest(0,dt);spellRest(1,dt);

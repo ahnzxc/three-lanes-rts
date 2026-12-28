@@ -60,10 +60,11 @@ function teamSpots(list,p){
   return[u,at(k)]});
 }
 function placeTower(t,p){
+ if(S.phase=='round'&&t.lane!==null)return false; // 라운드 중에는 새로 놓을 수만 있고 옮길 수 없음
  const wall=!!BUILDINGS[t.kind].wall,q=toSide(t.side,p),own=spotLane(t.kind,q,t.side);if(own===null)return false;
  const l=sideLane(t.side,own),at=wall?wallSpot(t.side,l,project(l,p)):{x:p.x,y:p.y};
  if(!laneOpen(l)||S.p[t.side].towers.some(o=>o!==t&&o.lane!==null&&!!o.dir==wall&&(!wall||o.lane==l)&&dist(homeOf(o),at)<(wall?30:TOWER_GAP)))return false;
- Object.assign(t,{lane:l},at);if(t.home)t.home=t.aim=null;if(BUILDINGS[t.kind].ward)setWard(t);return true}
+ Object.assign(t,{lane:l},at);delete t.paid;if(S.phase=='round')startBuild(t);if(t.home)t.home=t.aim=null;if(BUILDINGS[t.kind].ward)setWard(t);return true}
 // 결계석이 결계를 만드는 자리: 같은 길에서 적 쪽으로 조금 앞
 // 결계석이 본부 바로 옆이면 결계가 본부에 겹치지 않게 설치물 범위의 시작으로 밀어냄
 function wardSpot(side,l,p){const L=len(l),s=project(l,p),own=Math.max(WALL_S[0],(side?L-s:s)+BUILDINGS.wardstone.ward);return wallSpot(side,l,side?L-own:own)}

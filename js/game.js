@@ -60,11 +60,11 @@ const spellCount=P=>Object.values(P.spells).reduce((n,l)=>n+l.length,0);
 const soldOut=(P,k)=>{if(SPELLS[k])return P.spells[k].length>0||!canTry(P,k);const n=(UNITS[k]||BUILDINGS[k]||{}).limit;return!!n&&(UNITS[k]?P.roster:P.towers).filter(o=>o.kind==k).length>=n};
 // 1, 2라운드의 마지막 턴: 더 출격하지 않으므로 유닛을 사거나 옮길 수 없음
 const locked=()=>S.phase=='round'&&S.round<3&&S.turn>=10;
-// 지금 사는 가격. 유닛과 주문은 라운드 중에 더 비쌈
-const priceOf=(side,k)=>{if(BUILDINGS[k])return COST[k];const unit=!!UNITS[k],n=COST[k]*(unit?BOON.price**boon(side,'temperance'):1);return Math.round(S.phase=='round'?n*RUSH_PRICE/100:n)}; // 절제의 맹세로 유닛 할인
-// 준비 시간에는 모두, 라운드 중에는 유닛과 주문만 살 수 있음. 주문은 마지막 턴에도 쓸 수 있으므로 언제나 가능
+// 지금 사는 가격. 라운드 중에는 모두 더 비쌈
+const priceOf=(side,k)=>{const unit=!!UNITS[k],n=COST[k]*(unit?BOON.price**boon(side,'temperance'):1);return Math.round(S.phase=='round'?n*RUSH_PRICE/100:n)}; // 절제의 맹세로 유닛 할인
+// 유닛은 마지막 턴부터 살 수 없음. 구조물과 주문은 마지막 턴에도 쓸모가 있으므로 언제나 가능
 // 빗자루처럼 상점에서 사는 아이템은 유닛처럼 다룸
-const canBuy=(side,k)=>{const P=S.p[side];return(S.phase=='prep'||!!SPELLS[k]||(!!UNITS[k]||!!ITEMS[k])&&!locked())&&!S.over&&!S.waiting&&tierIn(P.nation,k)>0&&tierOpen(k,side)&&unlocked(side,k)&&!spellShut(side,k)&&!soldOut(P,k)&&P.gold>=priceOf(side,k)};
+const canBuy=(side,k)=>{const P=S.p[side];return(S.phase=='prep'||!!SPELLS[k]||!!BUILDINGS[k]||(!!UNITS[k]||!!ITEMS[k])&&!locked())&&!S.over&&!S.waiting&&tierIn(P.nation,k)>0&&tierOpen(k,side)&&unlocked(side,k)&&!spellShut(side,k)&&!soldOut(P,k)&&P.gold>=priceOf(side,k)};
 function buy(side,k){
  if(!canBuy(side,k))return false;
  const P=S.p[side],price=priceOf(side,k);
@@ -72,35 +72,48 @@ function buy(side,k){
  if(UNITS[k])P.roster.push({id:newId(),kind:k,lane:null,paid:Math.min(COST[k],price)}); // paid: 되팔 때의 가격 (할인받은 유닛을 비싸게 팔지 못하게)
  else if(ITEMS[k])P.items.push({id:newId(),kind:k,lane:null}); // 공중부양 빗자루
  else if(SPELLS[k]){if(SPELLS[k].uses&&S.phase=='round')P.casts[k]=SPELLS[k].uses-usesIfBought(P,k);P.spells[k].push(P.rest[k]||0);delete P.rest[k];if(price>COST[k])P.spellPaid[k]=price}
- else P.towers.push(newBuilding(k,side));
+ else P.towers.push({...newBuilding(k,side),...(price>COST[k]?{paid:price}:{})}); // paid: 라운드 중에 비싸게 산 가격. 놓기 전에 팔면 돌려받음
  return true;
 }
 // 사람이 살 때: 유닛은 바로 가운데 길에 배치됨 (AI는 buy를 부르고 스스로 배치함). 전장에 살아 있어 배치할 수 없는 유닛은 대기 칸에 남음
 function recruit(side,k){if(!buy(side,k))return false;if(UNITS[k])musterMid(side,S.p[side].roster.at(-1));return true}
 // 판매 가격: 유닛은 원래 가격(할인받았으면 산 가격), 건물은 원래 가격에 남은 체력 비율을 곱함, 주문은 원래 가격(라운드 중에 비싸게 사서 아직 쓰지 않았으면 산 가격)
-const sellPrice=(o,side=0)=>SPELLS[o.kind]?S.p[side].spellPaid[o.kind]||COST[o.kind]:UNITS[o.kind]?o.paid??COST[o.kind]:ITEMS[o.kind]?COST[o.kind]||0:Math.floor(COST[o.kind]*Math.max(0,o.hp)/o.max);
-// 건물은 준비 시간에만, 유닛과 주문은 언제든 팔 수 있음. 주문은 종류마다 1개뿐이라 o는 {kind}만 있으면 됨. 이미 출격한 유닛은 전장에 그대로 남음. 결계석을 팔면 결계도 사라짐(되팔아서 결계만 공짜로 남기지 못하게)
+const sellPrice=(o,side=0)=>SPELLS[o.kind]?S.p[side].spellPaid[o.kind]||COST[o.kind]:UNITS[o.kind]?o.paid??COST[o.kind]:ITEMS[o.kind]?COST[o.kind]||0:o.paid&&o.lane===null?o.paid:Math.floor(COST[o.kind]*Math.max(0,o.hp)/o.max);
+// 놓은 건물은 준비 시간에만(아직 놓지 않은 것은 언제든), 유닛과 주문은 언제든 팔 수 있음. 주문은 종류마다 1개뿐이라 o는 {kind}만 있으면 됨. 이미 출격한 유닛은 전장에 그대로 남음. 결계석을 팔면 결계도 사라짐(되팔아서 결계만 공짜로 남기지 못하게)
 // 팔 수 없는 유닛이면 그 까닭, 아니면 ''. 팔아도 잃는 출격이 없어 골드만 공짜로 돌려받는 두 경우를 막음
 const noSell=(side,o)=>!UNITS[o.kind]?'':soleOut(side,o.kind)?nameOf(o.kind)+'은 전장에 살아 있는 동안 팔 수 없습니다.':locked()&&o.lane!==null?'마지막 턴에는 배치한 유닛을 팔 수 없습니다. 다음 준비 시간에 팔 수 있습니다.':'';
 function sell(side,o){
  const P=S.p[side],unit=!!UNITS[o.kind];
  if(ITEMS[o.kind]){if(S.over||S.waiting||!COST[o.kind]||!P.items.includes(o))return false;P.gold+=sellPrice(o);P.items=P.items.filter(i=>i!==o);return true} // 산 아이템만 팔 수 있음
  if(SPELLS[o.kind]){if(S.over||S.waiting||!P.spells[o.kind].length)return false;P.gold+=sellPrice(o,side);delete P.spellPaid[o.kind];const c=P.spells[o.kind].pop();if(c>0)P.rest[o.kind]=c;return true}
- if(S.over||S.waiting||unit&&UNITS[o.kind].levy||!unit&&(S.phase!='prep'||BUILDINGS[o.kind].summon)||!(unit?P.roster:P.towers).includes(o)||noSell(side,o))return false;
+ if(S.over||S.waiting||unit&&UNITS[o.kind].levy||!unit&&(S.phase!='prep'&&o.lane!==null||BUILDINGS[o.kind].summon)||!(unit?P.roster:P.towers).includes(o)||noSell(side,o))return false;
  P.gold+=sellPrice(o);
  if(unit)ungear(side,o); // 아이템은 대기 칸으로 돌아옴
  if(unit)P.roster=P.roster.filter(u=>u!==o);else P.towers=P.towers.filter(t=>t!==o&&t!==o.ward);
  return true;
 }
 const newBuilding=(k,side)=>({id:newId(),kind:k,side,lane:null,hp:BUILDINGS[k].hp,max:BUILDINGS[k].hp,r:22,cd:0,x:0,y:0});
+// 라운드 중에 놓은 건물과 설치물은 짓는 중(t.build)이라 체력이 낮고 작동하지 않음. 체력이 가득 차면 완성. 준비 시간에 놓은 것은 바로 완성
+// built: 놓여 있고 완성된 것. 건물의 능력을 새로 만들면 이것으로 확인할 것. t.struck: 공격받아서 체력이 오르지 않는 남은 시간
+const built=t=>t.lane!==null&&t.hp>0&&!t.build;
+function startBuild(t){t.build=1;t.struck=0;t.hp=t.max*BUILD.start}
+function finishBuild(t){t.build=0;t.struck=0;t.hp=t.max;if(BUILDINGS[t.kind].ward&&t.lane!==null)setWard(t)}
+// 공격받지 않는 동안 BUILD.time초에 걸쳐 체력이 오름. 장인(설치물은 공병)의 수리는 여기에 더해짐
+function buildStep(towers,dt){
+ for(const t of towers){if(!t.build||t.hp<=0)continue;
+  if(t.struck>0)t.struck-=dt;else t.hp+=t.max*(1-BUILD.start)/BUILD.time*dt;
+  if(t.hp<t.max-1e-6)continue;
+  finishBuild(t);note(t,'완성!','#8df09a');S.fx.push({side:t.side,x:t.x,y:t.y,r:t.r+16,life:.8,line:'#8df09a',fill:'#8df09a55'})}
+}
 // 결계석(t)의 결계: 이미 있으면 결계석을 따라 옮기고, 없으면 새로 만듦. t.wait는 다시 만들 때까지 남은 시간
 function setWard(t){
+ if(t.build)return; // 결계석이 완성되어야 결계가 생김
  if(!t.ward){if(t.wait>0)return;t.ward=newBuilding('barrier',t.side);S.p[t.side].towers.push(t.ward)}
  Object.assign(t.ward,{lane:t.lane},wardSpot(t.side,t.lane,t));
 }
 // 결계가 부서지면 다다음 턴 시작에 다시 만듦. 남은 시간은 라운드가 바뀌어도 이어짐
 function wardStep(dt){
- for(const P of S.p)for(const t of P.towers.filter(t=>BUILDINGS[t.kind].ward&&t.lane!==null&&t.hp>0)){
+ for(const P of S.p)for(const t of P.towers.filter(t=>BUILDINGS[t.kind].ward&&built(t))){
   if(t.ward){if(t.ward.hp<=0){t.ward=null;t.wait=holdTime()}}
   else{t.wait-=dt;if(t.wait<=0)setWard(t)}
  }
@@ -109,7 +122,7 @@ function startRound(){
  const late=[0,1].map(side=>choosePath(side,'balance')); // 길을 고르지 않은 채로 라운드가 시작되면 균형
  S.phase='round';S.turn=0;sel=drag=null;S.graves=[];S.sanctums=[];S.ready=[false,false];S.scout=[false,false];
  S.p.forEach(P=>{[...P.towers,P.base].forEach(t=>t.rot=t.chill=t.flame=0)}); // 지난 라운드에 붙은 불, 부패, 빙결은 사라짐
- let m='라운드 시작! 반투명 유닛을 끌면 다음 턴의 길을 바꾸거나 팔 수 있습니다. 라운드 중에도 유닛과 주문을 살 수 있습니다('+(RUSH_PRICE-100)+'% 비쌈).';
+ let m='라운드 시작! 반투명 유닛을 끌면 다음 턴의 길을 바꾸거나 팔 수 있습니다. 라운드 중에도 유닛, 구조물, 주문을 살 수 있습니다('+(RUSH_PRICE-100)+'% 비쌈).';
  if(S.round==1)m+=' 윗길과 가운데 길의 거점은 마지막으로 통과한 유닛의 진영이 차지합니다.';
  if(S.round==2){spawnDragon();m='라운드 시작! 아랫길 한가운데에 드래곤이 나타났습니다. 아랫길의 유닛은 한가운데까지만 나아갑니다.'}
  for(const side of[0,1])tell(side,(late[side]?"맹세를 고르지 않아 '균형'으로 정해졌습니다. ":'')+m);startTurn();
@@ -127,20 +140,21 @@ function startTurn(){
  for(const side of[0,1]){shiftTurn(side);guardTurn(side)} // 천왕성의 강화가 먼저
  for(let side=0;side<2;side++){
   const P=S.p[side],before=S.units.length;P.disarm=P.fell=false;P.alms=0;P.loan=null; // 쓰지 않은 1회용 주문은 사라짐
+  const works=P.towers.filter(built); // 짓는 중인 건물은 작동하지 않음
   const paid=!P.muster; // 총동원령이 켜져 있으면 턴마다 받는 기본 골드가 없음 (거점과 건물의 골드는 그대로 받음)
   if(paid)P.gold+=TURN_GOLD;note(P.base,paid?'+'+TURN_GOLD+'G':'총동원: 기본 골드 없음',paid?'#f2c14e':'#ffb36b');
   POSTS.forEach((q,i)=>{const p=S.posts[i];if(q.gold&&p.owner===side){const n=postGold(side,i);p.run=postRun(side,i);p.paid=side;P.gold+=n;S.fx.push({side,x:q.x,y:q.y,text:'+'+n+'G',col:'#f2c14e',life:1})}});
   spellRest(side,Infinity); // 기다리던 주문은 턴이 시작되면 모두 다시 쓸 수 있음
   if((S.turn-1)%SPELL_REFILL==0){if(Object.keys(P.casts).length)tell(side,'주문의 사용 횟수가 모두 회복되었습니다.');P.casts={}}
-  for(const t of P.towers){const n=BUILDINGS[t.kind].income;if(n&&t.lane!==null){P.gold+=n;note(t,'+'+n+'G','#f2c14e')}}
-  for(const t of P.towers){const b=BUILDINGS[t.kind].bank;if(!b||t.lane===null)continue;t.stock=(t.stock||0)+(t.shift?BUILDINGS.uranus.shift.stock:1);if(t.stock>=b.n){t.stock-=b.n;P.gold+=b.gold;note(t,'+'+b.gold+'G','#f2c14e')}} // 소통의 수성
-  for(const t of P.towers)if(BUILDINGS[t.kind].doom&&t.lane!==null)callStone(t);
-  for(const t of P.towers){const n=BUILDINGS[t.kind].baseHp;if(n&&t.lane!==null){P.base.max+=n;P.base.hp+=n;note(t,'본부 +'+n,'#8df09a')}}
+  for(const t of works){const n=BUILDINGS[t.kind].income;if(n){P.gold+=n;note(t,'+'+n+'G','#f2c14e')}}
+  for(const t of works){const b=BUILDINGS[t.kind].bank;if(!b)continue;t.stock=(t.stock||0)+(t.shift?BUILDINGS.uranus.shift.stock:1);if(t.stock>=b.n){t.stock-=b.n;P.gold+=b.gold;note(t,'+'+b.gold+'G','#f2c14e')}} // 소통의 수성
+  for(const t of works)if(BUILDINGS[t.kind].doom)callStone(t);
+  for(const t of works){const n=BUILDINGS[t.kind].baseHp;if(n){P.base.max+=n;P.base.hp+=n;note(t,'본부 +'+n,'#8df09a')}}
   questBase(side);smithyTurn(side);stoneRest(side);
-  for(const t of P.towers){const n=BUILDINGS[t.kind].faith;if(n&&t.lane!==null)gainFaith(side,n+BOON.faith*boon(side,'offering'),t)}
+  for(const t of works){const n=BUILDINGS[t.kind].faith;if(n)gainFaith(side,n+BOON.faith*boon(side,'offering'),t)}
   gainPool(side,turnMana(side));
-  for(const t of P.towers){const m=BUILDINGS[t.kind].mana;if(!m||t.lane===null)continue;const got=gainPool(side,m[0]+rand(m[1]-m[0]+1));if(got){note(t,'마나 +'+got,'#8fc8ff');questWell(side,got)}}
-  for(const t of P.towers){const n=BUILDINGS[t.kind].tide;if(!n||t.lane===null||P.surge||Math.random()>=n)continue;P.surge=true;note(t,'마력 폭주!','#9fb8ff');tell(side,`초월의 해왕성이 1회용 주문 '${SPELLS.surge.name}'를 만들었습니다. 쓸 때까지 대기 칸에 남습니다.`)}
+  for(const t of works){const m=BUILDINGS[t.kind].mana;if(!m)continue;const got=gainPool(side,m[0]+rand(m[1]-m[0]+1));if(got){note(t,'마나 +'+got,'#8fc8ff');questWell(side,got)}}
+  for(const t of works){const n=BUILDINGS[t.kind].tide;if(!n||P.surge||Math.random()>=n)continue;P.surge=true;note(t,'마력 폭주!','#9fb8ff');tell(side,`초월의 해왕성이 1회용 주문 '${SPELLS.surge.name}'를 만들었습니다. 쓸 때까지 대기 칸에 남습니다.`)}
   const gates=openGates(side);
   for(const r of P.roster){
    if(r.lane===null||soleOut(side,r.kind))continue;
@@ -160,12 +174,12 @@ function startTurn(){
 }
 // 행운의 목성: 매 턴 시작에 범위 안의 아군 건물과 설치물의 보호막을 다시 채움. 목성이 여러 채여도 겹치지 않고, 목성이 없어졌으면 남은 보호막도 사라짐
 function guardTurn(side){
- const list=S.p[side].towers.filter(t=>t.lane!==null&&t.hp>0),jupiters=list.filter(t=>BUILDINGS[t.kind].guard);
+ const list=S.p[side].towers.filter(t=>t.lane!==null&&t.hp>0),jupiters=list.filter(t=>BUILDINGS[t.kind].guard&&!t.build);
  for(const t of list)t.shield=Math.max(0,...jupiters.filter(j=>dist(j,t)<=BUILDINGS[j.kind].guard.r).map(j=>BUILDINGS[j.kind].guard.hp*(j.shift?BUILDINGS.uranus.shift.guard:1)));
 }
 // 변화의 천왕성: 이번 턴 동안 행성 건물(ORBIT)을 강화. 그사이 천왕성이 부서져도 턴이 끝날 때까지 이어짐
 function shiftTurn(side){
- const list=S.p[side].towers.filter(t=>t.lane!==null&&t.hp>0),from=list.find(t=>BUILDINGS[t.kind].shift);
+ const list=S.p[side].towers.filter(built),from=list.find(t=>BUILDINGS[t.kind].shift);
  for(const t of list){t.shift=!!from&&ORBIT.includes(t.kind);if(t.shift)S.fx.push({side,x:from.x,y:from.y,tx:t.x,ty:t.y,life:.6,col:'#8df0e6',w:4})}
 }
 // 시련의 토성: 적 본부에 떨어지는 운석(S.stones). 떨어지는 동안 토성이 부서져도 운석은 떨어지지만 중첩은 쌓이지 않음
@@ -256,14 +270,14 @@ function endRound(){
  S.units=[]; // 아랫길에서 기다리던 유닛은 돌아감
  sel=drag=null;S.phase='prep';S.round++;S.t=PREP;S.turn=0;aim=false;S.hells=[];S.chips=[];S.bushes=[];S.orders=[];S.falls=[];S.stones=[];S.nulls=[];S.flights=[];
  S.posts.forEach(p=>{p.paid=null;p.run=0}); // 윗길 거점의 골드는 다시 처음부터
- S.p.forEach(P=>{P.gold+=GOLD[S.round-1];P.last=null;P.heat=0;P.disarm=P.fell=false;P.gates=[];P.used=[];P.casts={};P.loan=null;P.hoard=null;P.fallen=[];P.towers.forEach(t=>{t.numb=0;t.shift=false;t.aim=t.pour=null;t.heat=0})});spellRest(0,Infinity);spellRest(1,Infinity);vowPrep(0);vowPrep(1); // 건물의 체력은 회복되지 않고 그대로 이어짐
+ S.p.forEach(P=>{P.gold+=GOLD[S.round-1];P.last=null;P.heat=0;P.disarm=P.fell=false;P.gates=[];P.used=[];P.casts={};P.loan=null;P.hoard=null;P.fallen=[];P.towers.forEach(t=>{t.numb=0;t.shift=false;t.aim=t.pour=null;t.heat=0;finishBuild(t)})});spellRest(0,Infinity);spellRest(1,Infinity);vowPrep(0);vowPrep(1); // 살아남은 건물과 설치물은 체력을 모두 회복하고, 짓던 것은 완성됨
  if(!S.pvp)aiShop();
  for(let side=0;side<2;side++)tell(side,S.round+'라운드 준비 시간입니다. 골드가 지급되었습니다.'+(S.round==2?' 이제 아랫길에도 유닛을 보낼 수 있습니다.':'')+(NATIONS[S.p[side].nation].tiers[S.round-1]?' '+S.round+'티어가 해금되었습니다.':''));
 }
 // 모든 피해가 거치는 곳. 자던 유닛은 깨어남. 성벽은 피해가 줄어듦. 줄어든 피해를 방어막이 체력보다 먼저 받음
 // n: 주사위를 굴리기 전의 피해(빗나감, 강타, 저항 등은 이미 곱한 것), k: 주사위 배수(dice). 성벽의 감소는 주사위보다 먼저 빼서 평균이 이전과 비슷하게 함. 준 피해를 돌려줌
 function hurt(t,n,k=1){
- const b=BUILDINGS[t.kind];if(b&&b.armor)n=Math.max(0,n-b.armor);let d=n*k;t.sleep=0;if(d>0)reveal(t);if(t.rot>0)d*=SPELLS.rot.weak;if(t.solo&&lone(t))d*=SOLO.guard;if(t.neutral&&d>0){rouse(t);d*=scaleOf(t)}
+ const b=BUILDINGS[t.kind];if(b&&b.armor&&!t.build)n=Math.max(0,n-b.armor);let d=n*k;t.sleep=0;if(b&&d>0)t.struck=BUILD.calm;if(d>0)reveal(t);if(t.rot>0)d*=SPELLS.rot.weak;if(t.solo&&lone(t))d*=SOLO.guard;if(t.neutral&&d>0){rouse(t);d*=scaleOf(t)}
  const s=t.shield>0?Math.min(t.shield,d):0;if(s){t.shield-=s;if(t.spark>0)t.spark=Math.max(0,t.spark-s)} // 시간이 지나면 사라질 방어막부터 줄어듦
  t.hp-=d-s;if(d>0&&b&&b.mend)t.calm=0;return d;
 }
@@ -375,7 +389,7 @@ function jolt(t){if(UNITS[t.kind]&&!(t.steady>0)){t.jolt=HIT_SLOW.time;t.steady=
 // side: 공격한 진영 (드래곤은 없음), harsh: 치명타일 때 더 곱하는 값 (밀집. 유닛의 공격에만)
 // els: 피해의 속성 목록 (fire, ice). 후퇴하는 유닛은 누가 공격하든 치명타를 더 잘 맞음
 function swing(t,n,crit,hard,miss,side,harsh,...els){
- jolt(t);
+ jolt(t);if(BUILDINGS[t.kind])t.struck=BUILD.calm; // 빗나간 공격도 건설을 멈춤
  if(els.includes('fire'))n*=oilBurn(t);
  const r=rolled=rollHit(crit+(t.retreat?TACTICS.retreat.crit:0),hard,miss+(t.whirl>0&&!stopped(t)?SPELLS.whirl.dodge:0));if(!r){note(t,'빗나감','#c3ccd8');return false}
  if(t.miracle>0&&r<ROLL.crit)return true; // 불멸: 치명타가 아니면 피해가 없음 (빙결 같은 부가 효과는 걸림)
@@ -417,8 +431,8 @@ function strike(u,tg,atk,mult=1,sure=false,basic=true,el,from){ // sure: 반드�
  if(alive&&tg.hp<=0)slain(u,tg);
  const b=BUILDINGS[tg.kind],me=UNITS[u.kind],drain=BOON.drain*boon(u.side,'forbidden')+(u.solo&&lone(u)?SOLO.drain:0)+(basic?gearOf(u,'drain'):0)+(me&&S.p[u.side].blood>0?TROVE.cards.dBlood.drain:0);
  if(drain&&!me.blast)healUnit(u,(had-Math.max(0,tg.hp)-(tg.shield||0))*drain); // 금기된 타락, 일당백, 장인의 검의 생명력 흡수: 실제로 준 피해의 일부
- if(b&&b.reflect&&me&&me.range<50&&!airUnit(u))scorch(u,b.reflect,false,'',{k:'arcane',from:tg,soft:true}); // 룬 장벽
- if(b&&b.tap&&me&&gainPool(tg.side,b.tap))note(tg,'마나 +'+b.tap,'#8fc8ff');
+ if(b&&b.reflect&&!tg.build&&me&&me.range<50&&!airUnit(u))scorch(u,b.reflect,false,'',{k:'arcane',from:tg,soft:true}); // 룬 장벽
+ if(b&&b.tap&&!tg.build&&me&&gainPool(tg.side,b.tap))note(tg,'마나 +'+b.tap,'#8fc8ff');
  return true;
 }
 const manaMax=P=>P.quests.condense?.done?CONDENSE.mana:NATIONS[P.nation].mana?.max||0; // 마나의 최대치. '마나 압축'을 완료하면 늘어남
@@ -428,8 +442,8 @@ function gainPool(side,n){const P=S.p[side],m=NATIONS[P.nation].mana;if(!m)retur
 const turnMana=side=>{const P=S.p[side],n=NATIONS[P.nation].mana?.turn||0;return n&&P.quests.manaflow?.done&&P.mana<=MANA_FLOW.below?n+MANA_FLOW.mana:n};
 // 룬 장벽: 이 진영이 주문을 쓸 때마다 체력을 회복 (회복 굴림)
 // 턴이 시작될 때 제자리에 굳어 있는 수호상의 체력 회복. 깨어나 있으면(home이 있으면) 회복하지 않음
-function stoneRest(side){for(const t of S.p[side].towers){const h=BUILDINGS[t.kind].wake?.heal;if(!h||t.lane===null||t.home||t.hp<=0||t.hp>=t.max)continue;const n=Math.min(t.max-t.hp,h*dice()*healRate(t));t.hp+=n;note(t,'+'+Math.ceil(n),'#8df09a')}}
-function regrow(side){for(const t of S.p[side].towers){const h=BUILDINGS[t.kind].regrow;if(!h||t.lane===null||t.hp<=0||t.hp>=t.max)continue;const n=Math.min(t.max-t.hp,h*dice()*healRate(t));t.hp+=n;note(t,'+'+Math.ceil(n),'#8df09a');questMend(side,n)}}
+function stoneRest(side){for(const t of S.p[side].towers){const h=BUILDINGS[t.kind].wake?.heal;if(!h||!built(t)||t.home||t.hp>=t.max)continue;const n=Math.min(t.max-t.hp,h*dice()*healRate(t));t.hp+=n;note(t,'+'+Math.ceil(n),'#8df09a')}}
+function regrow(side){for(const t of S.p[side].towers){const h=BUILDINGS[t.kind].regrow;if(!h||!built(t)||t.hp>=t.max)continue;const n=Math.min(t.max-t.hp,h*dice()*healRate(t));t.hp+=n;note(t,'+'+Math.ceil(n),'#8df09a');questMend(side,n)}}
 const overloaded=(P,k)=>!!SPELLS[k].el&&P.last===SPELLS[k].el;
 const isFree=(P,k)=>!!P.free&&!!SPELLS[k].mana&&!P.free.used.includes(k); // 마력 폭주로 마나가 들지 않는 주문인지
 // 지금 k를 쓰면 과부하로 더 드는 마나의 비율 (0이면 과부하 없음)
