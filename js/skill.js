@@ -57,11 +57,28 @@ function mendOne(u,list,hp){
 }
 // 유닛이 아군 지휘관의 오라 안에 있는지 (오라가 겹쳐도 효과는 한 번)
 const inAura=u=>S.units.some(c=>c.aura>0&&c.side==u.side&&c.hp>0&&dist(c,u)<=UNITS[c.kind].skill.aura.r);
-// 거울 환술사: 가장 가까운 아군의 환영. 공격하지 않고, 시간이 지나면 사라짐. 명왕신은 고르지 않음
+// 허상 부대: 누른 곳의 길(없거나 닫혀 있으면 null), 나오는 곳(본부 앞), 환영을 보냄. 그 길에 배치한 유닛의 모습을 따르고, 없으면 다른 길의 유닛, 그것도 없으면 찰흙 골렘과 견습 법사
+function decoyLane(x,y){const n=[0,1,2].filter(laneOpen).map(l=>near(l,{x,y})).sort((a,b)=>a.d-b.d)[0];return n.d<=SPELLS.decoy.r*laneK(n.l)?n.l:null}
+const decoySpot=(side,l,s=110)=>point(l,side?len(l)-s:s);
+function sendDecoys(side,l){
+ const{hp,time}=SPELLS.decoy,count=arcane(side)?ARCANA.decoy:SPELLS.decoy.count,plain=u=>{const s=UNITS[u.kind];return u.lane!==null&&!s.star&&!s.sole&&!s.blast&&!s.pack&&!s.levy},all=S.p[side].roster.filter(plain),here=all.filter(u=>u.lane===l),from=(here.length?here:all).map(u=>u.kind);
+ const kinds=[...Array(count)].map((_,i)=>from.length?from[rand(from.length)]:i%2?'adept':'golem').sort((a,b)=>UNITS[a].range-UNITS[b].range); // 근접이 앞
+ kinds.forEach((kind,i)=>{const p=decoySpot(side,l,150-Math.floor(i/2)*30);sortie(side,kind,l,p.x+rand(31)-15,p.y+rand(31)-15);Object.assign(S.units.at(-1),{hp,max:hp,phantom:true,life:time,veil:0})});
+}
+// 유닛 t의 환영을 바로 옆에 만듦. m: 환영의 체력(hp)과 남는 시간(time)
+function phantomOf(t,m){
+ sortie(t.side,t.kind,t.lane,t.x+rand(21)-10,t.y+rand(21)-10,t.items); // 빗자루를 탄 아군의 환영도 날아다님
+ return Object.assign(S.units.at(-1),{hp:m.hp,max:m.hp,phantom:true,life:m.time,veil:0});
+}
+// 학회의 '비전 연마': 차원문, 공간 이동, 시간 가속, 투명화의 영향을 받은 유닛마다 거울 환술사의 것과 같은 환영을 하나 만듦. 환영과 명왕신은 제외
+function mirage(u){
+ if(!arcane(u.side)||u.phantom||u.hp<=0||UNITS[u.kind].star)return;
+ const p=phantomOf(u,UNITS.mirror.skill.mirror);S.fx.push({side:u.side,x:p.x,y:p.y,r:p.r+14,life:.6,line:'#d9c8ff',fill:'#b48cff66'});
+}
+// 거울 환술사: 가까운 아군부터 환영을 만듦. '비전 연마'를 완료하면 쓸 때마다 ARCANA.twin의 확률로 1기 대신 2기를 만들고, 아군이 모자라면 같은 아군의 환영을 더 만듦. 공격하지 않고, 시간이 지나면 사라짐. 명왕신은 고르지 않음
 function makePhantom(u,m){
  if(!engaged(u,m.r))return false;
- const t=S.units.filter(o=>o!==u&&o.side==u.side&&o.hp>0&&!o.phantom&&!UNITS[o.kind].star&&dist(o,u)<=m.r).sort((a,b)=>dist(a,u)-dist(b,u))[0];if(!t)return false;
- sortie(u.side,t.kind,t.lane,t.x+rand(21)-10,t.y+rand(21)-10,t.items); // 빗자루를 탄 아군의 환영도 날아다님
- const p=S.units.at(-1);Object.assign(p,{hp:m.hp,max:m.hp,phantom:true,life:m.time,veil:0});
- return castFx(u,'mirror',{tx:p.x,ty:p.y});
+ const list=S.units.filter(o=>o!==u&&o.side==u.side&&o.hp>0&&!o.phantom&&!UNITS[o.kind].star&&dist(o,u)<=m.r).sort((a,b)=>dist(a,u)-dist(b,u));if(!list.length)return false;
+ for(let i=0,n=arcane(u.side)&&Math.random()<ARCANA.twin?2:1;i<n;i++){const p=phantomOf(list[i%list.length],m);castFx(u,'mirror',{tx:p.x,ty:p.y})}
+ return true;
 }

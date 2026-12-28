@@ -4,7 +4,7 @@ let prev=null,acc=0;
 function advance(now){
  const dt=prev===null?0:Math.max(0,Math.min(S.pvp?3:.1,(now-prev)/1000));prev=now;
  if(isGuest())guestTick(dt);
- else{S.fast=marching();acc+=dt*(S.pvp?1:speed)*(S.fast?MARCH_SPEED:1);while(acc>=.05){step(.05);acc-=.05}}
+ else if(!learnHold()){S.fast=marching();acc+=dt*(S.pvp?1:speed)*(S.fast?MARCH_SPEED:1);while(acc>=.05){step(.05);acc-=.05}}
  netTick(now);return Math.min(.1,dt);
 }
 // 다른 탭을 보는 동안에는 화면 그리기(loop)가 멈추므로, PvP는 타이머로 이어감
@@ -13,6 +13,6 @@ function loop(now){
  keyPan(advance(now));
  if(!VW)resize();
  if(VW){draw();drawMini()} // 크기가 0인 캔버스를 그리면 오류로 루프가 멈추므로 건너뜀
- ui();requestAnimationFrame(loop);
+ ui();learnUi();requestAnimationFrame(loop);
 }
 reset();requestAnimationFrame(loop);

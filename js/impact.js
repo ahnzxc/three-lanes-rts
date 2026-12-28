@@ -2,14 +2,14 @@ if(!window.THREE)throw new Error('three') // 3D 라이브러리가 없으면 여
 // 모든 공격과 주문, 스킬의 타격감: 투사체, 이펙트, 효과음, 맞은 쪽의 움찔거림과 쏜 쪽의 반동. 모두 모양일 뿐이고 판정에는 영향이 없음 (피해는 쏘는 순간 들어감)
 // battle.js의 mark가 S.fx에 넣은 {id, clash:무기, mat:맞은 것의 재질, res:굴림의 결과, w:세기, x,y, a:때린 방향, to:맞은 것의 id, life, full, lag:맞기까지의 시간, tx,ty:쏜 곳, by:쏜 것의 id, src:쏜 것의 종류, soft}을 draw.js가 여기로 넘김
 // 무기. 적지 않은 근접 유닛은 베기(slash), 원거리 유닛은 비전(arcane), 건물은 화살(arrow). 폭발음만 내는 것은 blast
-const WEAPONS={stab:'royal gladeguard',claw:'hound gargoyle thornsprite',blunt:'king templar paladin inquisitor sapper artisan mastersmith manapot golem runegolem minigolem giantgolem statue',
+const WEAPONS={stab:'royal gladeguard',claw:'hound gargoyle thornsprite',blunt:'king pilgrim templar paladin inquisitor sapper artisan mastersmith manapot golem runegolem minigolem giantgolem statue',
  arrow:'archer gladebow tower',rock:'catapult',shell:'cannon',laser:'crystal',holy:'priest angel',dark:'necro',arcane:'adept mirror',frost:'froster icespire',fire:'pyro furnace'};
 const BASE_WEAPON={kingdom:'arrow',holy:'holy',academy:'fire',union:'arrow'}; // 본부의 공격
 // 날아가는 무기. slow: 맞기까지 걸리는 가장 긴 시간(초, 보통 .1), arc: 솟아오르는 높이(거리에 대한 비율), rgb: 빛, col: 색, r: 크기
 const SHOTS={arrow:{rgb:'255,240,200',col:'#ffe9b8',r:3},rock:{slow:.16,arc:.3,rgb:'216,200,168',col:'#a89a80',r:6},shell:{slow:.12,arc:.08,rgb:'255,190,90',col:'#3a3f4b',r:6},
  holy:{rgb:'255,240,170',col:'#fff3b0',r:4.5},dark:{rgb:'170,100,255',col:'#b48cff',r:5},arcane:{rgb:'255,215,120',col:'#ffe08a',r:4.5},frost:{rgb:'130,220,255',col:'#8fe3ff',r:4.5},fire:{rgb:'255,120,40',col:'#ff9d2e',r:6},volt:{slow:.05,rgb:'255,235,140',col:'#ffe08a',r:4}};
 // 맞은 것의 재질. 적지 않은 유닛은 soft, 건물은 stone
-const MATTERS={metal:'royal knight marshal king commander templar paladin seraph fallen mastersmith',stone:'golem runegolem minigolem giantgolem gargoyle',bone:'skeleton',
+const MATTERS={metal:'bell royal knight marshal king commander templar paladin seraph fallen mastersmith',stone:'golem runegolem minigolem giantgolem gargoyle',bone:'skeleton',
  wood:'catapult thornsprite wall engineer supply altar smithy',ward:'barrier runewall wardstone pluto'};
 const kindOf=(table,kind,other)=>Object.keys(table).find(k=>table[k].split(' ').includes(kind))||other;
 // el: 이번 공격의 속성. 대마법사는 마법에 따라 무기가 달라짐
@@ -88,7 +88,9 @@ const WEAPON_FX={
  dark(p,d,s,k,f){glow(p,20*s,'130,60,220',.8*(1-k));for(let i=0;i<9;i++){const q=1-k,a=d+i*.7+k*5;dot(off(p,a,(5+15*q*(.5+spray(f,i)*.5))*s),(1.4+2.2*q)*s,i%3?'#b48cff':'#3b1a5c')}halo(p,18*s*(1-easeOut(k)),1.8*s,'#d9b8ff')},
  // 비전: 터지는 별과 퍼지는 고리
  arcane(p,d,s,k,f){glow(p,18*s,'255,215,120',.75*(1-k));const e=easeOut(k*3);if(k<.6)starburst(p,(5+13*e)*s*(1-k),6,d+k,'#fff6d0');halo(p,(4+15*e)*s,2.2*s*(1-k),'#ffe08a');for(let i=0;i<5;i++)dot(off(p,i*1.257+d,(8+14*e)*s),2*s*(1-k),i%2?'#ffffff':'#ffd65a')},
- // 번개: 몸을 타고 흐르는 전기. 쏜 곳이 없으면(연쇄 번개의 처음) 하늘에서 내리꽂힘
+ // 연쇄 번개: 줄기와 몸을 도는 전기는 ritefx.js의 chainArc가 그리므로 번쩍임만
+ spark(p,d,s,k){glow(p,20*s,'150,175,255',.8*(1-k))},
+ // 번개: 몸을 타고 흐르는 전기. 쏜 곳이 없으면 하늘에서 내리꽂힘
  volt(p,d,s,k,f){glow(p,22*s,'255,235,140',.9*(1-k));if(f.self&&k<.5)zigzag({x:p.x+20*s*fxPx,y:p.y-130*s*fxPx},p,f,Math.floor(k*12),4*s*(1-k),'#ffe08a');
   for(let i=0;i<5;i++){const a=i*1.257+spray(f,i+Math.floor(k*10));zigzag(p,off(p,a,(12+spray(f,i+3)*12)*s),f,i+Math.floor(k*10),2*s*(1-k),i%2?'#ffffff':'#ffe08a')}}
 };
@@ -163,7 +165,8 @@ const WEAPON_SOUNDS={
  holy({noise,tone},v){[1047,1568,2093].forEach((f,i)=>tone({f:f*v,at:i*.012,dur:.3-i*.05,vol:.1-i*.02}));noise({f:4200,pass:'highpass',dur:.05,vol:.12});tone({f:300*v,to:130*v,type:'triangle',dur:.08,vol:.24})},
  dark({noise,tone},v){tone({f:230*v,to:72*v,type:'sawtooth',dur:.26,vol:.26,cut:650,wobble:[14,18]});noise({f:520*v,to:150*v,dur:.2,vol:.34})},
  arcane({noise,tone},v){tone({f:920*v,to:310*v,dur:.15,vol:.2});tone({f:1500*v,to:760*v,type:'triangle',dur:.11,vol:.11});noise({f:2400*v,to:900*v,pass:'bandpass',q:2,dur:.07,vol:.22})},
- volt({noise,tone},v){noise({f:3000,pass:'highpass',dur:.09,vol:.32});tone({f:1700*v,to:110,type:'sawtooth',dur:.13,vol:.2,cut:3200});for(let i=0;i<3;i++)noise({f:(5200-i*900)*v,pass:'bandpass',q:4,at:.06+i*.035,dur:.025,vol:.24})}
+ volt({noise,tone},v){noise({f:3000,pass:'highpass',dur:.09,vol:.32});tone({f:1700*v,to:110,type:'sawtooth',dur:.13,vol:.2,cut:3200});for(let i=0;i<3;i++)noise({f:(5200-i*900)*v,pass:'bandpass',q:4,at:.06+i*.035,dur:.025,vol:.24})},
+ spark(kit,v){WEAPON_SOUNDS.volt(kit,v*.85)}
 };
 // 쏘는 소리. 맞는 소리보다 작음. 적지 않은 무기는 소리 없이 날아감
 const SHOT_SOUNDS={

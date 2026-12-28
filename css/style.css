@@ -12,17 +12,36 @@ button.on{border-color:#f2c14e}
 #shop{margin-top:6px}
 #tactics button,#miracles button{touch-action:none}
 #tactics button.on,#miracles button.on{border-color:#f2c14e}
-#miracles button:not(:disabled){background:#4a4128}
-.cats{display:flex;gap:6px}
-.cats button{flex:1;padding:5px 7px;font-weight:700}
-.tier{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:4px}
-.tier .label{flex:0 0 88px;letter-spacing:-.3px;font-size:12px;line-height:1.3;color:#aab4c3;white-space:pre-line}
-.tier button{position:relative;width:52px;padding:2px 0;line-height:1}
-.tier svg{display:block;width:28px;height:28px;margin:0 auto 1px}
+#miracles button:not([aria-disabled=true]){background:#4a4128}
+/* 분류 버튼 3개와 가진 골드 */
+.cats{display:flex;gap:6px;align-items:stretch}
+.cats button{flex:1;min-width:0;padding:6px 8px;display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.cats button.on{background:#3a4352}
+.cats kbd{display:none;padding:0 6px;border-radius:4px;background:#14181f;color:#aab4c3;font:700 11px/18px system-ui,sans-serif}
+.cats small{font-size:12px;color:#aab4c3}
+.cats .rush{color:#ff9d6b}
+#purse{align-self:center;min-width:58px;text-align:right;font-weight:800;color:#f2c14e}
+#purse:empty{display:none}
+/* 한 티어가 한 줄. 버튼이 많으면 줄을 바꾸지 않고 좁아짐 */
+[data-panel]{margin-top:6px;padding:4px 8px;border-radius:8px;background:#1d222b}
+.tier{display:flex;gap:4px;align-items:center;margin-top:4px}
+.tier .label{flex:0 0 66px;white-space:nowrap;letter-spacing:-.3px;font-size:12px;line-height:1.3;color:#aab4c3}
+[data-tier]{margin:0;padding:5px 0;gap:8px}
+[data-tier]+[data-tier]{border-top:1px solid #2b323e}
+[data-tier] .label b{display:block;font-size:13px;color:#e8ecf2}
+[data-tier].shut .label b{color:#aab4c3}
+.tier .label small{display:block;font-size:11px}
+.tier .label small:empty{display:none}
+.tier button{position:relative;flex:0 1 52px;width:52px;min-width:0;padding:3px 0;line-height:1}
+.tier svg{display:block;width:28px;height:28px;max-width:90%;margin:0 auto 1px}
 .tier .cost{font-size:12px}
-.tier button:disabled{opacity:1}
-.tier button:disabled svg,.tier button:disabled .cost{opacity:.35}
-.tier button:not(:disabled):hover{background:#3a4352}
+.tier button[aria-disabled=true]{cursor:default}
+.tier button[aria-disabled=true]>svg,.tier button[aria-disabled=true]>.cost{opacity:.4}
+/* 골드만 모자란 것은 가격을 붉게 */
+.tier button.poor>.cost{opacity:1;color:#ff8f86}
+.tier button:not([aria-disabled=true]):hover{background:#3a4352}
+/* 이미 가지고 있는 수 */
+.tier .have{position:absolute;left:3px;top:2px;font-size:11px;font-weight:800;color:#8df09a;text-shadow:0 0 3px #000,0 0 3px #000}
 /* 퀘스트를 완료해야 살 수 있는 것 */
 .tier button.sealed::after{content:'🔒';position:absolute;right:2px;top:2px;font-size:12px}
 /* 왼쪽의 퀘스트 창. 빈 곳은 눌러도 지도에 닿음 */
@@ -44,10 +63,34 @@ button.on{border-color:#f2c14e}
 .quest .qhead svg{flex:0 0 26px;width:26px;height:26px}
 .quest .qhead b,.quest .qhead small{display:block}
 .quest small,.quest p{color:#aab4c3;font-size:inherit}
-.quest ul{list-style:none;margin-top:4px}
-.quest li{padding:2px 0;border-top:1px solid #2b323e}
-.quest li b{color:#f2c14e;white-space:nowrap}
-.quest li.ok,.quest li.ok b{color:#8df09a}
+.goals{list-style:none;width:100%;text-align:left}
+.goals li{display:flex;justify-content:space-between;gap:8px;padding:2px 0}
+.goals b{color:#f2c14e;white-space:nowrap}
+.goals li.ok,.goals li.ok b{color:#8df09a}
+.quest .goals{margin-top:4px;border-top:1px solid #2b323e}
+.quest .prize{color:#8df09a}
+.quest .need{color:#ff9d9d}
+.more{padding:1px 0;border:0;background:none;color:#8fd0ff;font-size:12px;text-decoration:underline;text-underline-offset:3px}
+.more:hover{color:#fff}
+/* '자세히' 창 */
+#info{position:fixed;z-index:12;width:min(330px,calc(100vw - 16px));max-height:min(460px,calc(100vh - 16px));overflow-y:auto;padding:12px 14px;border:2px solid #8fd0ff;border-radius:12px;background:#0d1016f7;box-shadow:0 8px 30px #000a;font-size:13px;line-height:1.5;word-break:keep-all}
+#info[hidden]{display:none}
+.ihead{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.ihead svg{flex:0 0 38px;width:38px;height:38px}
+.ihead>div{flex:1}
+.ihead b{display:block;font-size:17px;line-height:1.3}
+.ihead small{display:block;color:#f2c14e;font-size:12px}
+.ihead button{align-self:flex-start;padding:2px 8px}
+#info em{font-style:normal;font-weight:700;color:#8fd0ff}
+#info h4{margin-top:8px;font-size:12px;color:#8fd0ff}
+#info .need{margin-top:6px;color:#ff9d9d}
+.stats{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}
+.stats:empty{display:none}
+.stats span{padding:1px 8px;border-radius:6px;background:#2b323e;color:#aab4c3;font-size:12px}
+.stats b{margin-left:5px;color:#fff}
+.lines{padding-left:16px;color:#d3dae5}
+.lines li{margin-top:3px}
+.lines li::marker{color:#6d7a8c}
 .quest .qgo{width:100%;margin-top:4px;padding:3px 0;border-color:#f2c14e;font-weight:700}
 .quest .qgo.stop{border-color:#e5534b;color:#ff9d96}
 .quest .qgo.alt{border-color:#4a5568;font-weight:400}
@@ -58,15 +101,22 @@ button.on{border-color:#f2c14e}
 #tray button:hover .tip,.tier button:hover .tip,.tier button:focus-visible .tip{display:block}
 #tray{min-height:42px;background:#1d222b;border-radius:8px;padding:2px 6px}
 #tray{gap:4px;flex:1;min-width:0;margin-top:0}
-/* 구매 창: 한 티어 안에서 같은 갈래(근접, 원거리, 축복…)끼리 묶음 */
-.tier .set{border-left:2px solid #3a4352;padding-left:6px;margin-right:4px}
-.tier .set>small{display:block;font-size:11px;line-height:1.3;color:#aab4c3}
-.tier .set>div{display:flex;flex-wrap:wrap;gap:4px}
+/* 갈래: 색 줄과 이름 */
+.sets{flex:1;min-width:0;display:flex;gap:12px}
+.tier .set{flex:0 1 auto;min-width:0}
+.tier .set>small{display:block;margin-bottom:3px;border-bottom:2px solid var(--set);font-size:11px;line-height:1.4;white-space:nowrap;color:var(--set)}
+.tier .set>div{display:flex;gap:4px}
+.set button{flex-basis:48px;width:48px}
 /* 설명: 갈래와 비용을 적는 줄, 스킬이라는 말, 아직 해금하지 않았을 때만 보이는 조건 */
 .tip small{display:block;margin-bottom:2px;color:#f2c14e;font-size:11px}
 .tip em{font-style:normal;font-weight:700;color:#8fd0ff}
-.tip .need{display:none;margin-top:3px;color:#ff9d9d}
-.sealed .tip .need{display:block}
+.tip .need{display:block;color:#ff9d9d}
+.tip .need:not(:empty)::before{content:'🔒 '}
+.tip .hint{display:none;margin-top:4px;color:#7f8a9b;font-size:11px}
+.tip .now{display:block;color:#e8ecf2}
+.tip .now:empty{display:none}
+@media (hover:hover){.tip .hint{display:block}}
+.reading .tip{display:none!important}
 /* 이단심문관이 얻어 온 1회용 주문 */
 #tray button.loan{border-color:#ff9d6b;background:#54262c}
 #tray button.gear{border-color:#f2c14e;background:#4a3a1c}
@@ -79,8 +129,8 @@ button.on{border-color:#f2c14e}
 #sell.over{background:#f2c14e;color:#14181f}
 #tray button{position:relative;touch-action:none;width:44px;padding:4px 0;line-height:1}
 #tray svg{display:block;width:28px;height:28px;margin:0 auto}
-#tray button:disabled{opacity:1}
-#tray button:disabled svg,#tray button.dim svg{opacity:.35}
+#tray button[aria-disabled=true]{opacity:1}
+#tray button[aria-disabled=true] svg,#tray button.dim svg{opacity:.35}
 /* 이 게임에서 한 번도 쓰지 않은 주문: 초록 테두리 */
 #tray button.untried{border-color:#5fe3a1;box-shadow:inset 0 0 0 1px #5fe3a1}
 #tray button.untried.on{border-color:#f2c14e}
@@ -132,6 +182,8 @@ button.on{border-color:#f2c14e}
 @media (prefers-reduced-motion:reduce){#omen.show,#casts>div{animation:none}}
 /* 성국의 계시 화면: 준비 시간에 뜨는 카드 3장 */
 #vows{position:fixed;inset:0;z-index:9;display:none;place-content:safe center;justify-items:center;gap:16px;padding:20px 14px;overflow:auto;background:radial-gradient(ellipse at 50% 0,#6b5420cc,#0b0e14e8 60%)}
+#vows.study{background:radial-gradient(ellipse at 50% 0,#4b2f8fcc,#0b0e14e8 60%)}
+#vows.study #vowTitle{color:#e6dcff;text-shadow:0 0 22px #b48cffaa,0 2px 3px #000}
 #vowTitle{max-width:1000px;font-size:clamp(22px,3.4vw,42px);line-height:1.25;text-align:center;word-break:keep-all;color:#fff3b0;text-shadow:0 0 22px #f2c14eaa,0 2px 3px #000}
 #vowInfo{color:#d3dae5;font-size:15px;text-align:center}
 #vowCards{display:flex;gap:clamp(10px,1.6vw,22px);justify-content:center;align-items:stretch;max-width:100%}
@@ -145,9 +197,8 @@ button.on{border-color:#f2c14e}
 .vow svg{width:84px;height:84px;filter:drop-shadow(0 0 12px #f2c14e88)}
 .vow b{font-size:22px;color:#fff}
 .vow .goal{color:#d3dae5}
-.vow em{font-style:normal;font-weight:700;color:#f2c14e;white-space:nowrap}
+.vow .goals b{font-size:inherit}
 .vow .prize{color:#8df09a}
-.vow small{display:block;color:#aab4c3;font-size:12px}
 .vow .note{font-size:12px;color:#ff9d9d}
 .vow .state{margin-top:auto;padding:5px 16px;border-radius:20px;background:#f2c14e;color:#14181f;font-weight:700}
 .vow:disabled .state{background:#3a4352;color:#d3dae5}
@@ -184,6 +235,18 @@ button.on{border-color:#f2c14e}
 #roomCode:focus{border-color:#f2c14e;outline:none}
 #roomGo:not(:disabled){border-color:#f2c14e}
 .pvp #pause,.pvp [data-speed],body:not(.pvp) #chatBtn{display:none}
+/* 튜토리얼: 안내 글과, 눌러야 할 곳 */
+#coach{position:fixed;z-index:8;left:50%;top:52px;transform:translateX(-50%);width:min(440px,calc(100vw - 16px));padding:10px 14px;border:2px solid #f2c14e;border-radius:12px;background:#0d1016f2;word-break:keep-all}
+#coach[hidden]{display:none}
+#coach small{color:#f2c14e;font-size:12px}
+#coach b{display:block;font-size:17px}
+#coach div{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
+#coach button{padding:4px 14px}
+#coach .go{border-color:#f2c14e;font-weight:700}
+.learning #quests,.learning #foeBox{display:none}
+.point{outline:3px solid #f2c14e;outline-offset:2px;animation:point 1s infinite alternate}
+@keyframes point{to{outline-color:#f2c14e33}}
+@media (prefers-reduced-motion:reduce){.point{animation:none}}
 /* PvP 대화: 넓은 화면은 미니맵 위, 좁은 화면은 지도의 오른쪽 위. 빈 곳은 눌러도 지도에 닿음 */
 #chat{position:fixed;z-index:10;right:12px;top:64px;width:min(280px,calc(100vw - 170px));display:flex;flex-direction:column;gap:5px;font-size:14px;pointer-events:none}
 #chat[hidden],#chatText[hidden]{display:none}
@@ -210,6 +273,7 @@ button.on{border-color:#f2c14e}
  #hud{top:10px;left:50%;width:440px;transform:translateX(-50%);pointer-events:none}
  #quests{left:10px;top:80px;width:220px;font-size:13px;max-height:calc(100% - 90px)}
  #omen{top:112px}
+ #coach{left:10px;top:80px;width:270px;transform:none}
  #chat{top:auto;bottom:262px;width:280px}
  #warn{left:50%;right:auto;top:76px;transform:translateX(-50%);font-size:14px}
  #foeBox{right:10px;top:10px;bottom:auto;width:240px;flex-direction:column;font-size:13px}
@@ -219,6 +283,7 @@ button.on{border-color:#f2c14e}
  #bar{margin:4px 0 0}
  #panel{bottom:10px;width:600px;left:max(10px,min(calc(50% - 300px),calc(100% - 840px)))}
  #shop{margin-top:0}
+ .cats kbd{display:inline-block}
  #minibox{display:block;right:10px;bottom:10px;padding:8px;font-size:12px;color:#aab4c3;text-align:center}
  #mini{width:200px;height:200px;border-radius:6px;cursor:pointer;margin-bottom:4px}
 }

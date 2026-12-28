@@ -52,10 +52,12 @@ function showOmen(cls,top,title,sub,ic){
  omenTimer=setTimeout(()=>o.className='',3600);
 }
 // 상대의 신앙심이 기적을 쓸 만큼 모이면 한 번 크게 알리고, 그동안 작은 경고를 계속 보여 줌
+// 상대 학회의 마나가 MANA_WARN 이상인 동안에도 작은 경고를 보여 줌. 자주 오르내리므로 크게 알리거나 소리를 내지는 않음
 // S.omenSeen: 이미 알렸는지. PvP 참가자는 모였는지만 받고 양은 알 수 없으므로, 여기서도 양은 보여 주지 않음
 function omenUi(){
- const N=S.p[1].nation,on=!S.waiting&&!S.over&&!!N&&!!NATIONS[N].miracles&&S.p[1].faith>=MIRACLE_COST,w=$('#warn');
- if(w.hidden===on){w.hidden=!on;w.textContent='⚠ 적이 기적을 쓸 수 있습니다'}
+ const N=S.p[1].nation,live=!S.waiting&&!S.over&&!!N,on=live&&!!NATIONS[N].miracles&&S.p[1].faith>=MIRACLE_COST,w=$('#warn');
+ const text=on?'⚠ 적이 기적을 쓸 수 있습니다':live&&NATIONS[N].mana&&S.p[1].mana>=MANA_WARN?'⚠ 적의 마나가 끓어오릅니다':'';
+ if(w.hidden===!!text||text&&w.textContent!==text){w.hidden=!text;w.textContent=text}
  if(on&&!S.omenSeen){showOmen('warn','경고','적의 신앙심이 '+MIRACLE_COST+'에 도달했습니다','언제든 기적이 일어날 수 있습니다','faith');playWide('omen')}
  S.omenSeen=on;
 }

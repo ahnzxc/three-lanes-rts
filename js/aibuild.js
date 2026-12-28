@@ -140,13 +140,13 @@ const AI_PLANS={
  clayfire:{nation:'academy',name:'골렘과 화염',loop:['golem','adept','golem','adept','pyro'],spells:['blizzard','fire','freeze'],form:100},
  clayfrost:{nation:'academy',name:'골렘과 서리',loop:['golem','adept','adept','froster'],spells:['blizzard','fire','freeze'],form:96},
  clayblade:{nation:'academy',name:'골렘과 비전 검사',loop:['golem','adept','spellblade'],spells:['blizzard','fire','freeze'],form:79},
- battery:{nation:'academy',name:'마나 포격',loop:['golem','golem','manapot','manapot','manapot'],spells:['fire','blizzard','freeze','chain'],form:70}
+ battery:{nation:'academy',name:'마나 포격',loop:['golem','golem','manapot','manapot','manapot'],spells:['fire','blizzard','freeze'],form:70}
 };
 const aiPlanNow=()=>S.round===2?AI_PLANS[S.mind.plan]:null;
 // 1라운드에 본 상대에게 맞는 정도(aiFit)와 form을 함께 봄
 const aiDraft=()=>{const e=aiRead();return aiPick(Object.keys(AI_PLANS).filter(id=>AI_PLANS[id].nation===S.p[1].nation),id=>{const b=AI_PLANS[id];return(b.form/100+.1)*b.loop.reduce((n,k)=>n+aiFit(k,e),0)/b.loop.length})||null};
-// 병력을 모을 길: 대개 가장 짧은 가운데(모의 전투에서 옆길보다 크게 유리). 가끔 상대가 적게 오는 옆길
-const aiFocus=()=>Math.random()<.85?1:aiThreat(0)+aiForts(0)*100<=aiThreat(2)+aiForts(2)*100?0:2;
+// 병력을 모을 길: 대개 가장 짧은 가운데(모의 전투에서 옆길보다 크게 유리). 가끔 윗길. 아랫길은 본부까지 이어지지 않음
+const aiFocus=()=>Math.random()<.85?1:0;
 function aiPlanBuy(b,lane){
  const M=S.mind,P=S.p[1],e=aiRead();
  for(let i=0,miss=0;i<80&&miss<b.loop.length;i++){
@@ -156,7 +156,7 @@ function aiPlanBuy(b,lane){
 }
 function aiRally(){
  const P=S.p[1],M=S.mind,id=aiDraft(),b=AI_PLANS[id];if(!b)return false;
- M.plan=id;M.lane=M.main=b.guard?1:aiFocus();M.step=0;M.rest=[0,0,0];M.next=0;M.volley=false;M.lone=null;P.plan=null;
+ M.plan=id;M.raid=Math.random()<.5;M.lane=M.main=b.guard?1:aiFocus();M.step=0;M.rest=[0,0,0];M.next=0;M.volley=false;M.lone=null;P.plan=null;
  // 1라운드의 유닛이 남으면 비율이 어긋나므로 모두 팔고 처음부터 삼. 스택을 쌓은 시골 용사만 남김
  for(const u of[...P.roster])if(u.paid>0&&!(u.kind=='hero'&&P.stacks>=10))sell(1,u);
  for(const k in SPELLS)if(P.spells[k].length&&!(b.spells||[]).includes(k))sell(1,{kind:k});
@@ -169,12 +169,12 @@ function aiRally(){
 }
 function aiShift(u,lane){if(lane===1){musterMid(1,u);if(u.lane!==1)aiPlace(u,1)}else aiPlace(u,lane)}
 // 다른 길로 오는 적을 막을 만큼만 옮기고, 필요 없어지면 다시 모음. cover: 본 적의 가치에 곱함, most: 옮기는 병력의 최대 비율, back: 가운데에서 본 적의 가치가 이만큼이면 가운데로 돌아옴
-const AI_COVER={from:120,cover:.9,most:.6,back:300};
+const AI_COVER={from:120,cover:.9,most:.6,back:300,raid:.3}; // raid: 드래곤을 노릴 때 아랫길로 보내는 비율
 function aiCover(){
  const P=S.p[1],M=S.mind,X=AI_COVER,all=P.roster.reduce((n,u)=>n+worth(u.kind),0),free=u=>!soleOut(1,u.kind);
  if(M.lane!==1&&aiThreat(1)>=X.back)M.lane=M.main=1; // 옆길로 가다가도 가운데로 큰 병력이 오면 돌아옴
  for(const l of openLanes()){
-  if(l===M.lane)continue;const t=aiThreat(l);let need=t<X.from?0:Math.min(t*X.cover,all*X.most);
+  if(l===M.lane)continue;const t=aiThreat(l);let need=!buildable(l)?M.raid&&(S.dragon||S.chest)?all*X.raid:0:t<X.from?0:Math.min(t*X.cover,all*X.most); // 아랫길의 적은 본부까지 오지 못하므로 막지 않음
   for(const u of P.roster.filter(u=>u.lane===l&&free(u))){if(need>0)need-=worth(u.kind);else aiShift(u,M.lane)}
   for(const u of P.roster.filter(u=>u.lane===M.lane&&free(u))){if(need<=0)break;need-=worth(u.kind);aiShift(u,l)}}
 }

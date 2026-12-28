@@ -3,7 +3,7 @@
 const unlocksOf=id=>[].concat(QUESTS[id].unlock||[]); // 퀘스트가 해금하는 것들
 const questLock=k=>Object.keys(QUESTS).find(id=>unlocksOf(id).includes(k)); // k를 해금하는 퀘스트 (없으면 처음부터 살 수 있음)
 const unlocked=(side,k)=>{const id=questLock(k),q=id&&S.p[side].quests[id];return!id||!!q&&q.done};
-const questWord=side=>NATIONS[S.p[side].nation].quest||'퀘스트';
+const questWord=side=>NATIONS[S.p[side].nation]?.quest||'퀘스트';
 const josa=(w,a,b)=>w+((w.charCodeAt(w.length-1)-0xAC00)%28?a:b); // 받침이 있으면 a, 없으면 b를 붙임
 const owned=(P,k)=>[...P.roster,...P.towers].filter(o=>o.kind==k).length;
 // 왼쪽 창에 보일지: 이미 시작했거나, 필요한 유닛이나 건물을 배치해 둔 경우. 연계 퀘스트는 앞의 퀘스트를 완료해 시작된 뒤에만 보임
@@ -12,7 +12,9 @@ function questShown(side,id){
  return q.nation==P.nation&&!q.after&&(!q.needs||[...P.roster,...P.towers].some(o=>o.lane!==null&&q.needs.includes(o.kind)));
 }
 // 함께 진행할 수 없는 퀘스트가 진행 중이면 그 이름 (없으면 null). 이미 완료한 것은 막지 않음
-const questRival=(side,id)=>{const r=QUESTS[id].rival,q=r&&S.p[side].quests[r];return q&&!q.done?QUESTS[r].name:null};
+const questRival=(side,id)=>{const r=(QUESTS[id].rival||[]).find(r=>r!==id&&S.p[side].quests[r]&&!S.p[side].quests[r].done);return r?QUESTS[r].name:null};
+// 게임을 시작할 때 연구 고르기 화면을 보여 줄지: 첫 준비 시간에, STUDIES 중 아무것도 시작하지 않은 동안. 고르지 않아도 왼쪽 창에서 언제든 시작할 수 있음
+const canStudy=side=>S.phase=='prep'&&S.round===1&&!S.over&&!S.waiting&&S.p[side].nation=='academy'&&!STUDIES.some(id=>S.p[side].quests[id]);
 // 시작 버튼을 누를 수 있는지: 제약이 생기는 퀘스트(manual)만
 const canQuest=(side,id)=>!S.over&&!S.waiting&&!S.p[side].quests[id]&&questShown(side,id)&&!!QUESTS[id].manual&&!questRival(side,id);
 const openQuest=(side,id)=>{S.p[side].quests[id]={done:false,got:QUESTS[id].goals.map(()=>0)}};
@@ -45,11 +47,11 @@ function questStep(side,f){
  }
 }
 function finishQuest(side,id){
- const P=S.p[side],{name,gold,next,gift,perk,evolve}=QUESTS[id];P.quests[id].done=true;
+ const P=S.p[side],{name,gold,next,gift,perk,reward,evolve}=QUESTS[id];P.quests[id].done=true;
  // 시골 용사의 진화: 이미 출격한 용사도 바로 바뀜
  if(evolve){P.rank=evolve;for(const h of S.units)if(h.side==side&&h.kind=='hero'&&h.hp>0){note(h,nameOf('hero',side)+'!','#ffe08a');S.fx.push({side,x:h.x,y:h.y,r:60,life:.6,line:'#ffe08a',fill:'#ffe08a55'})}}
  let m=`'${name}' ${questWord(side)} 완료!`;
- if(perk)m+=` ${perk}.`;
+ if(reward||perk)m+=` ${reward||perk}.`;
  if(gold){P.gold+=gold;m+=` ${gold}골드를 받았습니다.`}
  if(gift){const k=gift[rand(gift.length)];P.roster.push({id:newId(),kind:k,lane:null,paid:0});m+=` '${nameOf(k)}'가 대기 칸에 왔습니다.`} // 받은 유닛은 팔아도 0골드
  for(const unlock of unlocksOf(id))m+=` '${nameOf(unlock)}' 해금${tierOpen(unlock,side)?'':` (${tierOf(unlock,side)}티어라서 ${tierOf(unlock,side)-1}라운드가 끝난 뒤부터 구매 가능)`}.`;
@@ -81,7 +83,12 @@ const questWell=(side,got)=>questStep(side,(g,n)=>g.type=='well'?n+got:n);
 // 지금 가진 마나 (마나를 얻을 때와 퀘스트를 시작할 때). 마나를 쓰면 줄어든 값이 화면에 보임
 const questMana=side=>questStep(side,(g,n)=>g.type=='mana'?S.p[side].mana:n);
 // 이번 턴에 출격한 유닛들(list): 딱 1기만 출격한 길이 있으면 1 (그런 길이 여러 개여도 1)
-const questLone=(side,list)=>questStep(side,(g,n)=>g.type=='lone'?n+[0,1,2].some(l=>list.filter(u=>u.lane===l).length==1):n);
+// '고독한 전사'를 완료했으면(방금 완료한 턴부터) 그렇게 혼자 출격한 유닛마다 일당백이 발동해 쓰러질 때까지 이어짐
+function questLone(side,list){
+ const alone=[0,1,2].map(l=>list.filter(u=>u.lane===l)).filter(a=>a.length==1).map(a=>a[0]);
+ questStep(side,(g,n)=>g.type=='lone'?n+(alone.length>0):n);
+ if(S.p[side].quests.lonely?.done)for(const u of alone){u.solo=true;note(u,'일당백!',SOLO.line)}
+}
 // 중립 몬스터 d가 죽었을 때: 근처에 살아 있는 kind가 있으면 1 (누가 처치했든)
 function questMonster(d){for(let side=0;side<2;side++)questStep(side,(g,n)=>g.type=='monster'&&S.units.some(u=>u.side==side&&u.kind==g.kind&&u.hp>0&&dist(u,d)<=g.r)?n+1:n)}
 // 거점(POSTS의 i번째)을 빼앗겼을 때: 이어서 세던 턴 수가 처음으로 돌아감

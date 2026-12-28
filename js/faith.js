@@ -38,7 +38,7 @@ const canPath=(side,id)=>S.phase=='prep'&&!S.over&&!S.waiting&&S.p[side].nation=
 function choosePath(side,id){
  if(!canPath(side,id))return false;
  const P=S.p[side];P.path=id;P.vows=QUESTS[id]?[id]:[];
- if(id=='forbidden')autoQuest(side);else drawVows(side);tell(side,`'${(QUESTS[id]||BALANCE).name}'${QUESTS[id]?'를':'을'} 선택했습니다.`);return true;
+ if(id=='forbidden')autoQuest(side);else drawVows(side);tell(side,`'${(QUESTS[id]||BALANCE).name}'을 선택했습니다.`);return true;
 }
 const canReroll=(side,id)=>!PATHS.includes(id)&&S.phase=='prep'&&!S.over&&S.p[side].reroll>0&&S.p[side].vows.includes(id);
 // 맹세 하나를 나타나지 않은 다른 맹세로 바꿈. 진행하던 것은 사라지고, 이미 받은 보상은 남음
@@ -62,7 +62,7 @@ const spellShut=(side,k)=>boon(side,shutBy(k))>0;
 // 맹세가 금지하는 주문 k를 쓰면 진행 중이던 그 맹세는 실패해 사라짐. 이미 완료한 적이 있으면 그 주문을 쓸 수 없으므로 실패하지 않음
 function breakVow(side,k){
  const id=shutBy(k);if(!id||!dropVow(side,id))return;
- tell(side,`${SPELLS[k].bless?'축복':'저주'} 주문을 써서 '${QUESTS[id].name}'가 실패했습니다.${vowNews(id)}`);
+ tell(side,`${SPELLS[k].bless?'축복':'저주'} 주문을 써서 '${QUESTS[id].name}'이 실패했습니다.${vowNews(id)}`);
 }
 // 절대선이나 금기의 맹세를 없앰(실패하거나 그만둠). 다시 고를 수 없음. 금기였으면 무작위 맹세가 나타남
 const vowNews=id=>id=='forbidden'?` 새로운 맹세 ${VOW_SHOW}개가 나타났습니다.`:'';
@@ -78,7 +78,7 @@ function cursed(side,k,x,y){
  return list.filter(t=>t.hp>0&&dist(t,at)<sp.r+t.r&&seenBy(eye,t)&&!nulled(side,t)).sort((a,b)=>dist(a,at)-dist(b,at))[0]||null;
 }
 // 성국 주문과 마나탄의 이펙트를 남김. 모양과 소리는 ritefx.js, 숫자는 보이는 시간(초. 배속과 관계없이 같음). on: 따라다닐 유닛의 id
-const RITE_TIME={bless:1.4,curse:1.5,heal:1.9,recover:1.8,ascend:1.9,soul:2,sanctum:2,banish:1.6,banished:1.5,nullify:1.8,raise:1.6,risen:1.7,wither:1.8,rot:1.8,sacrifice:2,dream:2.3,purge:1.5,purged:1.5,shield:1.5,shielded:1.7,boltHit:.8,boltArc:.45};
+const RITE_TIME={bless:1.4,curse:1.5,heal:1.9,recover:1.8,ascend:1.9,soul:2,sanctum:2,banish:1.6,banished:1.5,nullify:1.8,raise:1.6,risen:1.7,wither:1.8,rot:1.8,sacrifice:2,dream:2.3,purge:1.5,purged:1.5,shield:1.5,shielded:1.7,charge:1.4,charged:1.2,boltHit:.8,netShot:.8,netted:1.2,oil:1.3,plague:1.6,plagued:1.3,decoy:1.5,vanish:1.4,vanished:1.1,bell:1.7,avenge:.55,boltArc:.45,chain:.9,chainArc:.95};
 function castRite(rite,side,x,y,r,on,more){const full=RITE_TIME[rite]*(S.pvp?1:speed||1);S.fx.push({id:newId(),rite,side,x,y,r,life:full,full,...(on?{on}:{}),...more})}
 // 축복과 저주가 쓴 뒤 시간이 지나 효과를 냄
 // 화염 장벽이 가로지르는 길의 방향. S.hells에 dir이 있으면 원이 아니라 길을 가로지르는 네모 범위
@@ -125,11 +125,43 @@ function openHell(u,{ahead:far,r,time,every,dmg}){
  S.hells.push(z);note(u,'지옥불!','#ff7a2e');return true;
 }
 // z.first: 전장 용광로의 용암 덩이가 떨어지는 순간의 피해. 한 번 준 뒤에는 z.dmg
-// S.hells: 타천사의 지옥불, 학회의 화염 장벽(dir), 거대 골렘의 지진(quake, 공중 유닛은 맞지 않음), 눈보라(ice, 건물과 설치물도 맞고 빙결에 걸림), 전장 용광로의 용암(lava, 공중 유닛은 맞지 않고, 빙결에 걸린 적은 건물의 공격처럼 반드시 치명타를 맞고 빙결이 풀림). 0.5초나 1초마다(every) 범위 안의 적 유닛에게 피해
+// S.hells: 타천사의 지옥불, 학회의 화염 장벽(dir), 거대 골렘의 지진(quake, 공중 유닛은 맞지 않음), 눈보라(ice, 건물과 설치물도 맞고 빙결에 걸림), 전장 용광로의 용암(lava, 공중 유닛은 맞지 않고, 빙결에 걸린 적은 건물의 공격처럼 반드시 치명타를 맞고 빙결이 풀림), 기름 웅덩이(oil, 피해는 없고 game.js의 oiled가 판정). 0.5초나 1초마다(every) 범위 안의 적 유닛에게 피해
 function hellStep(dt){
- for(const z of S.hells){z.t-=dt;z.next-=dt;
+ for(const z of S.hells){z.t-=dt;if(z.oil)continue;z.next-=dt;
   if(z.next<=1e-6){z.next+=z.every;for(const o of[...S.units,...(z.ice?S.p[1-z.side].towers.filter(t=>t.lane!==null):[])])if(o.side!=z.side&&o.hp>0&&!((z.quake||z.lava)&&airUnit(o))&&inHell(z,o)){if(z.lava){const n=z.first||z.dmg;if(o.chill>0){shot(z.from,o,n,true,'fire',z);thaw(o)}else scorch(o,n,!!z.first,'fire',{k:'fire',soft:!z.first});kindle(o);resent(o,z.from);continue}scorch(o,z.dmg,false,z.ice?'ice':z.dir?'fire':'',z.ice?{k:'frost',soft:true}:z.dir?{k:'fire',soft:true}:{k:z.quake?'rock':'fire'});if(z.ice)chillUp(o);if(z.dir)kindle(o)}z.first=0}}
  S.hells=S.hells.filter(z=>z.t>1e-6);
+}
+
+// 저주 : 역병. u.plague: 남은 시간, u.pest: 지난 피해부터 흐른 시간, u.hops: 죽을 때 더 옮을 수 있는 횟수. 다시 걸리면 시간만 다시 셈
+function infect(u,hops){const on=u.plague>0;if(!on)u.pest=0;u.hops=on?Math.max(u.hops,hops):hops;u.plague=SPELLS.plague.time}
+function plagueStep(dt){
+ const{every,dmg,held}=SPELLS.plague;
+ for(const u of S.units){if(!(u.plague>0)||u.hp<=0)continue;u.plague-=dt;u.pest+=dt;if(u.plague<=1e-6)u.plague=0;if(u.pest<every-.001)continue;u.pest-=every;scorch(u,dmg*(stopped(u)||u.root>0?held:1),false,'',{k:'dark',w:.7,soft:true})}
+}
+// 역병에 걸린 채 죽은 유닛에게서(누가 처치했든) 가까운, 아직 걸리지 않은 같은 편 유닛에게 옮음
+function plagueSpread(){
+ const{jump,spread}=SPELLS.plague;
+ for(const d of S.units){if(d.hp>0||!(d.plague>0)||!(d.hops>0))continue;
+  for(const u of S.units.filter(u=>u.side===d.side&&u.hp>0&&!(u.plague>0)&&dist(u,d)<=jump).sort((a,b)=>dist(a,d)-dist(b,d)).slice(0,spread)){infect(u,d.hops-1);castRite('plagued',1-d.side,d.x,d.y,u.r,0,{tx:u.x,ty:u.y})}}
+}
+// 속죄의 종: 에너지(t.charge)가 저절로 조금씩, 주변에서 유닛이 죽을 때마다(환영 제외) 많이 참. 가득 차면 울려 범위 안의 적 유닛을 모두 기절시킴. 울릴 상대가 없으면 찬 채로 기다림. 길은 상관없음
+function bellStep(towers,dt){
+ for(const t of towers){const b=BUILDINGS[t.kind];if(!b.knell||t.hp<=0)continue;
+  t.charge=Math.min(ENERGY.max,(t.charge||0)+b.knell.rate*dt);if(t.charge<ENERGY.max-1e-6)continue;
+  const list=S.units.filter(u=>u.side!==t.side&&u.hp>0&&dist(u,t)<rangeOf(t)+u.r);if(!list.some(u=>!(u.veil>0)&&!stopped(u)))continue;
+  t.charge=0;for(const u of list){reveal(u);stunUp(t.side,u,b.stun)}castRite('bell',t.side,t.x,t.y,rangeOf(t))}
+}
+function bellMourn(towers){
+ for(const t of towers){const k=BUILDINGS[t.kind].knell;if(!k||t.hp<=0)continue;
+  for(const d of S.units)if(d.hp<=0&&!d.phantom&&d.kind!='skeleton'&&dist(d,t)<rangeOf(t)+d.r){t.charge=Math.min(ENERGY.max,(t.charge||0)+k.death);S.fx.push({side:t.side,x:t.x,y:t.y,tx:d.x,ty:d.y,life:.35,col:'#ffe9a0',w:3})}}
+}
+
+// 응보의 가시관: 범위 안의 지상 적 유닛 u가 우리 편(유닛, 구조물, 본부)을 공격한 직후에 부름. 빗나간 공격도 셈. 겹치지 않고 가장 가까운 한 채만 되돌려 줌. 길은 상관없음
+function avenge(u,tg){ // tg: 공격받은 것. 되돌려 주는 가시관 자신이면 피해가 약함. 그 공격으로 부서졌으면 되돌려 주지 않음
+ if(u.hp<=0||u.phantom||airUnit(u))return;let t=null,best=1e9;
+ for(const o of S.p[1-u.side].towers){if(!BUILDINGS[o.kind].avenge||o.lane===null||o.hp<=0)continue;const d=dist(o,u);if(d<rangeOf(o)+u.r&&d<best){best=d;t=o}}
+ if(!t)return;
+ scorch(u,BUILDINGS[t.kind][t===tg?'avengeSelf':'avenge'],false,'',{k:'holy',side:t.side,soft:true});castRite('avenge',t.side,u.x,u.y,u.r+7,u.id,{tx:t.x,ty:t.y});
 }
 
 // 부활할 무덤: 범위 안의 우리 무덤 중 유닛의 가격이 높은 것부터

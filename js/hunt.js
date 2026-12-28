@@ -6,12 +6,16 @@ const HIDDEN=1e9;
 // u가 o를 겨눌 수 있는지. 은신한 유닛끼리는 서로 볼 수 있음
 const sees=(u,o)=>!(o.veil>0)||u.veil>0;
 // 은신이 풀림. 이미 드러난 유닛도 다시 숨을 때까지의 시간을 처음부터 셈
-function reveal(u){u.veil=0;u.bare=VEIL.again}
+function reveal(u){u.veil=0;u.vanish=false;u.bare=VEIL.again}
 const hampered=u=>stopped(u)||u.root>0||u.chill>0||u.silence>0||u.wither>0; // 방해 효과를 받는 중
 const exposed=u=>{const e=S.p[1-u.side];return dist(u,e.base)<VEIL.base||e.towers.some(t=>t.lane!==null&&t.hp>0&&dist(u,t)<VEIL.tower)}; // 적 건물, 설치물, 본부와 가까움
 const canVeil=u=>u.hp>0&&!u.phantom&&!u.chest&&!airUnit(u)&&!(u.prey>0)&&!hampered(u)&&!exposed(u);
 // 은신 중의 첫 공격이 기습인지 (반드시 치명타). 적 유닛에게만, 유닛마다 VEIL.ambush초에 한 번
-function pounce(u,t){if(!(u.veil>0)||!UNITS[t.kind]||u.lurk>0)return false;u.lurk=VEIL.ambush;note(u,'기습!','#c8ff7a');return true}
+function pounce(u,t){if(u.veil>0&&u.vanish){note(u,'기습!','#d9c8ff');return true} // 학회의 투명화: 대상과 횟수의 제한이 없음
+ if(!(u.veil>0)||!UNITS[t.kind]||u.lurk>0)return false;u.lurk=VEIL.ambush;note(u,'기습!','#c8ff7a');return true}
+// 학회의 투명화: 받을 수 있는 유닛, 은신시키기. 방금 싸운 유닛도 바로 숨음. 별똥별로 싸우는 명왕신과 이미 은신한 유닛은 제외
+const canVanish=u=>canVeil(u)&&!(u.veil>0)&&!UNITS[u.kind].star;
+function vanishUp(u){u.bare=0;u.veil=SPELLS.vanish.time;u.vanish=true}
 // 적 유닛을 사냥감으로 표시. 표시했으면 true
 function track(t){if(!UNITS[t.kind]||t.phantom||t.hp<=0)return false;t.prey=PREY.time;reveal(t);return true}
 const preyCrit=(u,t)=>t.prey>0&&S.p[u.side]?.nation=='union'?PREY.crit:0;

@@ -9,6 +9,36 @@ LANES.forEach((l,k)=>{const p=l.map(q=>W(...q));for(let i=1;i<p.length;i++){cons
  p.forEach(q=>add(new T.Mesh(cyl(ROAD_W*laneK(k)/50,ROAD_W*laneK(k)/50,.1,24),road),q.x,.045+k*.003,q.z))});
 for(const[x,y]of[[528,528],[416,688],[672,400],[1072,1072],[1200,928],[944,1200],[528,848],[1056,736],[360,480],[420,960],[620,680],[800,340],[960,460],[330,860],[1240,1120],[1180,640],[980,980],[800,1260],[640,1140],[1270,740]]){const p=W(x*MAP/1600,y*MAP/1600);
  add(build([[cyl(.15,.2,.6,8),'#7a5232',0,.3],[cone(.75,1.3,8),'#2f6b3c',0,1.1],[cone(.55,1,8),'#3c8049',0,1.8]]),p.x,0,p.z)}
+// 아랫길 둘레의 울창한 숲: 건물을 지을 수 없는 곳임을 보여 줌. 길, 본부, 건물을 놓을 수 있는 곳은 비워 둠
+{const parts=[],roll=(i,j,n)=>{const v=Math.sin(i*127.1+j*311.7+n*74.7)*43758.5;return v-Math.floor(v)},GREEN=['#1f4f2e','#275c36','#2f6b3c','#3c8049']; // 열 때마다 같은 숲이 되게 정해진 난수를 씀
+ const open=p=>[[0,0],[30,0],[-30,0],[0,26],[0,-30],[25,-65],[-25,-65],[0,-100],[0,-130]].some(([a,b])=>{const q={x:p.x+a,y:p.y+b};return[0,1].some(side=>towerLane(toSide(side,q),side)!==null)}); // 화면 위쪽(-y)에 있는 건물을 가리지 않게 그쪽은 더 멀리까지 비움
+ for(let i=0;i*42<MAP;i++)for(let j=0;j*42<MAP;j++){
+  const p={x:i*42+roll(i,j,1)*26,y:j*42+roll(i,j,2)*26},d=Math.min(near(LOW.lane,p).d,dist(p,RING)-RING.r+ROAD_W),edge=p.x>FAR||p.y>FAR;if(edge)continue;
+  if(d<ROAD_W+26||d>330||roll(i,j,3)<(d-170)/200||near(1,p).d<140||near(0,p).d<140||[[LO,HI],[HI,LO]].some(([x,y])=>Math.hypot(p.x-x,p.y-y)<150)||open(p)||GATES.some(q=>dist(p,q)<150&&Math.min(Math.abs(p.x-q.x),Math.abs(p.y-q.y))<26))continue;
+  const k=(.7+Math.min(.45,(d-ROAD_W)/400))+roll(i,j,4)*.2,q=W(p.x,p.y),c=GREEN[Math.floor(roll(i,j,5)*3)];
+  if(roll(i,j,6)<.18)parts.push([ball(.42*k),c,q.x,.26*k,q.z],[ball(.3*k),'#3c8049',q.x+.3*k,.2*k,q.z+.12]); // 덤불
+  else parts.push([cyl(.13*k,.18*k,.6*k,6),'#6a4629',q.x,.3*k,q.z],[cone(.8*k,1.4*k,7),c,q.x,1.1*k,q.z],[cone(.56*k,1.1*k,7),GREEN[GREEN.indexOf(c)+1],q.x,1.85*k,q.z])}
+ // 길 바깥쪽은 지도 가장자리까지 좁으므로 작은 나무와 덤불을 한 줄로 촘촘히
+ for(let i=0;i*34<LOW_LEN;i++){const o=onLane(LOW.lane,point(LOW.lane,i*34)),low=o.y>FAR-1,off=ROAD_W+24+roll(i,7,1)*14,p={x:low?o.x:FAR+off,y:low?FAR+off:o.y};
+  if(!low&&o.x<FAR-1||dist(p,{x:LO,y:HI})<150||dist(p,{x:HI,y:LO})<150||GATES.some(q=>dist(p,q)<85)||inRing(p,16))continue;
+  const k=.42+roll(i,7,2)*.2,q=W(p.x,p.y),c=GREEN[Math.floor(roll(i,7,3)*3)];
+  if(i%3)parts.push([cyl(.13*k,.18*k,.6*k,6),'#6a4629',q.x,.3*k,q.z],[cone(.8*k,1.4*k,7),c,q.x,1.1*k,q.z],[cone(.56*k,1.1*k,7),GREEN[GREEN.indexOf(c)+1],q.x,1.85*k,q.z]);else parts.push([ball(.6*k),c,q.x,.36*k,q.z])}
+ add(build(parts),0,0,0)}
+// 아랫길 한가운데의 둥근 공터(lowroad.js의 RING): 다져진 흙바닥, 둘레의 바위, 모퉁이의 드래곤 둥지
+{const c=W(RING.x,RING.y),R=RING.r/50,at=(p,h)=>{const q=W(p.x,p.y,h);return[q.x-c.x,h,q.z-c.z]},parts=[],spot=(k,color,x,y,z)=>add(new T.Mesh(cyl(k,k,.02,24),new T.MeshToonMaterial({color,gradientMap:grad})),x,y,z);
+ add(new T.Mesh(cyl(R,R,.1,64),road),c.x,.043,c.z);
+ for(const[a,r,k]of[[.4,.5,1.1],[1.9,.62,.8],[3.1,.45,1.3],[4.1,.7,.9],[5.3,.55,1],[2.6,.05,1.5]])spot(k,0xbd9d66,c.x+Math.cos(a)*r*R,.1,c.z+Math.sin(a)*r*R);
+ {const q=W(DRAGON.x,DRAGON.y);spot(1.05,0x8f7450,q.x,.105,q.z)}
+ for(let i=0;i<46;i++){const a=i*TAU/46,p={x:RING.x+Math.cos(a)*(RING.r+4),y:RING.y+Math.sin(a)*(RING.r+4)},k=.16+(i*7%5)*.045;if(near(LOW.lane,p).d<ROAD_W+14||p.x>MAP-12||p.y>MAP-12)continue;parts.push([ball(k),i%3?'#8b919c':'#a3a9b3',...at(p,k*.5)])}
+ add(build(parts),c.x,0,c.z)}
+// 아랫길의 관문: 진영마다 하나. 길을 막은 성벽과 쇠창살이고, 아군이 다가오면 창살이 올라감(draw.js의 drawGates). 길은 z축, 숲 안쪽은 +x쪽
+const lowGate=side=>{const g=new T.Group(),w=ROAD_W/50,c=COL[side],LIGHT='#d5dae2',WALL='#aeb6c2',DARK='#7d8694',parts=[[box(2*w+.5,.3,.42),LIGHT,0,1.42],[box(.5,.42,.06),c,0,1.36,.24],[box(.5,.42,.06),c,0,1.36,-.24]],bars=[];
+ for(const[s,n]of[[1,3.2],[-1,.8]])parts.push([box(n,.95,.3),WALL,s*(w+.3+n/2),.47],[box(n,.08,.38),DARK,s*(w+.3+n/2),.95],...[...Array(Math.floor(n/.34))].map((_,i)=>[box(.17,.17,.32),LIGHT,s*(w+.62+i*.34),1.06]));
+ for(const s of[-1,1])parts.push([cyl(.3,.35,1.7,10),LIGHT,s*(w+.3),.85],[cyl(.38,.32,.14,10),DARK,s*(w+.3),1.72],[cone(.42,.7,10),c,s*(w+.3),2.12]);
+ for(let i=-3;i<=3;i++)bars.push([cyl(.035,.035,1.24,6),'#4a5160',i*w*.29,.64],[cone(.055,.14,6),'#4a5160',i*w*.29,1.3]);
+ for(const y of[.35,.8])bars.push([box(2*w,.07,.07),'#5d6675',0,y]);
+ g.add(build(parts),build(bars));return g};
+const lowGates3d=GATES.map(q=>{const p=W(q.x,q.y),m=add(lowGate(q.side),p.x,0,p.z);m.rotation.y=q.side?Math.PI:Math.PI/2;return m});
 // 본부. 왕국은 성, 성국은 성당, 학회는 꼭대기에 태양이 있는 별탑. 진영마다 모두 만들어 두고 draw.js가 고른 세력의 것만 보이게 함
 // 성: 네 귀퉁이에 둥근 탑이 있는 성벽, 앞쪽 성문, 가운데 높은 본성과 깃발
 const castle=c=>{const LIGHT='#e3e7ed',WALL='#cfd5de',DARK='#9aa3b1',parts=[

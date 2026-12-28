@@ -21,13 +21,15 @@ function put(p){
  const unit=!!UNITS[sel.type],l=spotLane(sel.type,p);
  if(unit&&!locked())ok=act.unit(sel.item,p);
  if(!unit&&S.phase=='prep')ok=act.tower(sel.item,p);
- if(ok){sel=null;say(unit&&movable().length>1?'여러 명을 옮기려면 본부 근처의 빈 곳에서 끌어 네모로 감싸세요.':'')}
+ if(ok){const low=unit&&sel.item.lane===LOW.lane;sel=null;say(low?'아랫길의 유닛은 한가운데까지만 나아가 기다립니다.':unit&&movable().length>1?'여러 명을 옮기려면 본부 근처의 빈 곳에서 끌어 네모로 감싸세요.':'')}
  else if(l!==null&&!laneOpen(l))say('1라운드에는 아랫길에 배치할 수 없습니다.');
+ else if(!unit&&l===null&&[0,1,2].map(l=>near(l,p)).sort((a,b)=>a.d-b.d)[0].l===LOW.lane&&near(LOW.lane,p).d<TOWER_IN)say('아랫길에는 건물을 지을 수 없습니다.');
  else say('그곳에는 놓을 수 없습니다. '+hint(sel.type));
 }
 // 여러 명 선택(RTS 방식): 배치했지만 아직 출격하지 않은 내 유닛만. 본부 근처의 빈 곳에서 끌면 네모(lasso) 안의 유닛이 선택되고,
 // 선택한 유닛을 끌거나 배치 범위를 누르면 함께 옮겨짐. Shift를 누른 채로는 어디서든 네모를 그리거나 한 명씩 더하고 뺌
 let group=[],lasso=null;
+let tap=null; // 누르면 바로 쓰이는 것(총동원령, 만물 창조, 마력 폭주)을 누른 상태 {x, y, run}. 제자리에서 떼면 실행
 const BOX_R=340; // 네모 선택을 시작할 수 있는, 본부에서의 거리. 그 밖의 빈 곳을 끌면 시점이 움직임
 const movable=()=>locked()||S.over||S.waiting?[]:S.p[0].roster.filter(u=>u.lane!==null&&!soleOut(0,u.kind));
 const picks=()=>{if(!group.length)return group;const ok=movable();return group=group.filter(u=>ok.includes(u))}; // 팔렸거나 움직일 수 없게 된 유닛은 뺌
@@ -53,47 +55,46 @@ function pick(e){
 function gunAt(e){
  const p=local(e);let best=null,bd=1e9;
  for(const P of S.p)for(const t of P.towers){
-  if(t.lane===null||t.hp<=0||!BUILDINGS[t.kind].atk||t.side&&!seenBy(eyes(0),t))continue;
+  if(t.lane===null||t.hp<=0||!(BUILDINGS[t.kind].atk||BUILDINGS[t.kind].knell||BUILDINGS[t.kind].avenge)||t.side&&!seenBy(eyes(0),t))continue;
   const a=scr(t.x,t.y),b=scr(t.x,t.y,(PLANETS.includes(t.kind)?2.6:1.8)*buildingSize(t.kind)),side=scr(t.x+26,t.y),dx=b.x-a.x,dy=b.y-a.y;
   const k=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy||1))),d=Math.hypot(p.x-a.x-dx*k,p.y-a.y-dy*k);
   if(d<=Math.max(10,side.x-a.x)&&d<bd){bd=d;best=t}}
  return best;
 }
 $('#tray').addEventListener('pointerdown',e=>{
- const b=e.target.closest('[data-item]');if(!b||b.disabled)return;e.preventDefault();
+ const b=e.target.closest('[data-item]');if(!b||isOff(b))return;e.preventDefault();
  if(e.target.hasPointerCapture&&e.target.hasPointerCapture(e.pointerId))e.target.releasePointerCapture(e.pointerId);
  const k=b.dataset.item,i=+b.dataset.i;group=[];
- if(k=='surge'){aim=false;sel=drag=null;if(act.cast('surge',0,0,LOAN))say('마력 폭주! 다음에 쓰는 서로 다른 주문 '+SPELLS.surge.count+'종은 마나가 들지 않습니다.');return} // 누르면 바로 사용
+ if(k=='surge'){aim=false;sel=drag=null;tap={x:e.clientX,y:e.clientY,run(){if(act.cast('surge',0,0,LOAN))say('마력 폭주! 다음 주문 '+SPELLS.surge.count+'종은 마나가 들지 않습니다.')}};return} // 누르면 바로 사용
  // aim: 지금 겨누고 있는 주문 {k:종류, i:순서} (없으면 false). 끌어다 놓거나, 누른 뒤 지도를 눌러 사용
  if(SPELLS[k]&&i!==LOAN&&(S.phase=='prep'||b.classList.contains('dim'))){ // 지금 쓸 수 없는 주문은 판매 칸으로 끌어 팔 수만 있음 (stock)
   aim=false;sel=null;const item={kind:k,lane:null};drag={type:k,item,stock:true,sx:e.clientX,sy:e.clientY,moved:false,at:null};
   say(nameOf(k)+(!canTry(S.p[0],k)?': 이미 주문 '+spellMax(S.p[0])+'종류를 써서 쓸 수 없습니다.':S.phase=='prep'?': 라운드 중에 쓸 수 있습니다.':!spellLeft(S.p[0],k)?': 이번 라운드에 쓸 수 있는 횟수를 모두 썼습니다.':': 지금은 쓸 수 없습니다.')+' 판매 칸으로 끌어다 놓으면 +'+sellPrice(item)+'골드에 팔립니다.');return}
  if(SPELLS[k]){
   const again=aim&&aim.k==k&&aim.i==i;aim={k,i};sel=null;drag={type:k,spell:true,item:i===LOAN?null:{kind:k,lane:null},again,sx:e.clientX,sy:e.clientY,moved:false,at:null};
-  say(nameOf(k)+(SPELLS[k].foe?SPELLS[k].foe=='unit'?': 보이는 적 유닛 근처로':SPELLS[k].foe=='any'?': 보이는 적 유닛이나 건물 근처로':': 보이는 적 건물 근처로':SPELLS[k].graves?': 무덤 근처로':k=='ascend'?': 무덤이나 언데드 유닛 근처로':k=='banish'?': 언데드, 악마, 천사 적 유닛 근처로':k=='portal'?': 내가 차지한 거점이 있는 길로':k=='forge'?': 합칠 골렘들의 가운데로':k=='push'?': 먼저 옮길 아군 유닛 근처로':k=='fire'?': 시야가 닿는 곳으로':k=='whirl'?': 아군 근접 유닛 근처로':k=='sacrifice'?': 체력이 가득 찬 아군 유닛 근처로':SPELLS[k].ally?': 지도의 아군 유닛 근처로':': 사용할 곳으로')+' 끌어다 놓거나 그곳을 누르세요.');return}
+  say(nameOf(k)+(SPELLS[k].foe?SPELLS[k].foe=='unit'?': 보이는 적 유닛 근처로':SPELLS[k].foe=='any'?': 보이는 적 유닛이나 건물 근처로':': 보이는 적 건물 근처로':SPELLS[k].graves?': 무덤 근처로':k=='ascend'?': 무덤이나 언데드 유닛 근처로':k=='banish'?': 언데드, 악마, 천사 적 유닛 근처로':k=='portal'?': 아군이 전진 중인 길로':k=='decoy'?': 환영을 보낼 길로':k=='forge'?': 합칠 골렘들의 가운데로':k=='push'?': 먼저 옮길 아군 유닛 근처로':k=='fire'?': 시야가 닿는 곳으로':k=='whirl'?': 아군 근접 유닛 근처로':k=='sacrifice'?': 체력이 가득 찬 아군 유닛 근처로':SPELLS[k].ally?': 지도의 아군 유닛 근처로':': 사용할 곳으로')+' 끌어다 놓거나 그곳을 누르세요.');return}
  aim=false;
  if(ITEMS[k]){const o=S.p[0].items[i];if(!o)return;const again=!!sel&&sel.item===o;sel={type:k,item:o};drag={type:k,item:o,gear:true,again,sx:e.clientX,sy:e.clientY,moved:false,at:null};
-  say(nameOf(k)+': '+ITEMS[k].desc+'. 배치한 유닛에게 끌어다 놓거나 그 유닛을 누르세요.');return}
+  say(nameOf(k)+': 배치한 유닛에게 끌어다 놓거나 그 유닛을 누르세요.');return}
  const item=(UNITS[k]?S.p[0].roster:S.p[0].towers)[i];
  if(item&&item.lane===null)grab(k,item,e);
 });
 // 전술 버튼. 주문처럼 끌어다 놓거나, 누른 뒤 지도를 눌러 사용
 $('#tactics').addEventListener('pointerdown',e=>{
- const b=e.target.closest('[data-tactic]');if(!b||b.disabled)return;e.preventDefault();
+ const b=e.target.closest('[data-tactic]');if(!b||isOff(b))return;e.preventDefault();
  if(e.target.hasPointerCapture&&e.target.hasPointerCapture(e.pointerId))e.target.releasePointerCapture(e.pointerId);
  if(TACTICS[b.dataset.tactic].toggle){ // 총동원령: 누르면 바로 켜지거나 꺼짐
-  const on=!S.p[0].muster,off=disarmed(0);aim=false;sel=drag=null;
-  if(act.tactic(b.dataset.tactic))say(on?'총동원령! 왕실 보병 2명을 가운데 길에 배치했습니다. '+(S.phase=='prep'?'':'다음 턴부터 출격합니다. ')+'끌어서 다른 곳으로 옮길 수 있습니다. 켜 둔 동안 턴마다 받는 기본 골드가 없고, 왕실 보병이 출격한 턴에는 본부가 공격하지 못합니다.':'총동원령을 해제했습니다. 왕실 보병은 더 출격하지 않습니다.'+(off?' 본부는 다음 턴부터 다시 공격합니다.':''));
+  aim=false;sel=drag=null;tap={x:e.clientX,y:e.clientY,run(){const on=!S.p[0].muster,off=disarmed(0);if(act.tactic(b.dataset.tactic))say(on?'총동원령! 왕실 보병 2명을 가운데 길에 배치했습니다. '+(S.phase=='prep'?'':'다음 턴부터 출격합니다. ')+'끌어서 옮길 수 있습니다.':'총동원령을 해제했습니다. 왕실 보병은 더 출격하지 않습니다.'+(off?' 본부는 다음 턴부터 다시 공격합니다.':''))}};
   return}
  const k=b.dataset.tactic,again=aim&&aim.k==k;aim={k};sel=null;drag={type:k,spell:true,again,sx:e.clientX,sy:e.clientY,moved:false,at:null};
  say(TACTICS[k].name+(k=='retreat'?': 물러날 아군 근처로':k=='stand'?': 아군을 멈출 길 위로':S.phase=='prep'?': 지울 위치 사수의 깃발 근처로':': 멈춰 있는 아군 근처로')+' 끌어다 놓거나 그곳을 누르세요.');
 });
 // 기적 버튼. 만물 창조는 쓸 곳을 고르지 않고, 부활과 불멸은 주문처럼 쓸 곳을 골라 사용
 $('#miracles').addEventListener('pointerdown',e=>{
- const b=e.target.closest('[data-miracle]');if(!b||b.disabled)return;e.preventDefault();
+ const b=e.target.closest('[data-miracle]');if(!b||isOff(b))return;e.preventDefault();
  if(e.target.hasPointerCapture&&e.target.hasPointerCapture(e.pointerId))e.target.releasePointerCapture(e.pointerId);
  const k=b.dataset.miracle,again=aim&&aim.k==k;sel=null;
- if(!MIRACLES[k].aim){aim=false;if(act.miracle(k))say('기적 \''+MIRACLES[k].name+'\' 사용! '+MIRACLES[k].delay+'초 뒤 본부의 체력이 모두 회복됩니다.');return}
+ if(!MIRACLES[k].aim){aim=false;tap={x:e.clientX,y:e.clientY,run(){if(act.miracle(k))say('기적 \''+MIRACLES[k].name+'\' 사용! '+MIRACLES[k].delay+'초 뒤 본부의 체력이 모두 회복됩니다.')}};return}
  aim={k};drag={type:k,spell:true,again,sx:e.clientX,sy:e.clientY,moved:false,at:null};
  say(MIRACLES[k].name+(k=='undying'?': 지킬 아군 유닛 근처로':': 되살릴 아군의 무덤 근처로')+' 끌어다 놓거나 그곳을 누르세요.');
 });
@@ -116,12 +117,13 @@ function castAt(p){
  const sp=SPELLS[aim.k];
  if(S.phase=='round'&&sp){
   if(aim.i!==LOAN&&!hasMana(S.p[0],aim.k)){say('마나가 부족합니다. (필요 '+manaCost(S.p[0],aim.k)+', 지금 '+S.p[0].mana+')');return}
-  if(aim.k!='portal'&&!aimed().length&&nulled(0,p)){say('상대의 무효화 영역 안에는 주문을 쓸 수 없습니다.');return}
+  if(aim.k!='portal'&&aim.k!='decoy'&&!aimed().length&&nulled(0,p)){say('상대의 무효화 영역 안에는 주문을 쓸 수 없습니다.');return}
   if(aim.k=='banish'&&!banishList(0,p.x,p.y).some(u=>seenBy(eyes(0),u))){say('범위 안에 보이는 언데드, 악마, 천사 적 유닛이 없습니다.');return}
   if(aim.k=='ascend'&&!canAscend(0,p.x,p.y)){say('범위 안에 무덤이나 보이는 언데드 유닛이 없습니다.');return}
   if(aim.k=='push'){castWarp(p);return}
   if(aim.k=='portal'){const r=portalAt(0,p.x,p.y);if(typeof r=='string'){say(r);return}
-   if(act.cast('portal',p.x,p.y,aim.i)){aim=false;say(POSTS[r].name+'에 차원문을 열었습니다. 다음 턴에 '+NAMES[POSTS[r].lane]+'의 유닛이 거점에서 출격합니다.')}else say('지금은 쓸 수 없습니다.');return}
+   if(act.cast('portal',p.x,p.y,aim.i)){aim=false;say(NAMES[r]+'에 차원문을 열었습니다. 다음 턴에 그 길의 유닛이 가장 앞선 아군이 있는 곳에서 출격합니다.')}else say('지금은 쓸 수 없습니다.');return}
+  if(aim.k=='decoy'&&decoyLane(p.x,p.y)===null){say('환영을 보낼 길 위를 누르세요.'+(laneOpen(2)?'':' 1라운드에는 아랫길로 보낼 수 없습니다.'));return}
   if(aim.k=='firewall'){const q=firewallSpot(0,p.x,p.y);if(typeof q=='string'){say(q);return}}
   if(sp.sight&&!seenBy(eyes(0),p)){say('시야가 닿는 곳에만 쓸 수 있습니다. 밝은 곳을 누르세요.');return}
   if(sp.toll&&S.p[0].base.hp<=sp.toll){say('본부의 체력이 '+sp.toll+'보다 많아야 쓸 수 있습니다.');return}
@@ -137,7 +139,7 @@ function castAt(p){
   else say(aim.k=='advance'&&S.phase=='prep'?'범위 안에 지울 위치 사수가 없습니다. 깃발 근처를 누르세요.':aim.k=='advance'?'범위 안에 위치 사수로 멈춘 아군이 없습니다. 멈춘 유닛 근처를 누르세요.':standOver()?'마지막 턴이 길어져 더는 위치 사수를 쓸 수 없습니다.':S.orders.filter(o=>!o.side).length>=TACTICS.stand.max?'위치 사수는 한 번에 '+TACTICS.stand.max+'곳까지 쓸 수 있습니다.':'길 근처를 누르세요.');
   return}
  if(act.cast(aim.k,p.x,p.y,aim.i)){aim=false;say('')}
- else say(aim.k=='forge'&&S.phase=='round'?'범위 안에 소모할 아군 골렘이 없습니다. 골렘 근처를 누르세요.':aim.k=='whirl'?'범위 안에 휠윈드를 쓸 수 있는 아군 근접 유닛이 없습니다. 근접 유닛 근처를 누르세요.':aim.k=='sacrifice'?'근처에 체력이 가득 찬 아군 유닛이 없습니다. 다치지 않은 유닛 근처를 누르세요.':aim.k=='shield'&&blessed(0,'shield',p.x,p.y).length?'범위 안의 아군은 이미 방어막이 가득합니다.':SPELLS[aim.k].ally?'범위 안에 아군 유닛이 없습니다. 유닛 근처를 누르세요.':aim.k=='chain'&&S.phase=='round'?'근처에 보이는 적 유닛이 없습니다. 적 유닛 근처를 누르세요.':'지금은 쓸 수 없습니다.');
+ else say(aim.k=='forge'&&S.phase=='round'?'범위 안에 소모할 아군 골렘이 없습니다. 골렘 근처를 누르세요.':aim.k=='whirl'?'범위 안에 휠윈드를 쓸 수 있는 아군 근접 유닛이 없습니다. 근접 유닛 근처를 누르세요.':aim.k=='sacrifice'?'근처에 체력이 가득 찬 아군 유닛이 없습니다. 다치지 않은 유닛 근처를 누르세요.':aim.k=='shield'&&blessed(0,'shield',p.x,p.y).length?'범위 안의 아군은 이미 방어막이 가득합니다.':aim.k=='vanish'&&S.phase=='round'?'범위 안에 숨을 수 있는 아군이 없습니다. 공중 유닛, 적 건물 가까이에 있거나 빙결 같은 방해 효과에 걸린 유닛은 숨지 못합니다.':SPELLS[aim.k].ally?'범위 안에 아군 유닛이 없습니다. 유닛 근처를 누르세요.':aim.k=='chain'&&S.phase=='round'?'근처에 보이는 적 유닛이 없습니다. 적 유닛 근처를 누르세요.':'지금은 쓸 수 없습니다.');
 }
 cv.addEventListener('pointerdown',e=>{
  e.preventDefault();const p=pos(e);
@@ -166,6 +168,7 @@ window.addEventListener('pointermove',e=>{
  drag.sell=(!drag.spell||!!drag.item)&&(!drag.gear||!!COST[drag.type])&&overSell(e);drag.cx=e.clientX;drag.cy=e.clientY;drag.at=document.elementFromPoint(e.clientX,e.clientY)===cv?pos(e):null;
 });
 window.addEventListener('pointerup',e=>{
+ if(tap){const t=tap;tap=null;if(Math.hypot(e.clientX-t.x,e.clientY-t.y)<=10)t.run();return}
  if(pan&&!pan.moved&&group.length){group=[];say('')} // 먼 빈 곳을 누르면 선택을 풂
  pan=null;if(e.pointerType!='mouse')mouse=null;
  if(lasso){
@@ -193,14 +196,16 @@ window.addEventListener('pointerup',e=>{
  if(drag&&drag.moved)sel=null;
  drag=null;
 });
-window.addEventListener('pointercancel',()=>{if(drag&&drag.spell)aim=false;drag=null;sel=null;pan=lasso=null});
+window.addEventListener('pointercancel',()=>{tap=null;if(drag&&drag.spell)aim=false;drag=null;sel=null;pan=lasso=null});
 $('#zoom').onclick=()=>{stepZoom(1);if(zoom>1)say('빈 곳을 끌면 화면이 움직입니다.')};
 $('#zoomOut').onclick=()=>stepZoom(-1);
 // 상점은 세력을 고를 때마다 새로 만들어지므로 바깥에서 받음
 $('#shop').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
  if(b.dataset.cat){const c=+b.dataset.cat;shopTab=shopTab===c?null:c} // 열린 분류를 다시 누르면 닫힘
- else{const k=b.dataset.buy;if(act.buy(k))say(UNITS[k]?josa(b.dataset.name,'을','를')+' 가운데 길에 배치했습니다. '+(S.phase=='prep'?'':'다음 턴부터 출격합니다. ')+'끌어서 다른 곳으로 옮길 수 있습니다.':b.dataset.name+': '+(ITEMS[k]?ITEMS[k].desc+'. 대기 칸에서 배치한 유닛에게 끌어다 놓으세요':DESC[k])+'.'+(SPELLS[k]?.uses&&S.phase=='round'?' 이번 라운드에는 '+(isGuest()?usesIfBought:spellLeft)(S.p[0],k)+'번 쓸 수 있습니다.':''))}
+ else{
+  const k=b.dataset.buy,name=b.dataset.name;if(isOff(b)){say(name+': '+whyNot(k));return}
+  if(act.buy(k))say(UNITS[k]?josa(name,'을','를')+' 가운데 길에 배치했습니다. '+(S.phase=='prep'?'':'다음 턴부터 출격합니다. ')+'끌어서 옮길 수 있습니다.':josa(name,'을','를')+' 샀습니다. '+(ITEMS[k]?'대기 칸에서 배치한 유닛에게 끌어다 놓으세요.':BUILDINGS[k]?'대기 칸에서 지도로 끌어다 놓으세요.':S.phase=='prep'?'라운드가 시작되면 쓸 수 있습니다.':SPELLS[k].uses?'이번 라운드에는 '+(isGuest()?usesIfBought:spellLeft)(S.p[0],k)+'번 쓸 수 있습니다.':'대기 칸에서 바로 쓸 수 있습니다.'))}
 });
 // 퀘스트 창: 시작 버튼을 누르면 시작, 제목을 누르면 접거나 펼침
 $('#quests').addEventListener('click',e=>{

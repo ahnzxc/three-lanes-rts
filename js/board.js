@@ -7,19 +7,19 @@ const flip=p=>({x:MAP-p.x,y:MAP-p.y});
 const UNIT_S=[70,230],UNIT_W=44,TOWER_S=[0,370];
 // TOWER_W: 건물이 길 가운데에서 떨어질 수 있는 거리. 길 안쪽은 건물 두 채(간격 TOWER_GAP)를 이어 놓을 수 있게 더 넓음(TOWER_IN). 가운데 길은 넓어서 laneMore만큼 더 멀어짐. TOWER_BASE: 본부에서 떨어져야 하는 거리
 const TOWER_W=[55,110],TOWER_IN=135,TOWER_GAP=56,TOWER_BASE=105;
-const SIDE_END=580,endOf=(S,l)=>l==1?S[1]:SIDE_END; // 윗길과 아랫길은 길어서 건물과 설치물을 더 멀리까지 놓을 수 있음
+const SIDE_END=580,endOf=(S,l)=>l==1?S[1]:SIDE_END; // 윗길은 길어서 건물과 설치물을 더 멀리까지 놓을 수 있음
 function near(l,p){const s=project(l,p),q=point(l,s);return{l,s,d:dist(p,q)}}
 function unitLane(p){const c=[0,1,2].map(l=>near(l,p)).filter(n=>n.d<=UNIT_W*laneK(n.l)&&n.s>=UNIT_S[0]&&n.s<=UNIT_S[1]).sort((a,b)=>a.d-b.d);return c.length?c[0].l:null}
 // 내 진영 기준으로 길의 안쪽인지. 가운데 길은 양쪽 모두, 윗길과 아랫길은 지도 가장자리의 반대쪽
 const inner=(l,p)=>l===1||(l===0?p.x>EDGE&&p.y<HI:p.x>LO&&p.y<FAR);
-function towerLane(p){
+function towerLane(p,side=0){
  if(p.x<22||p.x>MAP-22||p.y<22||p.y>MAP-22||Math.hypot(p.x-LO,p.y-HI)<TOWER_BASE)return null;
  const n=[0,1,2].map(l=>near(l,p));if(n.some(v=>v.d<TOWER_W[0]+laneMore(v.l)))return null;
- const c=n.filter(v=>v.d<=(inner(v.l,p)?TOWER_IN:TOWER_W[1])+laneMore(v.l)&&v.s>=TOWER_S[0]&&v.s<=endOf(TOWER_S,v.l)).sort((a,b)=>a.d-b.d);return c.length?c[0].l:null}
+ const c=n.filter(v=>buildable(sideLane(side,v.l))&&v.d<=(inner(v.l,p)?TOWER_IN:TOWER_W[1])+laneMore(v.l)&&v.s>=TOWER_S[0]&&v.s<=endOf(TOWER_S,v.l)).sort((a,b)=>a.d-b.d);return c.length?c[0].l:null}
 // 설치물은 본부와 가까운 길 위에 놓고, 길 가운데로 맞춤
 const WALL_S=[95,370];
-function wallLane(p){const c=[0,1,2].map(l=>near(l,p)).filter(n=>n.d<=WALL_W*laneK(n.l)&&n.s>=WALL_S[0]&&n.s<=endOf(WALL_S,n.l)).sort((a,b)=>a.d-b.d);return c.length?c[0].l:null}
-const spotLane=(kind,p)=>UNITS[kind]?unitLane(p):BUILDINGS[kind].wall?wallLane(p):towerLane(p);
+function wallLane(p,side=0){const c=[0,1,2].filter(l=>buildable(sideLane(side,l))).map(l=>near(l,p)).filter(n=>n.d<=WALL_W*laneK(n.l)&&n.s>=WALL_S[0]&&n.s<=endOf(WALL_S,n.l)).sort((a,b)=>a.d-b.d);return c.length?c[0].l:null}
+const spotLane=(kind,p,side=0)=>UNITS[kind]?unitLane(p):BUILDINGS[kind].wall?wallLane(p,side):towerLane(p,side); // p는 내 진영 기준. 아랫길에는 건물을 지을 수 없음(buildable)
 // 길 위의 위치와 진행 방향(길 번호의 거리가 늘어나는 쪽)
 function onLane(l,p){const s=project(l,p),q=point(l,s),a=point(l,s-5),b=point(l,s+5),d=dist(a,b);return{x:q.x,y:q.y,dir:{x:(b.x-a.x)/d,y:(b.y-a.y)/d}}}
 // 목책을 기준으로 한 길 방향 거리(앞뒤 부호 있음)
@@ -60,7 +60,7 @@ function teamSpots(list,p){
   return[u,at(k)]});
 }
 function placeTower(t,p){
- const wall=!!BUILDINGS[t.kind].wall,q=toSide(t.side,p),own=spotLane(t.kind,q);if(own===null)return false;
+ const wall=!!BUILDINGS[t.kind].wall,q=toSide(t.side,p),own=spotLane(t.kind,q,t.side);if(own===null)return false;
  const l=sideLane(t.side,own),at=wall?wallSpot(t.side,l,project(l,p)):{x:p.x,y:p.y};
  if(!laneOpen(l)||S.p[t.side].towers.some(o=>o!==t&&o.lane!==null&&!!o.dir==wall&&(!wall||o.lane==l)&&dist(homeOf(o),at)<(wall?30:TOWER_GAP)))return false;
  Object.assign(t,{lane:l},at);if(t.home)t.home=t.aim=null;if(BUILDINGS[t.kind].ward)setWard(t);return true}

@@ -37,12 +37,17 @@ function postStep(){
   for(const u of S.units){if(u.lane!==q.lane||u.hp<=0||u.phantom)continue;
    const d=(project(u.lane,u)-mid)*(u.side?-1:1);
    if(u.past===undefined)u.past=d>=0;
-   else if(!u.past&&d>=0){u.past=true;takePost(i,u.side)}
+   else if(!u.past&&d>=0){u.past=true;takePost(i,u.side);pilgrimage(u)}
    else if(u.past&&d<-30)u.past=false}
   // 안개 속에서 상대가 처음 차지한 것은 거점이 시야에 들어와야 알 수 있음. 빼앗긴 것은 바로 알게 됨
   const p=S.posts[i];
   for(let side=0;side<2;side++)if(p.known[side]!==p.owner&&(p.owner===side||p.known[side]===side||seenBy(eyes(side),q)))p.known[side]=p.owner;
  });
+}
+// 순례자: 거점을 통과하면(이미 우리 것이어도) 골드와 신앙심. 한 명이 한 번만, 한 턴에 most명까지 (P.alms: 이번 턴에 받은 인원. startTurn에서 0)
+function pilgrimage(u){
+ const a=UNITS[u.kind].alms,P=S.p[u.side];if(!a||u.alms||(P.alms||0)>=a.most)return;
+ u.alms=true;P.alms=(P.alms||0)+1;P.gold+=a.gold;gainFaith(u.side,a.faith);S.fx.push({side:u.side,x:u.x,y:u.y+26,text:'순례 +'+a.gold+'G · 신앙심 +'+a.faith,col:'#fff3b0',life:1});
 }
 // 선교의 계시를 완료할 때마다 커지는 거점의 골드. 상대가 완료한 횟수는 알 수 없으므로 지도의 글자(postLabel)에는 내 것만 반영
 const postBoost=side=>1+BOON.post*boon(side,'mission');
@@ -50,10 +55,10 @@ const postBoost=side=>1+BOON.post*boon(side,'mission');
 const postRun=(side,i)=>{const p=S.posts[i];return POSTS[i].climb&&p.paid===side?p.run+1:1};
 const postGold=(side,i)=>Math.round(POSTS[i].gold*postRun(side,i)*postBoost(side));
 const postLabel=(i,owner)=>{const q=POSTS[i],s=owner===0?0:null,n=Math.round(q.gold*(owner===null?1:postRun(owner,i))*postBoost(s));return(q.climb?'다음 턴 +':'매 턴 +')+n+'G'};
-// '언덕의 왕'을 완료한 진영: 차지한 거점 주변에 있는 1티어 유닛의 치명타 확률 증가. 티어가 없는 유닛(왕실 보병)은 1티어로 침. 길은 상관없고, 두 거점에 함께 닿아도 한 번만
-function hillCrit(u){
- const{r,tier,crit}=QUESTS.hillking.rally;if(!UNITS[u.kind]||!S.p[u.side].quests.hillking?.done||(tierOf(u.kind,u.side)||1)!==tier)return 0;
- return POSTS.some((q,i)=>S.posts[i].owner===u.side&&dist(q,u)<=r)?crit:0;
+// '언덕의 왕'을 완료한 진영: 차지한 거점 주변에 있는 1티어 유닛의 공격 속도 배수. 티어가 없는 유닛(왕실 보병)은 1티어로 침. 길은 상관없고, 두 거점에 함께 닿아도 한 번만
+function hillTempo(u){
+ const{r,tier,haste}=QUESTS.hillking.rally;if(!UNITS[u.kind]||!S.p[u.side].quests.hillking?.done||(tierOf(u.kind,u.side)||1)!==tier)return 1;
+ return POSTS.some((q,i)=>S.posts[i].owner===u.side&&dist(q,u)<=r)?1+haste:1;
 }
 // 탈환 보상: 상대의 중첩만큼 바로 받음. 뺏고 빼앗기를 되풀이해 여러 번 받지 못하게 진영마다 한 턴에 한 번. '선교의 계시'의 증가는 빼앗은 진영의 것을 적용
 function lootPost(i,side,was){

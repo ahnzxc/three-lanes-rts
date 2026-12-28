@@ -9,12 +9,15 @@ function drawMini(){
  const dot=(o,r,col)=>{r*=MK;mg.beginPath();mg.arc(o.x,o.y,r,0,7);mg.fillStyle=col;mg.fill();mg.lineWidth=6*MK;mg.strokeStyle='#10151d';mg.stroke()};
  const sq=(o,r,col)=>{r*=MK;mg.fillStyle=col;mg.fillRect(o.x-r,o.y-r,r*2,r*2);mg.lineWidth=6*MK;mg.strokeStyle='#10151d';mg.strokeRect(o.x-r,o.y-r,r*2,r*2)};
  mg.fillStyle='#4f8a52';mg.fillRect(0,0,MAP,MAP);
- mg.strokeStyle='#cdae78';mg.lineJoin=mg.lineCap='round';
+ mg.lineJoin=mg.lineCap='round';mg.strokeStyle='#2f6b3c';mg.lineWidth=380;mg.beginPath();LANES[LOW.lane].slice(1,4).forEach(([x,y])=>mg.lineTo(x,y));mg.stroke();mg.fillStyle='#2f6b3c';mg.beginPath();mg.arc(RING.x,RING.y,RING.r+90,0,7);mg.fill(); // 아랫길 둘레의 숲
+ mg.strokeStyle='#cdae78';
  LANES.forEach((l,k)=>{mg.lineWidth=ROAD_W*2*laneK(k);mg.beginPath();l.forEach(([x,y])=>mg.lineTo(x,y));mg.stroke()});
+ mg.fillStyle='#cdae78';mg.beginPath();mg.arc(RING.x,RING.y,RING.r,0,7);mg.fill(); // 아랫길 한가운데의 공터
  mf.globalCompositeOperation='copy';mf.fillStyle='#0a101ca8';mf.fillRect(0,0,MAP,MAP);
  mf.globalCompositeOperation='destination-out';mf.fillStyle='#000';
  for(const e of mine){mf.beginPath();mf.arc(e.x,e.y,e.v,0,7);mf.fill()}
  mg.drawImage(miniFog,0,0,MAP,MAP);
+ GATES.forEach(q=>{const{dir}=onLane(LOW.lane,q),r=80;mg.beginPath();mg.moveTo(q.x-dir.y*r,q.y+dir.x*r);mg.lineTo(q.x+dir.y*r,q.y-dir.x*r);mg.lineCap='butt';mg.lineWidth=34*MK;mg.strokeStyle='#10151d';mg.stroke();mg.lineWidth=20*MK;mg.strokeStyle=COL[q.side];mg.stroke()}); // 아랫길의 관문
  // 길목 거점: 마름모
  POSTS.forEach((q,i)=>{const o=S.posts[i].known[0],r=46*MK;mg.beginPath();mg.moveTo(q.x,q.y-r);mg.lineTo(q.x+r,q.y);mg.lineTo(q.x,q.y+r);mg.lineTo(q.x-r,q.y);mg.closePath();mg.fillStyle=o===null?'#c9ced8':COL[o];mg.fill();mg.lineWidth=8*MK;mg.strokeStyle='#10151d';mg.stroke()});
  for(const P of S.p){

@@ -22,50 +22,70 @@ function tagsOf(k,loan){
  if(b)return(b.wall?'길 위에 놓음':'길 옆에 놓음')+(b.limit?' · 최대 '+b.limit+'채':'');
  return[sp.el&&ELEMENTS[sp.el].name,sp.mana?'마나 '+manaCost(S.p[0],k,true):'라운드당 '+sp.uses+'회'+(S.phase=='round'&&!S.p[0].spells[k].length?'(지금 사면 '+usesIfBought(S.p[0],k)+'회)':''),sp.toll&&'본부 체력 '+sp.toll+' 소모'].filter(Boolean).join(' · ');
 }
-const tipOf=(k,loan)=>`<small>${tagsOf(k,loan)}</small>${(ITEMS[k]?ITEMS[k].desc:masterOf(0,k)?.desc||DESC[k]).replace(/ ?스킬: /,(m,at)=>(at?'<br>':'')+'<em>스킬</em> ')}`;
-const needOf=k=>{const id=questLock(k);return id?`'${QUESTS[id].name}' ${questWord(0)} 완료 필요`:shutBy(k)?`'${QUESTS[shutBy(k)].name}'를 완료해 쓸 수 없음`:''};
+// 짧은 설명과 자세한 설명 (guide.js). 숙련된 주문이면 그 설명
+const guideOf=(k,side=0)=>GUIDE[masterOf(side,k)&&GUIDE[k+'+']?k+'+':k];
+const HINT='<span class="hint">오른쪽 클릭: 자세히</span>';
+const shortOf=k=>guideOf(k)[0].replace('스킬: ','<em>스킬</em> ');
+const tipOf=(k,loan)=>`<small>${tagsOf(k,loan)}</small>${shortOf(k)}`;
+const needOf=k=>{const id=questLock(k);return id&&!unlocked(0,k)?`'${QUESTS[id].name}' ${questWord(0)} 완료 필요`:spellShut(0,k)?`'${QUESTS[shutBy(k)].name}'을 완료해 쓸 수 없음`:''};
+// 지금 살 수 없는 까닭
+const whyNot=k=>{const n=tierOf(k,0),p=priceOf(0,k);return needOf(k)?needOf(k)+'.':S.round<n?n+'티어는 '+(n-1)+'라운드가 끝난 뒤부터 살 수 있습니다.':S.p[0].gold<p?'골드가 부족합니다. (필요 '+p+', 지금 '+S.p[0].gold+')':'지금은 더 살 수 없습니다.'};
+// 가지고 있는 수 (구매 버튼에 표시)
+const haveOf=(P,k)=>SPELLS[k]?P.spells[k].length:ITEMS[k]?[...P.items,...P.roster.flatMap(u=>u.items||[])].filter(i=>i.kind==k).length:owned(P,k);
+// 누를 수 없는 버튼. disabled로 하면 설명과 '자세히'도 볼 수 없으므로 aria-disabled로 표시만 함
+const setOff=(b,off)=>{if(b.off!==off){b.off=off;b.setAttribute('aria-disabled',off)}},isOff=b=>b.getAttribute('aria-disabled')=='true';
+const SET_COL={근접:'#ff9d6b',원거리:'#8fd0ff',공중:'#d9c8ff','공격 건물':'#ff9d6b','지원 건물':'#8df09a',설치물:'#d9b98a',축복:'#ffe08a',저주:'#c58bff',일반:'#aab4c3',화염:'#ff9d5c',냉기:'#8fe3ff',비전:'#c9b0ff'};
 let shopIced=false; // 상점을 만들었을 때 '냉기 통달'을 완료했는지
-function buildShop(){shopTab=tipTab=null;shopIced=iced(0);$('#shop').innerHTML='<div class="cats">'+SHOP.map(([n],c)=>`<button data-cat="${c}">${n}</button>`).join('')+'</div>'+SHOP.map(([,kinds],c)=>
+// 한 티어가 한 줄. 갈래(SETS)마다 색 줄과 이름이 있고, 버튼이 많으면 줄을 바꾸는 대신 버튼이 좁아짐
+function buildShop(){shopTab=tipTab=null;shopIced=iced(0);$('#shop').innerHTML='<div class="cats">'+SHOP.map((_,c)=>`<button data-cat="${c}"></button>`).join('')+'<span id="purse"></span></div>'+SHOP.map(([,kinds],c)=>
  `<div data-panel="${c}">`+tiersOf(0).map((list,i)=>[list.filter(k=>kinds[k]),i+1]).filter(([list])=>list.length).map(([list,n])=>
-  `<div class="tier" data-tier="${n}"><span class="label"></span>`+sortSets(list).map(([set,l])=>`<div class="set"><small>${set}</small><div>`+l.map(k=>{const name=kinds[k].name,need=needOf(k);
-   return`<button data-buy="${k}" data-name="${name}" aria-label="${name} ${COST[k]}골드">${icon(k)}<span class="cost">${COST[k]}G</span><span class="tip"><b>${name}</b>${tipOf(k)}${need?`<span class="need">🔒 ${need}</span>`:''}</span></button>`}).join('')+'</div></div>').join('')+'</div>').join('')+'</div>').join('')}
+  `<div class="tier" data-tier="${n}"><div class="label"><b>${n}티어</b><small></small></div><div class="sets">`+sortSets(list).map(([set,l])=>`<div class="set" style="--set:${SET_COL[set]}"><small>${set}</small><div>`+l.map(k=>{const name=kinds[k].name;
+   return`<button data-buy="${k}" data-name="${name}" aria-label="${name} ${COST[k]}골드">${icon(k)}<span class="cost">${COST[k]}G</span><span class="have"></span><span class="tip"><b>${name}</b>${tipOf(k)}<span class="need"></span>${HINT}</span></button>`}).join('')+'</div></div>').join('')+'</div></div>').join('')+'</div>').join('')}
 // 전술 줄: 전술이 있는 세력에게만 보임
 function buildTactics(){const list=NATIONS[S.p[0].nation].tactics||[];$('#tactics').innerHTML=list.length?'<div class="tier"><span class="label">전술</span>'+list.map(k=>{const t=TACTICS[k];
- return`<button data-tactic="${k}" aria-label="전술: ${t.name}">${icon(k)}<span class="cost">${t.short}</span><span class="tip"><b>${t.name}</b>${t.desc}</span></button>`}).join('')+'</div>':'';buildMiracles()}
+ return`<button data-tactic="${k}" aria-label="전술: ${t.name}">${icon(k)}<span class="cost">${t.short}</span><span class="tip"><b>${t.name}</b>${shortOf(k)}${HINT}</span></button>`}).join('')+'</div>':'';buildMiracles()}
 // 기적 줄: 기적이 있는 세력에게만 보임.
-function buildMiracles(){const list=NATIONS[S.p[0].nation].miracles||[];$('#miracles').innerHTML=list.length?'<div class="tier"><span class="label">기적\n신앙심 '+MIRACLE_COST+'</span>'+list.map(k=>{const m=MIRACLES[k];
- return`<button data-miracle="${k}" aria-label="기적: ${m.name}, 신앙심 ${MIRACLE_COST}">${icon(k)}<span class="cost">${m.short}</span><span class="tip"><b>${m.name}</b>신앙심 ${MIRACLE_COST} 소모. ${m.desc}</span></button>`}).join('')+'</div>':''}
+function buildMiracles(){const list=NATIONS[S.p[0].nation].miracles||[];$('#miracles').innerHTML=list.length?'<div class="tier"><span class="label">기적</span>'+list.map(k=>{const m=MIRACLES[k];
+ return`<button data-miracle="${k}" aria-label="기적: ${m.name}, 신앙심 ${MIRACLE_COST}">${icon(k)}<span class="cost">${m.short}</span><span class="tip"><b>${m.name}</b>${shortOf(k)}${HINT}</span></button>`}).join('')+'</div>':''}
 // 왼쪽의 퀘스트 창. 좁은 화면에서는 지도를 가리지 않게 접힌 채로 시작하고, 완료한 것도 접어 둠
 // 맹세는 자리가 모자라면(화면이 낮거나 다른 퀘스트가 함께 보일 때) 접어 둠
 let questSide=0; // 창에 보이는 진영 (0 나, 1 상대)
 const plainQuests=()=>Object.keys(QUESTS).filter(id=>!QUESTS[id].vow&&questShown(0,id));
 let quitAsk=null; // 그만둘지 한 번 더 묻고 있는 퀘스트 (맹세 카드와 함께 씀)
-let questKey=null;const questFold={},folded=id=>questFold[id]??(!WIDE||!!QUESTS[id].vow&&(innerHeight<760||plainQuests().length>0)||!!(S.p[0].quests[id]||{}).done);
+let questKey=null;const questFold={},folded=id=>questFold[id]??(!WIDE||STUDIES.includes(id)&&(canStudy(0)||!!questRival(0,id))||!!QUESTS[id].vow&&(innerHeight<760||plainQuests().length>0)||!!(S.p[0].quests[id]||{}).done);
 // 보상 글. 이름은 그 진영에서 부르는 것으로 (시골 용사, 숙련된 주문)
 const prizeOf=(side,id)=>{const q=QUESTS[id];return(q.reward||(q.perk?q.perk+', ':'')+(q.gift?q.gift.map(k=>nameOf(k,side)).join(' 또는 ')+' 1명을 무작위로 획득, ':'')+unlocksOf(id).map(k=>nameOf(k,side)).join(', ')+' 해금')+(q.next?`, '${QUESTS[q.next].name}' 시작`:'')};
+// 퀘스트의 목표마다 {ok:달성했는지, text, n:채운 수, of:목표}. 가진 수를 세는 목표는 턴이 시작되기 전에도 지금 가진 수를 보여 줌
+function myGoals(id){
+ const P=S.p[0],on=P.quests[id];
+ return QUESTS[id].goals.map((g,i)=>{const got=on?Math.floor(on.got[i]):0,ok=got>=g.n;return{ok,text:g.text+(g.type=='planets'&&!ok?` (지금 ${planetCount(P,g.kinds)}/${g.kinds.length}종)`:''),n:ok?g.n:g.type=='own'?Math.min(g.n,owned(P,g.kind)):g.type=='stack'?Math.min(g.n,P.stacks):g.type=='basehp'?Math.min(g.n,Math.floor(Math.max(0,P.base.hp))):g.type=='mana'?Math.min(g.n,P.mana):got,of:g.n}});
+}
+// 상대의 것은 실제로 센 수만. 건물을 짐작할 수 있는 것은 수를 숨김(blur)
+function foeGoals(id){const on=foeView(S.p[1]).quests[id];return QUESTS[id].goals.map((g,i)=>{const n=on?Math.min(g.n,Math.floor(on.got[i])):0;return{ok:n>=g.n||!!on&&on.done,text:g.text,n,of:g.n,blur:foeBlurs(id)}})}
+const goalList=(goals,any)=>`<ul class="goals">${goals.map((g,i)=>`<li class="${g.ok?'ok':''}"><span>${any&&i?'또는 ':''}${g.text}</span><b>${g.ok?'✓':g.blur?'비공개':g.n+'/'+g.of}</b></li>`).join('')}</ul>`;
+const prizeLine=(side,id)=>`<p class="prize">🎁 ${prizeOf(side,id)}</p>`,MORE_BTN='<button class="more" data-more="1">자세히</button>';
 // 상대의 퀘스트: 시작한 것과 완료한 적이 있는 것만, 실제로 센 수만 보여 줌 (지금 가진 유닛의 수 같은 것은 알려 주지 않음). 늘 접힌 채로 시작
 function foeQuests(){
  const P=foeView(S.p[1]),ids=Object.keys(QUESTS).filter(id=>P.quests[id]||P.boons[id]);
  return ids.map(id=>{
   const q=QUESTS[id],on=P.quests[id],key='foe:'+id,fold=questFold[key]??true,times=P.boons[id]||0,blur=foeBlurs(id);
-  const goals=q.goals.map((g,i)=>{const n=on?Math.min(g.n,Math.floor(on.got[i])):0;return{ok:n>=g.n,text:g.text,n,of:g.n}});
+  const goals=foeGoals(id);
   const state=[on&&(on.done?'완료':blur?'진행도 비공개':goals.map(g=>g.ok?'✓':g.n+'/'+g.of).join(q.any?' 또는 ':' · ')),times&&!q.once&&times+'회 완료'].filter(Boolean).join(' · ');
-  return`<div class="quest foe${on?on.done?' done':' on':''}"><button class="qhead" data-fold="${key}" aria-expanded="${!fold}">${icon(ICONS[id]?id:q.unlock)}<span><b>${q.name}</b><small>${state}</small></span></button>`+
-   (fold?'':`<ul>${goals.map((g,i)=>`<li class="${g.ok?'ok':''}">${q.any&&i?'또는 ':''}${g.text} <b>${on&&on.done?'✓':blur?'비공개':g.ok?'✓':g.n+'/'+g.of}</b></li>`).join('')}</ul><p>보상: ${prizeOf(1,id)}</p>`)+'</div>'}).join('')+'<span class="qleft">건물을 짐작할 수 있는 것은 보이지 않습니다</span>';
+  return`<div data-info="foe:${id}" class="quest foe${on?on.done?' done':' on':''}"><button class="qhead" data-fold="${key}" aria-expanded="${!fold}">${icon(ICONS[id]?id:q.unlock)}<span><b>${q.name}</b><small>${state}</small></span></button>`+
+   (fold?'':goalList(goals,q.any)+prizeLine(1,id)+MORE_BTN)+'</div>'}).join('')+'<span class="qleft">건물을 짐작할 수 있는 것은 보이지 않습니다</span>';
 }
 function questUi(){
  const P=S.p[0],ids=P.nation?[...plainQuests(),...P.vows]:[];
  const tabs=!P.nation?'':'<div class="qtabs">'+['내 ','상대 '].map((t,i)=>`<button data-side="${i}" class="${i===questSide?'on':''}" aria-pressed="${i===questSide}">${t+questWord(i)}</button>`).join('')+'</div>';
- const html=tabs+(questSide&&P.nation?foeQuests():!ids.length&&!canPath(0,'balance')?'':(canPath(0,'balance')?'<button class="qgo" data-cards="1">맹세 고르기</button>':pathVows(P).length&&S.phase=='prep'?`<span class="qleft">맹세 바꾸기: 준비 시간마다 +1회 <b>(${P.reroll}회 남음)</b></span><button class="qgo" data-cards="1">계시 카드 보기</button>`:'')+ids.map(id=>{
+ const html=tabs+(questSide&&P.nation?foeQuests():(canStudy(0)?'<button class="qgo" data-cards="1">연구 고르기</button>':'')+(!ids.length&&!canPath(0,'balance')?'':(canPath(0,'balance')?'<button class="qgo" data-cards="1">맹세 고르기</button>':pathVows(P).length&&S.phase=='prep'?`<span class="qleft">맹세 바꾸기: 준비 시간마다 +1회 <b>(${P.reroll}회 남음)</b></span><button class="qgo" data-cards="1">계시 카드 보기</button>`:'')+ids.map(id=>{
   const q=QUESTS[id],on=P.quests[id],fold=folded(id),times=boon(0,id);
-  // 가진 수를 세는 목표는 턴이 시작되기 전에도 지금 가진 수를 보여 줌
-  const goals=q.goals.map((g,i)=>{const got=on?Math.floor(on.got[i]):0,ok=got>=g.n;return{ok,text:g.text+(g.type=='planets'&&!ok?` (지금 ${planetCount(P,g.kinds)}/${g.kinds.length}종)`:''),n:ok?g.n:g.type=='own'?Math.min(g.n,owned(P,g.kind)):g.type=='stack'?Math.min(g.n,P.stacks):g.type=='basehp'?Math.min(g.n,Math.floor(Math.max(0,P.base.hp))):g.type=='mana'?Math.min(g.n,P.mana):got,of:g.n}});
-  const state=(on&&on.done?'완료':goals.map(g=>g.ok?'✓':g.n+'/'+g.of).join(q.any?' 또는 ':' · '))+(times&&!q.once?` · ${times}회 완료`:'');
-  return`<div class="quest${on?on.done?' done':' on':''}"><button class="qhead" data-fold="${id}" aria-expanded="${!fold}">${icon(ICONS[id]?id:q.unlock)}<span><b>${q.name}</b><small>${state}</small></span></button>`+
-   (fold?'':`<ul>${goals.map((g,i)=>`<li class="${g.ok?'ok':''}">${q.any&&i?'또는 ':''}${g.text} <b>${g.ok?'✓':g.n+'/'+g.of}</b></li>`).join('')}</ul><p>보상: ${prizeOf(0,id)}</p>${q.note?`<p>${q.note}</p>`:''}`)+
+  const goals=myGoals(id);
+  const state=(on&&on.done?'완료':!fold?'진행 중':goals.map(g=>g.ok?'✓':g.n+'/'+g.of).join(q.any?' 또는 ':' · '))+(times&&!q.once?` · ${times}회 완료`:'');
+  return`<div data-info="${id}" class="quest${on?on.done?' done':' on':''}"><button class="qhead" data-fold="${id}" aria-expanded="${!fold}">${icon(ICONS[id]?id:q.unlock)}<span><b>${q.name}</b><small>${state}</small></span></button>`+
+   (fold?'':goalList(goals,q.any)+prizeLine(0,id)+(q.note?`<p class="need">${q.note}</p>`:'')+MORE_BTN)+
    (q.vow&&fold?'</div>':(on||!q.manual?'':`<button class="qgo" data-quest="${id}" ${canQuest(0,id)?'':'disabled'}>${questRival(0,id)?questRival(0,id)+' 진행 중':'시작'}</button>`)+
    (canQuit(0,id)&&!fold?quitAsk===id?`<p>진행한 것이 사라집니다.${PATHS.includes(id)?' 이 맹세는 다시 고를 수 없습니다.'+(id=='forbidden'?` 대신 무작위 맹세 ${VOW_SHOW}개가 나타납니다.`:''):''}</p><button class="qgo stop" data-quit="${id}">정말 그만두기</button><button class="qgo alt" data-keep="1">계속 진행</button>`:`<button class="qgo alt" data-quit="${id}">그만두기</button>`:'')+
-   (canReroll(0,id)?`<button class="qgo alt" data-reroll="${id}">다른 맹세로 바꾸기 (${P.reroll}회)</button>`:'')+'</div>')}).join('')); // 맹세는 여러 개가 보이므로, 접으면 버튼도 숨겨 지도를 덜 가림
+   (canReroll(0,id)?`<button class="qgo alt" data-reroll="${id}">다른 맹세로 바꾸기 (${P.reroll}회)</button>`:'')+'</div>')}).join(''))); // 맹세는 여러 개가 보이므로, 접으면 버튼도 숨겨 지도를 덜 가림
  if(html!==questKey){questKey=html;$('#quests').innerHTML=html}
 }
 // 세력의 고유 자원: 학회의 마나와 성국의 신앙심. 다른 세력은 비워 두면 줄이 사라짐
@@ -81,7 +101,7 @@ function poolUi(){
 let bookOpen=false,bookKey=null;
 $('#foeBtn').onclick=()=>{bookOpen=!bookOpen};
 function bookHtml(P){
- const row=(k,left,once,off)=>`<li class="${off||left===0?'none':''}">${icon(k)}<b>${nameOf(k,1)}</b><span>${once?'1회용':off?'종류 제한':left===Infinity?'횟수 제한 없음':left+'/'+SPELLS[k].uses+'회 남음'}</span></li>`;
+ const row=(k,left,once,off)=>`<li data-info="${k}" class="${off||left===0?'none':''}">${icon(k)}<b>${nameOf(k,1)}</b><span>${once?'1회용':off?'종류 제한':left===Infinity?'횟수 제한 없음':left+'/'+SPELLS[k].uses+'회 남음'}</span></li>`;
  const own=Object.keys(P.spells).filter(k=>P.spells[k].length);
  return`<p>${NATIONS[P.nation].name} · 가진 주문 ${own.length}개 · 쓴 종류 ${P.tried.length}/${spellMax(P)}</p>`+(own.length||P.loan?'<ul>'+(P.loan?row(P.loan,1,true):'')+own.map(k=>row(k,spellLeft(P,k),false,!canTry(P,k))).join('')+'</ul>':'<p>아직 가진 주문이 없습니다.</p>');
 }
@@ -96,18 +116,19 @@ function castUi(){
   clearTimeout(d.timer);d.timer=setTimeout(()=>d.remove(),CAST_SHOW);playWide('cast')}
 }
 function ui(){
- questUi();vowUi();omenUi();castUi();if(aim&&aim.i===LOAN&&S.p[0].loan!==aim.k)aim=false; // 겨누던 1회용 주문이 사라짐
+ questUi();vowUi();omenUi();castUi();infoUi();if(aim&&aim.i===LOAN&&S.p[0].loan!==aim.k)aim=false; // 겨누던 1회용 주문이 사라짐
  const P=S.p[0],prep=S.phase=='prep';
  if(P.nation&&shopIced!==iced(0)){const t=shopTab;buildShop();shopTab=t} // 냉기 주문의 이름, 티어, 설명이 바뀜
  if(prep!=shopPrep){shopPrep=prep;shopTab=null} // 라운드가 시작되거나 끝나면 목록을 닫음
  // 라운드 중에는 유닛과 주문만 살 수 있고, 유닛은 마지막 턴부터 살 수 없음
  const sells=c=>(!P.nation||NATIONS[P.nation].tiers.flat().some(k=>SHOP[c][1][k]))&&(prep||SHOP[c][1]===SPELLS||SHOP[c][1]===GOODS&&!locked());if(shopTab!==null&&!sells(shopTab))shopTab=null;
  document.querySelectorAll('[data-cat]').forEach(b=>{const c=+b.dataset.cat;b.classList.toggle('on',c===shopTab);b.style.display=sells(c)?'':'none';
-  const spell=SHOP[c][1]===SPELLS,t=SHOP[c][0]+(spell?` (사용 ${P.tried.length}/${spellMax(P)}종)`:'')+(prep?'':' 추가 구매'+(spell?` · ${RUSH_PRICE-100}% 비쌈`:` (${RUSH_PRICE-100}% 비쌈)`));if(b.textContent!=t)b.textContent=t});
+  const spell=SHOP[c][1]===SPELLS,t=`<kbd>${c+1}</kbd><b>${SHOP[c][0]}</b>`+(spell?`<small title="쓴 주문의 종류">${P.tried.length}/${spellMax(P)}종</small>`:'')+(prep?'':`<small class="rush">+${RUSH_PRICE-100}%</small>`);if(b.html!==t){b.html=t;b.innerHTML=t;b.setAttribute('aria-expanded',false)}if(b.getAttribute('aria-expanded')!=String(c===shopTab))b.setAttribute('aria-expanded',c===shopTab)});
+ const purse=$('#purse');if(purse&&purse.textContent!=P.gold+'G')purse.textContent=P.gold+'G';
  document.querySelectorAll('[data-tactic]').forEach(b=>{const k=b.dataset.tactic;
-  if(TACTICS[k].toggle){const on=P.muster,t=on?'해제':TACTICS[k].short,c=b.querySelector('.cost');b.disabled=!canMuster(0);b.classList.toggle('on',on);if(c.textContent!=t){c.textContent=t;b.setAttribute('aria-label','전술: '+TACTICS[k].name+(on?' 해제':''))}return} // 총동원령
-  b.disabled=S.over||S.waiting||(k=='retreat'?!canRetreat(0):k=='stand'?standOver():prep&&!S.orders.some(o=>!o.side));b.classList.toggle('on',!!aim&&aim.k==k)});
- document.querySelectorAll('[data-miracle]').forEach(b=>{b.disabled=!canMiracle(0,b.dataset.miracle);b.classList.toggle('on',!!aim&&aim.k==b.dataset.miracle)});
+  if(TACTICS[k].toggle){const on=P.muster,t=on?'해제':TACTICS[k].short,c=b.querySelector('.cost');setOff(b,!canMuster(0));b.classList.toggle('on',on);if(c.textContent!=t){c.textContent=t;b.setAttribute('aria-label','전술: '+TACTICS[k].name+(on?' 해제':''))}return} // 총동원령
+  setOff(b,S.over||S.waiting||(k=='retreat'?!canRetreat(0):k=='stand'?standOver():prep&&!S.orders.some(o=>!o.side)));b.classList.toggle('on',!!aim&&aim.k==k)});
+ document.querySelectorAll('[data-miracle]').forEach(b=>{setOff(b,!canMiracle(0,b.dataset.miracle));b.classList.toggle('on',!!aim&&aim.k==b.dataset.miracle)});
  // 판매 칸: 끌고 있는 것의 판매 가격을 보여 줌
  const sold=drag&&(!drag.spell||drag.item)&&(!drag.gear||COST[drag.type])&&drag.moved?!drag.team&&noSell(0,drag.item)?'판매\n불가':'판매\n+'+(drag.team?picks():[drag.item]).reduce((n,o)=>n+sellPrice(o),0)+'G':'판매',box=$('#sell');
  if(box.textContent!=sold)box.textContent=sold;box.classList.toggle('ready',sold!='판매');box.classList.toggle('over',sold!='판매'&&!!drag.sell);
@@ -121,9 +142,10 @@ function ui(){
  poolUi();
  $('#fill').style.width=(last?0:100*S.t/(prep?PREP:TURN))+'%';
  // 가격은 라운드 중에, 시골 용사의 이름은 진화하면 바뀜
- document.querySelectorAll('[data-buy]').forEach(b=>{const k=b.dataset.buy,name=nameOf(k),n=priceOf(0,k),cost=b.querySelector('.cost');if(SPELLS[k]?.uses){const t=b.querySelector('.tip small'),s=tagsOf(k);if(t.textContent!==s)t.textContent=s}b.disabled=!canBuy(0,k);b.classList.toggle('sealed',!unlocked(0,k)||spellShut(0,k));
+ if(P.nation) document.querySelectorAll('[data-buy]').forEach(b=>{const k=b.dataset.buy,name=nameOf(k),n=priceOf(0,k),cost=b.querySelector('.cost');if(SPELLS[k]?.uses){const t=b.querySelector('.tip small'),s=tagsOf(k);if(t.textContent!==s)t.textContent=s}setOff(b,!canBuy(0,k));const need=needOf(k),seal=b.querySelector('.need'),hv=haveOf(P,k),have=b.querySelector('.have');b.classList.toggle('sealed',!!need);b.classList.toggle('poor',!need&&S.round>=tierOf(k,0)&&P.gold<n);
+  if(seal.textContent!=need)seal.textContent=need;const ht=hv?SPELLS[k]?'✓':'×'+hv:'';if(have.textContent!=ht)have.textContent=ht;
   if(b.dataset.name!=name||cost.textContent!=n+'G'){b.dataset.name=name;cost.textContent=n+'G';b.setAttribute('aria-label',name+' '+n+'골드');b.querySelector('.tip b').textContent=name}});
- document.querySelectorAll('[data-tier]').forEach(d=>{const n=+d.dataset.tier,t=n+'티어'+(S.round<n?'\n'+(n-1)+'라운드 뒤 해금':''),s=d.firstChild;if(s.textContent!=t)s.textContent=t});
+ document.querySelectorAll('[data-tier]').forEach(d=>{const n=+d.dataset.tier,t=S.round<n?'🔒 '+(n-1)+'라운드 뒤':'',s=d.querySelector('.label small');if(s.textContent!=t)s.textContent=t;d.classList.toggle('shut',!!t)});
  $('#ready').disabled=!prep||S.waiting;
  $('#ready').textContent=(S.pvp&&prep&&S.ready[0]?'준비 취소':'준비 완료')+(S.pvp&&prep&&S.ready[1]?' (상대 준비됨)':'');
  // 대기 칸: 산 것마다 버튼을 하나씩 만듦. data-i는 그 종류의 목록(roster, towers, spells[k])에서의 순서
@@ -136,7 +158,7 @@ isFree(P,k)?'0':manaCost(P,k),overloaded(P,k)&&!isFree(P,k),k=='bolt'&&heatOf(P,
  if(P.surge)chips.unshift(['surge',LOAN,nameOf('surge'),0,false,prep,0,false,0]); // 초월의 해왕성이 만든 마력 폭주
  const key=chips.join();
  if(key==trayKey)return;trayKey=key;
- $('#tray').innerHTML='<span>대기 칸</span>'+chips.map(([k,i,name,wait,on,off,cost,over,dmg,fresh,left])=>`<button data-item="${k}" data-i="${i}" aria-label="${name}${wait?' '+wait+'초 뒤':''}${left!=null?' '+left+'회 남음':''}${cost?' 마나 '+cost+(over?' 과부하':''):''}${fresh?' 아직 쓰지 않음':''}" class="${on?'on':''}${i===LOAN?' loan':''}${ITEMS[k]?' gear':''}${fresh?' untried':''}${off&&SPELLS[k]&&i!==LOAN?' dim':''}" ${off&&!(SPELLS[k]&&i!==LOAN)?'disabled':''}>${icon(k)}${wait?`<span class="wait">${wait}초</span>`:''}${cost?`<span class="mp${over?' over':''}">${cost}</span>`:''}${left!=null?`<span class="left${left?'':' none'}">${left}</span>`:''}${i===LOAN?'<span class="once">1회</span>':''}<span class="tip"><b>${name}</b>${fresh?`<span class="new">${fresh>1?`주문 ${spellMax(P)}종류를 모두 써서 쓸 수 없음`:'한 번도 쓰지 않음'}</span>`:''}${left!=null?(left?`이번 라운드에 ${left}번 더 쓸 수 있음. `:'이번 라운드에 모두 씀. '):''}${wait&&left!==0?wait+'초 뒤 사용 가능. ':''}${over?'과부하: 지금은 마나 '+cost+' 소모. ':''}${dmg?'지금 쓰면 평균 피해 '+dmg+'. ':''}${tipOf(k,i===LOAN)}</span></button>`).join('');
+ $('#tray').innerHTML='<span>대기 칸</span>'+chips.map(([k,i,name,wait,on,off,cost,over,dmg,fresh,left])=>`<button data-item="${k}" data-i="${i}" aria-label="${name}${wait?' '+wait+'초 뒤':''}${left!=null?' '+left+'회 남음':''}${cost?' 마나 '+cost+(over?' 과부하':''):''}${fresh?' 아직 쓰지 않음':''}" class="${on?'on':''}${i===LOAN?' loan':''}${ITEMS[k]?' gear':''}${fresh?' untried':''}${off&&SPELLS[k]&&i!==LOAN?' dim':''}" aria-disabled="${!!off&&!(SPELLS[k]&&i!==LOAN)}">${icon(k)}${wait?`<span class="wait">${wait}초</span>`:''}${cost?`<span class="mp${over?' over':''}">${cost}</span>`:''}${left!=null?`<span class="left${left?'':' none'}">${left}</span>`:''}${i===LOAN?'<span class="once">1회</span>':''}<span class="tip"><b>${name}</b>${tipOf(k,i===LOAN)}<span class="now">${fresh?`<span class="new">${fresh>1?`주문 ${spellMax(P)}종류를 모두 써서 쓸 수 없음`:'한 번도 쓰지 않음'}</span>`:''}${left!=null?(left?`${left}번 남음. `:'이번 라운드에 모두 씀. '):''}${wait&&left!==0?wait+'초 뒤 사용 가능. ':''}${over?'과부하: 마나 '+cost+'. ':''}${dmg?'지금 피해 '+dmg+'. ':''}</span>${HINT}</span></button>`).join('');
  // 오른쪽 절반에 있는 버튼은 설명을 왼쪽으로 펼침
  const tray=$('#tray');tray.querySelectorAll('button').forEach(b=>b.classList.toggle('right',b.offsetLeft-tray.offsetLeft>tray.clientWidth/2));
 }

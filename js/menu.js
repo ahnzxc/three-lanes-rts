@@ -5,8 +5,8 @@ let picked={};
 const DRAFTS=['file:'].includes(location.protocol)||['localhost','127.0.0.1'].includes(location.hostname)?Object.keys(NATIONS).filter(n=>NATIONS[n].draft):[];
 const nationCards=()=>[...PLAYABLE,...picked.mode=='pve'?DRAFTS:[]].map(n=>{const{name,desc,tiers,draft}=NATIONS[n];return[n,n=='kingdom'?'king':n,name+(draft?' (제작 중)':''),desc,tiers.flat().filter(k=>UNITS[k]||ITEMS[k])]});
 const MENU={
- mode:{title:'대전 방식을 선택하세요',cards:()=>[['pve','pve','PvE','컴퓨터(AI)를 상대로 겨룹니다.'],['pvp','pvp','PvP','지금 접속해 있는 다른 플레이어와 겨룹니다.']],
-  pick(v){picked={mode:v};showMenu('mine')}},
+ mode:{title:'대전 방식을 선택하세요',cards:()=>[['pve','pve','PvE','컴퓨터(AI)를 상대로 겨룹니다.'],['pvp','pvp','PvP','지금 접속해 있는 다른 플레이어와 겨룹니다.'],['learn','learn','튜토리얼','기본 조작만 짧게 배웁니다.']],
+  pick(v){if(v=='learn'){startLearn();return}picked={mode:v};showMenu('mine')}},
  mine:{title:'내 세력을 선택하세요',back:'mode',cards:nationCards,
   pick(v){picked.mine=v;showMenu(picked.mode=='pvp'?'how':'foe')}},
  foe:{title:'상대 AI의 세력을 선택하세요',back:'mine',cards:()=>[...nationCards(),['random','random','무작위','시작할 때 고를 수 있는 세력 중 하나로 정해집니다.']],
