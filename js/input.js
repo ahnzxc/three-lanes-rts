@@ -202,11 +202,20 @@ $('#zoomOut').onclick=()=>stepZoom(-1);
 // 상점은 세력을 고를 때마다 새로 만들어지므로 바깥에서 받음
 $('#shop').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
- if(b.dataset.cat){const c=+b.dataset.cat;shopTab=shopTab===c?null:c} // 열린 분류를 다시 누르면 닫힘
+ if(b.dataset.cat)pickCat(+b.dataset.cat);else if(b.dataset.page)shopTier[shopTab]=+b.dataset.page;
  else{
   const k=b.dataset.buy,name=b.dataset.name;if(isOff(b)){say(name+': '+whyNot(k));return}
   if(act.buy(k))say(UNITS[k]?josa(name,'을','를')+' 가운데 길에 배치했습니다. '+(S.phase=='prep'?'':'다음 턴부터 출격합니다. ')+'끌어서 옮길 수 있습니다.':josa(name,'을','를')+' 샀습니다. '+(ITEMS[k]?'대기 칸에서 배치한 유닛에게 끌어다 놓으세요.':BUILDINGS[k]?'대기 칸에서 지도로 끌어다 놓으세요.':S.phase=='prep'?'라운드가 시작되면 쓸 수 있습니다.':SPELLS[k].uses?'이번 라운드에는 '+(isGuest()?usesIfBought:spellLeft)(S.p[0],k)+'번 쓸 수 있습니다.':'대기 칸에서 바로 쓸 수 있습니다.'))}
 });
+// 구매 버튼을 오른쪽 클릭: 그 종류를 하나 팖 (info.js에서 부름). 아직 배치하지 않은 것 → 장비가 없는 것 → 나중에 산 것 순서로 고름
+function sellOne(k){
+ const P=S.p[0],name=nameOf(k),all=SPELLS[k]?P.spells[k].map(()=>({kind:k,lane:null})):(UNITS[k]?P.roster:ITEMS[k]?P.items:P.towers).filter(o=>o.kind==k);
+ if(!all.length){say(name+': 팔 것이 없습니다. '+(ITEMS[k]&&haveOf(P,k)?'유닛에게 준 것은 그 유닛을 팔아야 돌아옵니다.':'설명은 Ctrl을 누른 채로 오른쪽 클릭하세요.'));return}
+ const rank=o=>(o.lane===null?2:0)+(o.items&&o.items.length?0:1),o=all.reverse().filter(o=>!noSell(0,o)).sort((a,b)=>rank(b)-rank(a))[0];
+ if(!o){say(noSell(0,all[0]));return}
+ const n=sellPrice(o),at=o.lane===null?'':' ('+NAMES[o.lane]+')';if(!act.sell(o)){say(name+': 지금은 팔 수 없습니다.');return}
+ if(aim&&aim.k==k&&aim.i!==LOAN)aim=false;if(sel&&sel.item===o)sel=null;say(name+at+' 판매: +'+n+'골드');
+}
 // 퀘스트 창: 시작 버튼을 누르면 시작, 제목을 누르면 접거나 펼침
 $('#quests').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;

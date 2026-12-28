@@ -98,6 +98,8 @@ button.on{border-color:#f2c14e}
 .tip{display:none;position:absolute;left:-2px;bottom:calc(100% + 6px);z-index:5;width:max-content;max-width:180px;padding:6px 9px;border:1px solid #4a5568;border-radius:8px;background:#0d1016;color:#aab4c3;font-size:12px;line-height:1.4;text-align:left;word-break:keep-all;pointer-events:none}
 .tip b{display:block;color:#fff;font-size:14px}
 .tier .right .tip,#tray .right .tip{left:auto;right:-2px}
+/* 위쪽에 자리가 없으면 설명을 아래로 펼침 (panel.js) */
+button.down .tip,.tier .down .tip,#tray .down .tip{bottom:auto;top:calc(100% + 6px)}
 #tray button:hover .tip,.tier button:hover .tip,.tier button:focus-visible .tip{display:block}
 #tray{min-height:42px;background:#1d222b;border-radius:8px;padding:2px 6px}
 #tray{gap:4px;flex:1;min-width:0;margin-top:0}
@@ -145,7 +147,8 @@ button.on{border-color:#f2c14e}
 #msg{color:#aab4c3;font-size:13px;margin-top:6px;min-height:36px}
 #view{position:relative;width:min(100%,max(340px,calc(100vh - 392px)));margin:0 auto}
 #view #c{position:absolute;left:0;top:0;width:100%;height:100%}
-#minibox{display:none}
+#minibox,.grip{display:none}
+#zooms,#pace{display:contents}
 #over{position:fixed;inset:0;z-index:10;background:#000b;display:none;place-content:center;text-align:center;gap:14px;font-size:26px;font-weight:800}
 /* 기적을 썼을 때와 상대의 신앙심이 찼을 때 화면 가운데에 크게 뜨는 글, 그 뒤에 남는 작은 경고 */
 #omen{position:absolute;left:0;right:0;top:14%;display:none;justify-items:center;gap:2px;padding:6px 12px 10px;text-align:center;word-break:keep-all;pointer-events:none;background:linear-gradient(90deg,#0b0e1400 15%,#0b0e1499 38% 62%,#0b0e1400 85%);--glow:#f2c14e}
@@ -180,6 +183,29 @@ button.on{border-color:#f2c14e}
 #casts small{color:#f2c14e;font-size:inherit}
 @keyframes cast{from{opacity:0;transform:translateX(30px)}}
 @media (prefers-reduced-motion:reduce){#omen.show,#casts>div{animation:none}}
+/* 용의 보물: 상자를 나르는 동안 위쪽에 뜨는 카드 3장. 고르면 한 줄로 접힘 (troveui.js) */
+#trove{position:absolute;z-index:2;left:4px;right:4px;top:4px;padding:6px;border:2px solid #f2c14e;border-radius:12px;background:#14181fee;font-size:11px;line-height:1.35;text-align:center;word-break:keep-all}
+#trove[hidden]{display:none}
+#trove p{margin-bottom:5px;color:#d3dae5}
+#trove p b{color:#f2c14e}
+#trove>div{display:flex;gap:6px}
+#trove [data-trove]{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 4px;border-color:var(--set);background:#1d222b;color:#d3dae5;font-size:inherit;line-height:inherit}
+#trove [data-trove]:hover,#trove [data-trove]:focus-visible{background:#343d4b;outline:none}
+#trove [data-trove].on{box-shadow:0 0 0 2px #fff3b0}
+#trove [data-trove] small{color:var(--set);font-weight:700;font-size:inherit}
+#trove [data-trove] svg{width:34px;height:34px}
+#trove [data-trove] b{color:#fff;font-size:1.2em}
+#trove em{margin-top:auto;font-style:normal;color:#8df09a}
+#trove .deal{animation:deal .45s backwards}
+#trove .deal:nth-child(2){animation-delay:.1s}
+#trove .deal:nth-child(3){animation-delay:.2s}
+#trove.small{left:auto;padding:0;border:0;background:none}
+#trove.small button{display:flex;align-items:center;gap:8px;padding:4px 10px;border-color:#f2c14e;background:#14181fee;text-align:left;font-size:12px;line-height:1.3}
+#trove.small svg{width:28px;height:28px}
+#trove.small b,#trove.small small{display:block}
+#trove.small small{color:#aab4c3;font-size:inherit}
+#trove.small .swap{color:#f2c14e;font-weight:700}
+@media (prefers-reduced-motion:reduce){#trove .deal{animation:none}}
 /* 성국의 계시 화면: 준비 시간에 뜨는 카드 3장 */
 #vows{position:fixed;inset:0;z-index:9;display:none;place-content:safe center;justify-items:center;gap:16px;padding:20px 14px;overflow:auto;background:radial-gradient(ellipse at 50% 0,#6b5420cc,#0b0e14e8 60%)}
 #vows.study{background:radial-gradient(ellipse at 50% 0,#4b2f8fcc,#0b0e14e8 60%)}
@@ -269,21 +295,86 @@ button.on{border-color:#f2c14e}
  #app{width:100vw;height:100vh;padding:0}
  #view,#app:has(#pool:not(:empty)) #view{position:fixed;inset:0;width:100vw;height:100vh}
  canvas{border-radius:0}
- #hud,#panel,#minibox{position:fixed;z-index:2;background:#14181fd9;border-radius:10px;padding:8px 10px}
+ #hud,#panel,#store,#minibox,#pace{position:fixed;z-index:2;background:#14181fd9;border-radius:10px;padding:8px 10px}
  #hud{top:10px;left:50%;width:440px;transform:translateX(-50%);pointer-events:none}
- #quests{left:10px;top:80px;width:220px;font-size:13px;max-height:calc(100% - 90px)}
+ #quests{left:10px;top:80px;width:220px;font-size:13px;max-height:calc(100% - 190px)}
  #omen{top:112px}
+ #trove,#trove.small{left:50%;right:auto;top:76px;transform:translateX(-50%);font-size:13px}
+ #trove{width:min(600px,calc(100vw - 510px))}
+ #trove.small{width:auto}
+ #trove [data-trove]{padding:8px}
+ #trove [data-trove] svg{width:44px;height:44px}
  #coach{left:10px;top:80px;width:270px;transform:none}
- #chat{top:auto;bottom:262px;width:280px}
+ #chat{top:auto;bottom:310px;width:280px}
  #warn{left:50%;right:auto;top:76px;transform:translateX(-50%);font-size:14px}
  #foeBox{right:10px;top:10px;bottom:auto;width:240px;flex-direction:column;font-size:13px}
  #foeBook{max-height:max(120px,calc(100vh - 560px))}
  #casts>div:nth-last-child(n){display:flex;width:100%;padding:5px 9px}
  #casts svg{flex-basis:32px;width:32px;height:32px}
  #bar{margin:4px 0 0}
- #panel{bottom:10px;width:600px;left:max(10px,min(calc(50% - 300px),calc(100% - 840px)))}
+ /* 구매 창: 미니맵 옆의 4x3 격자 */
+ #store{right:236px;bottom:10px;width:236px;padding:0 8px 8px}
  #shop{margin-top:0}
- .cats kbd{display:inline-block}
+ .cats{gap:4px}
+ .cats button{padding:4px 0;gap:4px}
+ .cats kbd{display:inline-block;padding:0 5px}
+ .cats small{display:none}
+ #store [data-panel]{margin-top:4px;padding:0;background:none}
+ .pages{display:flex;gap:4px}
+ .pages button{flex:1;padding:2px 0;font-size:13px;white-space:nowrap}
+ .pages button.on{background:#3a4352}
+ .tier.pad{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+ .pad button,.pad i{width:auto;height:52px;border-radius:8px}
+ .pad i{background:#1d222b}
+ .pad button{box-shadow:inset 0 -3px 0 -1px var(--set)}
+ .pad kbd{position:absolute;left:1px;top:1px;padding:1px 4px;border-radius:4px;background:#0b0e14;color:#d3dae5;font:700 10px/1.2 system-ui,sans-serif}
+ .pad .have{left:auto;right:3px}
+ .till{display:flex;justify-content:space-between;align-items:baseline;margin-top:4px;line-height:1.3}
+ .till small{color:#aab4c3;font-size:12px}
+ #purse{min-width:0}
+ /* 조작 창: 전술(기적), 고유 자원, 대기 칸, 판매, 준비 완료가 한 줄 */
+ #panel{--w:min(900px,calc(100vw - 492px));left:max(10px,min(calc(50% - var(--w)/2),calc(100% - 482px - var(--w))));bottom:10px;width:var(--w);display:flex;align-items:center;gap:8px;padding:14px 8px 8px}
+ #panel .row,#panel .tier,#pool{margin-top:0}
+ #tactics:empty,#miracles:empty,#ready:disabled{display:none}
+ #tactics .label,#miracles .label{display:none}
+ #tactics button,#miracles button{flex:none;width:46px}
+ #dock{flex:1;min-width:0}
+ #sell{flex-basis:58px}
+ #pool{flex:0 1 250px;gap:6px;padding:2px 8px 2px 4px}
+ #pool svg{flex-basis:28px;width:28px;height:28px}
+ #pool .what{display:none}
+ #pool .amount{min-width:0;font-size:20px}
+ #pool .side{font-size:11px;line-height:1.2}
+ #pool .gauge{height:6px}
+ #ready{padding:8px 16px;background:#f2c14e;color:#14181f;font-size:16px;font-weight:800;max-width:130px}
+ #ready:hover{background:#ffd873}
+ /* 안내 글은 조작 창 바로 위에 떴다가 사라짐. 창을 화면 위쪽으로 옮기면 아래에 뜸 (panel.js) */
+ #msg{position:absolute;left:0;bottom:calc(100% + 6px);max-width:100%;min-height:0;margin:0;padding:5px 12px;border-radius:8px;background:#0d1016e6;color:#e8ecf2;word-break:keep-all;pointer-events:none;transition:opacity .4s}
+ #msg:empty{display:none}
+ #msg.old{opacity:0}
+ #panel.high #msg{bottom:auto;top:calc(100% + 6px)}
+ #zooms{display:flex;gap:4px;position:fixed;right:10px;bottom:256px}
+ #zooms button{padding:3px 10px;font-size:13px;background:#14181fd9}
+ #pace{display:flex;gap:4px;top:10px;left:calc(50% + 226px);padding:5px}
+ #pace button{padding:3px 7px;font-size:13px;white-space:nowrap}
+ /* 창을 옮기는 손잡이. 창의 빈 곳을 끌어도 옮겨짐 (panel.js) */
+ .grip{display:grid;place-items:center;height:14px;margin:0 -8px;border-radius:10px 10px 0 0;cursor:grab;touch-action:none}
+ #panel .grip{position:absolute;left:0;right:0;top:0;height:13px;margin:0}
+ .grip::before{content:"";width:56px;height:4px;border-radius:2px;background:#6d7a8c}
+ .grip:hover{background:#2b323e}
+ .grip:hover::before{background:#f2c14e}
+ .moving,.moving *{cursor:grabbing!important}
  #minibox{display:block;right:10px;bottom:10px;padding:8px;font-size:12px;color:#aab4c3;text-align:center}
  #mini{width:200px;height:200px;border-radius:6px;cursor:pointer;margin-bottom:4px}
+}
+/* 넓은 화면 중 좁은 편: 위쪽의 시간 표시를 왼쪽으로 붙여 배속 버튼과 '상대 주문'이 겹치지 않게 함 */
+@media (min-width:900px) and (max-width:1299px) and (min-height:500px){
+ #hud{left:10px;transform:none}
+ #pace{left:458px}
+}
+/* 더 좁으면 대기 칸을 아랫줄로 내림 */
+@media (min-width:900px) and (max-width:1179px) and (min-height:500px){
+ #panel{flex-wrap:wrap}
+ #dock{order:1;flex:1 0 100%}
+ #ready{margin-left:auto}
 }

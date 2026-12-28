@@ -3,7 +3,7 @@
 // 체력, 공격력, 범위, 마나, 횟수 같은 기본 수치는 info.js의 statsOf가 따로 붙이므로 여기에 적지 않아도 됨. 그 밖의 수치는 숫자로 적지 말고 config.js에서 읽어 올 것
 // '스킬: '로 시작하면 강조됨. '이름+'은 '냉기 통달'로 숙련된 주문의 설명
 const QUEST_GUIDE={},GUIDE=(()=>{
- const U=UNITS,B=BUILDINGS,P=SPELLS,T=TACTICS,M=MIRACLES,I=ITEMS;
+ const U=UNITS,B=BUILDINGS,P=SPELLS,T=TACTICS,M=MIRACLES,I=ITEMS,C=TROVE.cards;
  const sec=n=>Math.round(n*10)/10+'초',pct=n=>Math.round(n*100)+'%',times=s=>Math.round(s.time/s.every)+'번';
  const burn=`화상: ${sec(BURN.time)} 동안 계속 피해를 받고, 회복량이 ${pct(1-BURN.heal)} 줄어듦`,chill=`빙결: ${sec(CHILL.time)} 동안 이동 속도 ${pct(1-CHILL.move)}, 공격 속도 ${pct(1-CHILL.slow)} 감소`;
  const air='근접 유닛에게 공격받지 않고, 낮은 설치물을 넘어감',alone='살아 있는 동안에는 다시 출격하지 않음',ground='공중 유닛은 공격하지 못함',once='여러 채여도 효과는 겹치지 않음';
@@ -158,6 +158,16 @@ const QUEST_GUIDE={},GUIDE=(()=>{
  advance:['멈춘 아군을 다시 전진시킴','준비 시간에는 놓아 둔 위치 사수를 지움'],
  retreat:['아군을 뒤로 물려 지키게 함','턴마다 한 번. 본부 쪽으로 물러난 뒤 그 자리를 위치 사수로 지킴','도중에 아군 설치물이 있으면 그 뒤에 섬',`물러나는 동안 치명타를 맞을 확률 +${pct(T.retreat.crit)}`],
  muster:[`왕실 보병 ${T.muster.count}명을 받음`,`켜 둔 동안 매 턴 받는 기본 ${TURN_GOLD}골드가 없음`,'왕실 보병이 출격한 턴에는 본부가 공격하지 못함','다시 누르면 해제'],
+ // 용의 보물
+ dEye:['본부가 넓은 범위의 적을 한꺼번에 공격',`${sec(C.dEye.time)} 동안 본부가 공격할 때마다 거리 ${C.dEye.r} 안의 모든 적이 맞음`,'길은 상관없고, 적마다 명중과 피해를 따로 굴림','남은 시간은 다음 라운드로 이어짐'],
+ dFear:['모든 적 유닛이 달아나고 약해짐',`${sec(C.dFear.flee)} 동안 싸우지 못하고 자기 본부 쪽으로 달아남`,`그 뒤 ${sec(C.dFear.time)} 동안 공격력 ${pct(1-C.dFear.weak)} 감소`],
+ dMolt:['부서진 우리 건물을 되살림',`이번 라운드에 부서진 건물과 설치물 중 비싼 것부터 ${C.dMolt.count}개`,`체력 ${pct(C.dMolt.hp)}로 원래 자리에 되살아남`],
+ dPact:['용이 우리 편으로 싸움',`체력 ${U.wyrm.hp} + 우리 본부가 잃은 체력`,'윗길과 가운데 길 중 적이 우리 본부에 가장 가까이 온 길로 나아감',`여러 명을 함께 태우는 공격. 본부에 주는 피해는 ${pct(U.wyrm.gentle)}`,`스킬: 앞쪽의 적 유닛과 건물 모두에게 피해 ${U.wyrm.skill.inferno.dmg}과 화상`,'이 용이 쓰러질 때까지 드래곤이 다시 나타나지 않음'],
+ dClaw:['모든 적 건물을 할퀴고 멈춤',`적 건물과 설치물이 지금 체력의 ${pct(C.dClaw.rate)}를 잃음`,`${sec(C.dClaw.time)} 동안 공격하지 못함. 본부는 제외`],
+ dBreath:['용이 길을 따라 날며 불태움','가장 밀리는 길을 우리 본부에서 한가운데까지 날아감',`길 위의 적 유닛에게 피해 ${C.dBreath.dmg}과 화상`],
+ dScale:['뒤진 만큼 본부의 체력을 회복',`두 본부의 체력 차이의 ${pct(C.dScale.rate)}만큼 회복`,'상대보다 체력이 낮지 않으면 효과가 없음','본부가 화상에 걸려 있으면 회복이 줄어듦'],
+ dBlood:['모든 아군이 강해지고 흡혈함',`${sec(C.dBlood.time)} 동안 공격력 +${pct(C.dBlood.atk)}, 준 피해의 ${pct(C.dBlood.drain)}만큼 회복`,`본부가 잃은 체력 10%마다 공격력 +${pct(C.dBlood.more)} 추가`,'남은 시간은 다음 라운드로 이어짐'],
+ dFang:['병력이 적은 만큼 병사가 나옴',`전장에 있는 양쪽 유닛의 가격 차이의 ${pct(C.dFang.rate)}만큼 용아병이 나옴 (최대 ${C.dFang.most}기)`,`용아병: 체력 ${U.fang.hp}, 공격력 ${U.fang.atk}의 근접 유닛`,'병력이 상대보다 적지 않으면 효과가 없음'],
  // 기적
  genesis:['잠시 뒤 본부의 체력을 모두 회복',`${sec(M.genesis.delay)} 뒤 회복. 그 전에 본부가 부서지면 소용없음`],
  undying:['아군 1명이 거의 죽지 않게 됨',`${sec(M.undying.time)} 동안 치명타를 제외한 모든 피해를 받지 않음`],

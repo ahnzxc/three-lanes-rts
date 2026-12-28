@@ -1,33 +1,39 @@
-// 중립 드래곤과 보물 상자. 드래곤 → 바닥의 상자 → 상자를 든 유닛 → 본부 도착 → 드래곤 순서로 돈다
-function spawnDragon(){S.dragon={...DRAGON,max:DRAGON.hp,cd:0,neutral:true}}
+// 중립 드래곤과 보물 상자. 드래곤 → 바닥의 상자 → 상자를 든 유닛 → 본부 도착(용의 보물 발동, trove.js) → 몇 턴 뒤 드래곤 순서로 돈다
+// war: 전투가 시작된 뒤 지난 시간 (비전투 중이면 null), rest: 마지막으로 싸운 뒤 지난 시간
+function spawnDragon(){S.dragon={...DRAGON,max:DRAGON.hp,cd:0,energy:0,war:null,rest:0,neutral:true}}
+// 용의 비늘: 전투를 시작한 직후에는 받는 피해가 크게 줄어듦. 중립 드래곤에게만 있고 맹약의 용에는 없음
+const scaleOf=d=>d.war===null?1:(d.scales.find(([t])=>d.war<t)||[0,1])[1];
+function rouse(d){if(d.war===null)d.war=0;d.rest=0}
 // 움직이지 않고, 진영에 상관없이 사거리 안의 가장 가까운 유닛을 공격
 function dragonStep(dt){
  const d=S.dragon;if(!d)return;
- d.cd-=dt;let tg=null,best=d.range;
+ if(d.war!==null){d.war+=dt;d.rest+=dt;if(d.rest>=d.calm)d.war=null}
+ d.energy=Math.min(ENERGY.max,d.energy+ENERGY.regen*dt);d.cd-=dt;let tg=null,best=d.range;
  for(const u of S.units){if(u.hp<=0)continue;const k=dist(d,u)-d.r-u.r;if(k<=best){best=k;tg=u}}
  if(!tg)return;
- d.face={x:tg.x,y:tg.y};
- if(d.cd<=0){strike(d,tg,d.atk);d.cd=DRAGON.cd}
+ d.face={x:tg.x,y:tg.y};rouse(d);
+ if(d.energy>=ENERGY.max-1e-6&&inferno(d,d.skill.inferno)){d.energy=0;d.cd=Math.max(d.cd,.8);return}
+ if(d.cd<=0){const[lo,hi]=d.skill.gain;strike(d,tg,d.atk);d.cd=DRAGON.cd;d.energy=Math.min(ENERGY.max,d.energy+lo+rand(hi-lo+1))}
 }
 // 상자를 든 유닛은 싸우지 않고 길을 되돌아가 본부에 전달
 function carry(u,dt){
  const home=S.p[u.side].base;
  if(u.hp>0&&dist(u,home)<=home.r+u.r+8){
-  u.chest=false;S.p[u.side].gold+=CHEST_GOLD;note(home,'+'+CHEST_GOLD+'G','#f2c14e');spawnDragon();
-  tell(u.side,'보물 상자를 가져왔습니다! +'+CHEST_GOLD+'골드. 드래곤이 다시 나타났습니다.');
+  u.chest=false;openTrove(u.side);
   questStep(u.side,(g,n)=>g.type=='chest'?n+1:n);
   return;
  }
  walk(u,nextSpot(u,u.side?1:-1)||home,dt);
 }
 function pickUp(u){
- u.chest=true;S.chest=null;reveal(u);
- tell(u.side,'보물 상자를 주웠습니다. 본부까지 무사히 돌아오면 '+CHEST_GOLD+'골드를 얻습니다.');
+ u.chest=true;S.chest=null;reveal(u);S.p[u.side].hoard={cards:dealTrove(),pick:null};
+ tell(u.side,'용의 보물을 주웠습니다! 본부에 도착하기 전에 카드를 고르세요. 고르지 않으면 무작위로 발동합니다.');
+ tell(1-u.side,'상대가 용의 보물을 주웠습니다. 본부에 도착하기 전에 나르는 유닛을 쓰러뜨리세요!');
 }
 // 드래곤이 죽거나 상자를 든 유닛이 죽으면 그 자리에 상자가 생김
 function dropChests(){
  if(S.dragon&&S.dragon.hp<=0){questMonster(S.dragon);S.chest={x:S.dragon.x,y:S.dragon.y};S.dragon=null}
- for(const u of S.units)if(u.chest&&u.hp<=0){u.chest=false;S.chest={x:u.x,y:u.y}}
+ for(const u of S.units)if(u.chest&&u.hp<=0){u.chest=false;S.chest={x:u.x,y:u.y};if(S.p[u.side].hoard){S.p[u.side].hoard=null;tell(u.side,'용의 보물을 나르던 유닛이 쓰러져 상자를 떨어뜨렸습니다.')}}
 }
 // 길목 거점: 유닛이 적 본부 쪽으로 길 한가운데를 넘으면 그 진영이 차지함. 라운드가 바뀌어도 유지
 // u.past: 이미 넘었는지. 30 넘게 되돌아가야 다시 통과할 수 있음(경계에서 흔들릴 때마다 차지하는 것을 막음). 환영은 차지하지 못함

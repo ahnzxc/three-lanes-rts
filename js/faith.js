@@ -112,7 +112,7 @@ function altarTurn(side){
 }
 // 대천사와 타천사의 스킬: 보고 있는 방향의 범위 안에 적 유닛이 없으면 쓰지 않고 에너지가 찬 채로 기다림(false)
 function ahead(u){const f=u.face||S.p[1-u.side].base,d=dist(u,f)||1;return{x:(f.x-u.x)/d,y:(f.y-u.y)/d}}
-const skillDmg=(u,n)=>n*(u.wither>0?SPELLS.wither.weak:1);
+const skillDmg=(u,n)=>n*bloodOf(u)*(u.cowed>0?TROVE.cards.dFear.weak:1)*(u.wither>0?SPELLS.wither.weak:1);
 function dropSwords(u,{len:L,half,n,dmg}){
  const d=ahead(u),list=S.units.filter(o=>{const x=o.x-u.x,y=o.y-u.y,a=x*d.x+y*d.y;return o.side!=u.side&&o.hp>0&&!immune(o)&&a>=0&&a<=L+o.r&&Math.abs(x*d.y-y*d.x)<=half+o.r});
  if(!list.some(o=>!(o.veil>0)))return false;
@@ -146,7 +146,7 @@ function plagueSpread(){
 }
 // 속죄의 종: 에너지(t.charge)가 저절로 조금씩, 주변에서 유닛이 죽을 때마다(환영 제외) 많이 참. 가득 차면 울려 범위 안의 적 유닛을 모두 기절시킴. 울릴 상대가 없으면 찬 채로 기다림. 길은 상관없음
 function bellStep(towers,dt){
- for(const t of towers){const b=BUILDINGS[t.kind];if(!b.knell||t.hp<=0)continue;
+ for(const t of towers){const b=BUILDINGS[t.kind];if(!b.knell||t.hp<=0||t.numb>0)continue;
   t.charge=Math.min(ENERGY.max,(t.charge||0)+b.knell.rate*dt);if(t.charge<ENERGY.max-1e-6)continue;
   const list=S.units.filter(u=>u.side!==t.side&&u.hp>0&&dist(u,t)<rangeOf(t)+u.r);if(!list.some(u=>!(u.veil>0)&&!stopped(u)))continue;
   t.charge=0;for(const u of list){reveal(u);stunUp(t.side,u,b.stun)}castRite('bell',t.side,t.x,t.y,rangeOf(t))}
@@ -159,7 +159,7 @@ function bellMourn(towers){
 // 응보의 가시관: 범위 안의 지상 적 유닛 u가 우리 편(유닛, 구조물, 본부)을 공격한 직후에 부름. 빗나간 공격도 셈. 겹치지 않고 가장 가까운 한 채만 되돌려 줌. 길은 상관없음
 function avenge(u,tg){ // tg: 공격받은 것. 되돌려 주는 가시관 자신이면 피해가 약함. 그 공격으로 부서졌으면 되돌려 주지 않음
  if(u.hp<=0||u.phantom||airUnit(u))return;let t=null,best=1e9;
- for(const o of S.p[1-u.side].towers){if(!BUILDINGS[o.kind].avenge||o.lane===null||o.hp<=0)continue;const d=dist(o,u);if(d<rangeOf(o)+u.r&&d<best){best=d;t=o}}
+ for(const o of S.p[1-u.side].towers){if(!BUILDINGS[o.kind].avenge||o.lane===null||o.hp<=0||o.numb>0)continue;const d=dist(o,u);if(d<rangeOf(o)+u.r&&d<best){best=d;t=o}}
  if(!t)return;
  scorch(u,BUILDINGS[t.kind][t===tg?'avengeSelf':'avenge'],false,'',{k:'holy',side:t.side,soft:true});castRite('avenge',t.side,u.x,u.y,u.r+7,u.id,{tx:t.x,ty:t.y});
 }

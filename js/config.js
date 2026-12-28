@@ -178,6 +178,9 @@ const UNITS={
  thornsprite:{name:'가시 정령',hp:130,atk:16,cd:1,range:8,bush:10}, // bush: 죽은 자리 옆에 이 시간(초) 동안 덤불이 자람
  gladebow:{name:'숲그늘 궁수',hp:75,atk:17,cd:1.5,range:110,col:'#c8ff7a',skill:{gain:[15,25],pierce:{len:200,half:14,dmg:25}}}, // pierce: 앞쪽 len x 2*half 범위의 적 유닛을 모두 꿰뚫고 사냥감으로 표시
  rogue:{name:'도적',hp:90,atk:22,cd:1,range:8,sneak:true}, // sneak: 은신한 채 출격하고, 드러났다가도 스스로 다시 은신
+ // 용의 보물 카드로 나오는 유닛 (trove.js). value: 가격 대신 쓰는 가치. gentle: 본부에 주는 피해의 배수(화상도 입히지 않음). splash, sear는 화염 마법사와 같음
+ wyrm:{name:'맹약의 용',hp:1800,atk:45,cd:1.2,range:70,r:20,summon:true,value:800,gentle:.5,sear:true,splash:{r:45,atk:45},skill:{gain:[12,20],inferno:{len:200,arc:.6,dmg:70}}},
+ fang:{name:'용아병',hp:120,atk:16,cd:1,range:8,summon:true,value:75},
  skeleton:{name:'해골 병사',hp:50,atk:5,cd:.5,range:8,race:'undead',summon:true} // summon: 살 수 없고 소환으로만 나옴. 무덤을 남기지 않음
 };
 // range는 중심 사이의 거리. wall은 길 위에 놓는 설치물
@@ -297,7 +300,7 @@ const ROAD_W=43; // 옆길 너비의 절반 (그리기용. 유닛의 배치 범�
 const MID_K=1.75,laneK=l=>l===1?MID_K:1,laneMore=l=>ROAD_W*(laneK(l)-1);
 // 가운데 길 옆의 건물은 길에서 더 떨어져 서므로, 사거리와 시야, 유닛이 드나들거나 수리하거나 노리는 거리도 그만큼 늘어남(PACE와 관계없는 실제 값). 설치물(dir)과 본부는 제외
 // 건물의 사거리는 BUILDINGS의 range를 바로 쓰지 말고 rangeOf로 구할 것.
-const MID_REACH=22,reachMore=t=>t&&t.lane===1&&!t.dir&&!t.base?MID_REACH:0,rangeOf=b=>b.base?BASE_GUN.range:BUILDINGS[b.kind].range+reachMore(b);
+const MID_REACH=22,reachMore=t=>t&&t.lane===1&&!t.dir&&!t.base?MID_REACH:0,rangeOf=b=>b.base?S.p[b.side].eye>0?TROVE.cards.dEye.r:BASE_GUN.range:BUILDINGS[b.kind].range+reachMore(b);
 const flagSpot=q=>{const k=44+laneMore(q.lane)/2;return{x:q.x-k,y:q.y-k}}; // 길목 거점의 깃발이 서는 곳. 넓은 가운데 길을 가리지 않게 더 떨어짐
 const WALL_W=46,WALL_T=8; // 설치물 너비와 두께의 절반. 너비는 laneK를 곱하고, 두께는 wallT로 구할 것
 const wallT=t=>BUILDINGS[t.kind].thick||WALL_T;
@@ -327,8 +330,22 @@ const CONDENSE={spells:10,mana:150}; // '마나 압축'의 보상: 늘어난 주
 const MARCH_SPEED=2; // 마지막 턴에 한쪽이 전멸하고 남은 유닛이 이동만 할 때의 배속 (고른 배속에 곱함)
 const BASE_GUN={atk:80,cd:1,range:200}; // 본부의 공격. 사거리는 투석기가 본부를 때리는 거리(중심 사이 184)보다 길어야 함
 const RING_IN=170; // 아랫길 한가운데의 공터(lowroad.js의 RING)와 드래곤이 길 모퉁이에서 지도 안쪽으로 들어온 거리
-const DRAGON={x:FAR-RING_IN,y:FAR-RING_IN,r:30,hp:1200,atk:50,cd:1,range:120};
-const CHEST_GOLD=1000,CHEST_SIGHT=150;
+// scales: 용의 비늘. 전투가 시작된 뒤 [실제 초까지, 받는 피해의 배수]. calm: 실제로 이만큼 공격하지도 받지도 않으면 전투가 끝난 것으로 봄. skill: 에너지가 가득 차면 쓰는 겁화 (trove.js의 inferno)
+const DRAGON={x:FAR-RING_IN,y:FAR-RING_IN,r:30,hp:1200,atk:50,cd:1,range:120,scales:[[15,.25],[30,.75]],calm:8,skill:{gain:[12,20],inferno:{len:220,arc:.6,dmg:60}}};
+const CHEST_SIGHT=150;
+// 용의 보물 (trove.js). 드래곤의 상자를 주우면 갈래(set)마다 한 장씩 나옴. wait: 상자를 전달한 뒤 드래곤이 다시 나타날 때까지의 턴, show: 발동했을 때 큰 글과 빛이 보이는 시간
+// 여기의 시간은 모두 실제 게임의 초 (PACE로 바뀌지 않음)
+const TROVE={wait:2,show:3.4,cards:{
+ dEye:{set:'수비',name:'용의 눈',omen:'본부가 넓은 범위를 한꺼번에 공격합니다',r:300,time:TURN}, // r: 본부에서 잰 범위
+ dFear:{set:'수비',name:'용의 공포',omen:'모든 적이 겁에 질려 달아납니다',flee:4,time:8,weak:.7}, // weak: 달아난 뒤 time초 동안의 공격력 배수
+ dMolt:{set:'수비',name:'용의 허물',omen:'부서진 건물이 되살아납니다',count:3,hp:.5},
+ dPact:{set:'반격',name:'용의 맹약',omen:'용이 전장에 내려옵니다'},
+ dClaw:{set:'반격',name:'용의 발톱',omen:'모든 건물이 찢기고 멈춥니다',rate:.4,time:10},
+ dBreath:{set:'반격',name:'용의 숨결',omen:'용이 길을 따라 불을 뿜습니다',dmg:120,speed:560},
+ dScale:{set:'역전',name:'용의 저울',omen:'기울어진 본부의 체력이 되돌아옵니다',rate:.5},
+ dBlood:{set:'역전',name:'용의 피',omen:'모든 유닛이 강해지고 피를 마십니다',time:TURN,atk:.2,more:.05,drain:.1}, // more: 본부가 잃은 체력 10%마다 더해지는 공격력
+ dFang:{set:'역전',name:'용아병',omen:'용의 이빨에서 병사가 일어납니다',rate:.5,most:12} // rate: 양쪽 유닛의 가격 차이 중 병사로 바뀌는 비율
+}};
 const SPELL_WAIT=5,SPELL_REFILL=10; // 주문은 쓰면 다음 턴 시작까지 기다림. 마지막 턴에는 SPELL_WAIT초. SPELL_REFILL턴마다 쓸 수 있는 횟수가 모두 회복 (3라운드)
 const SPELL_SHOW=1; // 주문을 썼을 때 범위가 보이는 시간(초). 배속과 관계없이 같음
 // 연합의 규칙 (hunt.js)

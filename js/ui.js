@@ -6,7 +6,7 @@ const GOODS={...UNITS,...ITEMS};
 const SHOP=[['유닛',GOODS],['구조물',BUILDINGS],['주문',SPELLS]];
 // 고른 세력이 살 수 있는 것만 보임. 세력을 고를 때 새로 만듦
 let shopPrep=true; // 상점을 마지막으로 그렸을 때 준비 시간이었는지
-let shopTab=null,tipTab=null; // 열려 있는 분류의 순서 (없으면 null), 설명 방향을 마지막으로 맞춘 분류
+let shopTab=null,tipTab=null,shopWide=null; // 열려 있는 분류의 순서 (없으면 null), 설명 방향을 마지막으로 맞춘 분류
 // 한 티어 안에서 묶는 갈래. 이 순서대로 왼쪽부터 놓이고, 같은 갈래에서는 싼 것부터 놓임
 const SETS=['근접','원거리','공중','공격 건물','지원 건물','설치물','축복','저주','화염','냉기','비전','일반'];
 function setOf(k){
@@ -24,7 +24,7 @@ function tagsOf(k,loan){
 }
 // 짧은 설명과 자세한 설명 (guide.js). 숙련된 주문이면 그 설명
 const guideOf=(k,side=0)=>GUIDE[masterOf(side,k)&&GUIDE[k+'+']?k+'+':k];
-const HINT='<span class="hint">오른쪽 클릭: 자세히</span>';
+const HINT='<span class="hint">오른쪽 클릭: 자세히</span>',SHOP_HINT='<span class="hint">오른쪽 클릭: 하나 팔기<br>Ctrl+오른쪽 클릭: 자세히</span>';
 const shortOf=k=>guideOf(k)[0].replace('스킬: ','<em>스킬</em> ');
 const tipOf=(k,loan)=>`<small>${tagsOf(k,loan)}</small>${shortOf(k)}`;
 const needOf=k=>{const id=questLock(k);return id&&!unlocked(0,k)?`'${QUESTS[id].name}' ${questWord(0)} 완료 필요`:spellShut(0,k)?`'${QUESTS[shutBy(k)].name}'을 완료해 쓸 수 없음`:''};
@@ -36,11 +36,34 @@ const haveOf=(P,k)=>SPELLS[k]?P.spells[k].length:ITEMS[k]?[...P.items,...P.roste
 const setOff=(b,off)=>{if(b.off!==off){b.off=off;b.setAttribute('aria-disabled',off)}},isOff=b=>b.getAttribute('aria-disabled')=='true';
 const SET_COL={근접:'#ff9d6b',원거리:'#8fd0ff',공중:'#d9c8ff','공격 건물':'#ff9d6b','지원 건물':'#8df09a',설치물:'#d9b98a',축복:'#ffe08a',저주:'#c58bff',일반:'#aab4c3',화염:'#ff9d5c',냉기:'#8fe3ff',비전:'#c9b0ff'};
 let shopIced=false; // 상점을 만들었을 때 '냉기 통달'을 완료했는지
+// 넓은 화면의 상점: 종류(shopTab)와 티어(shopTier)를 고르면 4x3 격자 하나가 보이고, 칸마다 단축키가 있음. 늘 열려 있음
+const PAD_KEYS='QWERASDFZXCV',shopTier=[0,0,0]; // shopTier: 종류마다 보고 있는 티어 (0부터)
+const tiersIn=c=>tiersOf(0).map((l,i)=>l.some(k=>SHOP[c][1][k])?i:-1).filter(i=>i>=0); // 그 종류가 있는 티어
+// 종류를 고름. next: 이미 보고 있는 종류면 다음 티어로 넘김 (숫자 단축키)
+function pickCat(c,next){
+ if(!WIDE){shopTab=shopTab===c?null:c;return} // 휴대폰: 열린 분류를 다시 누르면 닫힘
+ if(next&&shopTab===c){const l=tiersIn(c);shopTier[c]=l[(l.indexOf(shopTier[c])+1)%l.length]}shopTab=c;
+}
+const buyButton=(k,name,key='')=>`<button data-buy="${k}" data-name="${name}" aria-label="${name} ${COST[k]}골드" style="--set:${SET_COL[setOf(k)]}">${icon(k)}<span class="cost">${COST[k]}G</span><span class="have"></span>${key&&`<kbd>${key}</kbd>`}<span class="tip"><b>${name}</b>${tipOf(k)}<span class="need"></span>${SHOP_HINT}</span></button>`;
+const buildPads=()=>'<div class="cats">'+SHOP.map((_,c)=>`<button data-cat="${c}"></button>`).join('')+'</div>'+SHOP.map(([,kinds],c)=>
+ `<div data-panel="${c}"><div class="pages">`+tiersIn(c).map(t=>`<button data-page="${t}"></button>`).join('')+'</div>'+tiersIn(c).map(t=>{
+  const l=sortSets(tiersOf(0)[t].filter(k=>kinds[k])).flatMap(([,l])=>l);
+  return`<div class="tier pad" data-pad="${t}">`+l.map((k,i)=>buyButton(k,kinds[k].name,PAD_KEYS[i])).join('')+[...PAD_KEYS].slice(l.length).map(()=>'<i></i>').join('')+'</div>'}).join('')+'</div>').join('')+'<div class="till"><span id="purse"></span><small id="till"></small></div>';
+// 격자의 티어 버튼, 보이는 칸, 아래쪽의 안내 (매번 ui()가 부름)
+function padUi(){
+ if(!WIDE||shopTab===null)return;
+ const P=S.p[0],put=(o,t)=>{if(o.textContent!=t)o.textContent=t},at=shopTier[shopTab];
+ $(`[data-panel="${shopTab}"]`).querySelectorAll('[data-page],[data-pad]').forEach(d=>{
+  if(d.dataset.pad){d.style.display=+d.dataset.pad===at?'':'none';return}
+  const t=+d.dataset.page;put(d,(S.round<=t?'🔒 ':'')+(t+1)+'티어');d.classList.toggle('on',t===at);d.setAttribute('aria-pressed',t===at)});
+ put($('#till'),S.round<=at?at+'라운드가 끝나면 열림':[SHOP[shopTab][1]===SPELLS&&'쓴 주문 '+P.tried.length+'/'+spellMax(P)+'종',S.phase=='round'&&'가격 +'+(RUSH_PRICE-100)+'%'].filter(Boolean).join(' · '));
+}
 // 한 티어가 한 줄. 갈래(SETS)마다 색 줄과 이름이 있고, 버튼이 많으면 줄을 바꾸는 대신 버튼이 좁아짐
-function buildShop(){shopTab=tipTab=null;shopIced=iced(0);$('#shop').innerHTML='<div class="cats">'+SHOP.map((_,c)=>`<button data-cat="${c}"></button>`).join('')+'<span id="purse"></span></div>'+SHOP.map(([,kinds],c)=>
+function buildShop(){shopTab=tipTab=null;shopIced=iced(0);if(shopWide!==WIDE||!SHOP.some((_,c)=>tiersIn(c).includes(shopTier[c])))shopTier.fill(0);shopWide=WIDE;SHOP.forEach((_,c)=>{if(!tiersIn(c).includes(shopTier[c]))shopTier[c]=0});if(WIDE){$('#shop').innerHTML=buildPads();return}
+ $('#shop').innerHTML='<div class="cats">'+SHOP.map((_,c)=>`<button data-cat="${c}"></button>`).join('')+'<span id="purse"></span></div>'+SHOP.map(([,kinds],c)=>
  `<div data-panel="${c}">`+tiersOf(0).map((list,i)=>[list.filter(k=>kinds[k]),i+1]).filter(([list])=>list.length).map(([list,n])=>
   `<div class="tier" data-tier="${n}"><div class="label"><b>${n}티어</b><small></small></div><div class="sets">`+sortSets(list).map(([set,l])=>`<div class="set" style="--set:${SET_COL[set]}"><small>${set}</small><div>`+l.map(k=>{const name=kinds[k].name;
-   return`<button data-buy="${k}" data-name="${name}" aria-label="${name} ${COST[k]}골드">${icon(k)}<span class="cost">${COST[k]}G</span><span class="have"></span><span class="tip"><b>${name}</b>${tipOf(k)}<span class="need"></span>${HINT}</span></button>`}).join('')+'</div></div>').join('')+'</div></div>').join('')+'</div>').join('')}
+   return buyButton(k,name)}).join('')+'</div></div>').join('')+'</div></div>').join('')+'</div>').join('')}
 // 전술 줄: 전술이 있는 세력에게만 보임
 function buildTactics(){const list=NATIONS[S.p[0].nation].tactics||[];$('#tactics').innerHTML=list.length?'<div class="tier"><span class="label">전술</span>'+list.map(k=>{const t=TACTICS[k];
  return`<button data-tactic="${k}" aria-label="전술: ${t.name}">${icon(k)}<span class="cost">${t.short}</span><span class="tip"><b>${t.name}</b>${shortOf(k)}${HINT}</span></button>`}).join('')+'</div>':'';buildMiracles()}
@@ -116,12 +139,13 @@ function castUi(){
   clearTimeout(d.timer);d.timer=setTimeout(()=>d.remove(),CAST_SHOW);playWide('cast')}
 }
 function ui(){
- questUi();vowUi();omenUi();castUi();infoUi();if(aim&&aim.i===LOAN&&S.p[0].loan!==aim.k)aim=false; // 겨누던 1회용 주문이 사라짐
+ questUi();vowUi();omenUi();castUi();troveUi();infoUi();if(aim&&aim.i===LOAN&&S.p[0].loan!==aim.k)aim=false; // 겨누던 1회용 주문이 사라짐
  const P=S.p[0],prep=S.phase=='prep';
- if(P.nation&&shopIced!==iced(0)){const t=shopTab;buildShop();shopTab=t} // 냉기 주문의 이름, 티어, 설명이 바뀜
- if(prep!=shopPrep){shopPrep=prep;shopTab=null} // 라운드가 시작되거나 끝나면 목록을 닫음
+ if(P.nation&&(shopIced!==iced(0)||shopWide!==WIDE)){const t=shopTab;buildShop();shopTab=t} // 냉기 주문의 이름, 티어, 설명이 바뀌거나, 화면의 넓이가 바뀜
+ if(prep!=shopPrep){shopPrep=prep;if(!WIDE)shopTab=null} // 휴대폰: 라운드가 시작되거나 끝나면 목록을 닫음
  // 라운드 중에는 유닛과 주문만 살 수 있고, 유닛은 마지막 턴부터 살 수 없음
  const sells=c=>(!P.nation||NATIONS[P.nation].tiers.flat().some(k=>SHOP[c][1][k]))&&(prep||SHOP[c][1]===SPELLS||SHOP[c][1]===GOODS&&!locked());if(shopTab!==null&&!sells(shopTab))shopTab=null;
+ if(WIDE&&P.nation&&shopTab===null)shopTab=[0,1,2].find(sells)??null; // 넓은 화면은 늘 열어 둠
  document.querySelectorAll('[data-cat]').forEach(b=>{const c=+b.dataset.cat;b.classList.toggle('on',c===shopTab);b.style.display=sells(c)?'':'none';
   const spell=SHOP[c][1]===SPELLS,t=`<kbd>${c+1}</kbd><b>${SHOP[c][0]}</b>`+(spell?`<small title="쓴 주문의 종류">${P.tried.length}/${spellMax(P)}종</small>`:'')+(prep?'':`<small class="rush">+${RUSH_PRICE-100}%</small>`);if(b.html!==t){b.html=t;b.innerHTML=t;b.setAttribute('aria-expanded',false)}if(b.getAttribute('aria-expanded')!=String(c===shopTab))b.setAttribute('aria-expanded',c===shopTab)});
  const purse=$('#purse');if(purse&&purse.textContent!=P.gold+'G')purse.textContent=P.gold+'G';
@@ -132,9 +156,9 @@ function ui(){
  // 판매 칸: 끌고 있는 것의 판매 가격을 보여 줌
  const sold=drag&&(!drag.spell||drag.item)&&(!drag.gear||COST[drag.type])&&drag.moved?!drag.team&&noSell(0,drag.item)?'판매\n불가':'판매\n+'+(drag.team?picks():[drag.item]).reduce((n,o)=>n+sellPrice(o),0)+'G':'판매',box=$('#sell');
  if(box.textContent!=sold)box.textContent=sold;box.classList.toggle('ready',sold!='판매');box.classList.toggle('over',sold!='판매'&&!!drag.sell);
- document.querySelectorAll('[data-panel]').forEach(d=>d.style.display=+d.dataset.panel===shopTab?'':'none');
- // 오른쪽에 있는 버튼은 설명을 왼쪽으로 펼침 (버튼이 많으면 여러 줄이 되므로 위치로 정함)
- if(shopTab!==tipTab){tipTab=shopTab;const d=shopTab===null?null:$(`[data-panel="${shopTab}"]`);if(d)d.querySelectorAll('button').forEach(b=>b.classList.toggle('right',b.offsetLeft-d.offsetLeft>d.clientWidth/2-30))}
+ document.querySelectorAll('[data-panel]').forEach(d=>d.style.display=+d.dataset.panel===shopTab?'':'none');padUi();
+ // 오른쪽에 있는 버튼은 설명을 왼쪽으로 펼침. 넓은 화면은 창이 옮겨질 수 있어 panel.js가 정함 (버튼이 많으면 여러 줄이 되므로 위치로 정함)
+ if(!WIDE&&shopTab!==tipTab){tipTab=shopTab;const d=shopTab===null?null:$(`[data-panel="${shopTab}"]`);if(d)d.querySelectorAll('button').forEach(b=>b.classList.toggle('right',b.offsetLeft-d.offsetLeft>d.clientWidth/2-30))}
  $('#phase').textContent=S.round+'라운드 · '+(prep?'준비':S.turn+(S.round<3?'/10턴':'턴')+(power()>1?' (공격력 +'+Math.round((power()-1)*100)+'%)':''));
  const last=!prep&&S.round<3&&S.turn>=10;
  $('#time').textContent=last?'전멸 시 종료'+(S.fast?' · '+MARCH_SPEED+'배속':''):Math.ceil(Math.max(0,S.t))+'초';
@@ -160,5 +184,5 @@ isFree(P,k)?'0':manaCost(P,k),overloaded(P,k)&&!isFree(P,k),k=='bolt'&&heatOf(P,
  if(key==trayKey)return;trayKey=key;
  $('#tray').innerHTML='<span>대기 칸</span>'+chips.map(([k,i,name,wait,on,off,cost,over,dmg,fresh,left])=>`<button data-item="${k}" data-i="${i}" aria-label="${name}${wait?' '+wait+'초 뒤':''}${left!=null?' '+left+'회 남음':''}${cost?' 마나 '+cost+(over?' 과부하':''):''}${fresh?' 아직 쓰지 않음':''}" class="${on?'on':''}${i===LOAN?' loan':''}${ITEMS[k]?' gear':''}${fresh?' untried':''}${off&&SPELLS[k]&&i!==LOAN?' dim':''}" aria-disabled="${!!off&&!(SPELLS[k]&&i!==LOAN)}">${icon(k)}${wait?`<span class="wait">${wait}초</span>`:''}${cost?`<span class="mp${over?' over':''}">${cost}</span>`:''}${left!=null?`<span class="left${left?'':' none'}">${left}</span>`:''}${i===LOAN?'<span class="once">1회</span>':''}<span class="tip"><b>${name}</b>${tipOf(k,i===LOAN)}<span class="now">${fresh?`<span class="new">${fresh>1?`주문 ${spellMax(P)}종류를 모두 써서 쓸 수 없음`:'한 번도 쓰지 않음'}</span>`:''}${left!=null?(left?`${left}번 남음. `:'이번 라운드에 모두 씀. '):''}${wait&&left!==0?wait+'초 뒤 사용 가능. ':''}${over?'과부하: 마나 '+cost+'. ':''}${dmg?'지금 피해 '+dmg+'. ':''}</span>${HINT}</span></button>`).join('');
  // 오른쪽 절반에 있는 버튼은 설명을 왼쪽으로 펼침
- const tray=$('#tray');tray.querySelectorAll('button').forEach(b=>b.classList.toggle('right',b.offsetLeft-tray.offsetLeft>tray.clientWidth/2));
+ const tray=$('#tray');if(!WIDE)tray.querySelectorAll('button').forEach(b=>b.classList.toggle('right',b.offsetLeft-tray.offsetLeft>tray.clientWidth/2));
 }

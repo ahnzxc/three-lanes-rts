@@ -10,7 +10,7 @@ const warLanes=()=>openLanes().filter(buildable); // 본부까지 이어지는 �
 const newMind=()=>({seen:[{},{},{}],towers:{},fields:false,main:1,lone:null,rest:[0,0,0],next:0,volley:false,sky:0,build:null,loop:[],step:0,swaps:0,plan:null,raid:false,lane:1,path:aiPick(PATHS,id=>id=='balance'?4:3)});
 const AI_THINK=.4; // 판단하는 간격(초). 한 번에 주문을 하나만 씀
 const clock=()=>S.turn*TURN-S.t; // 이번 라운드가 시작된 뒤 흐른 시간
-const worth=k=>COST[k]||40; // 소환된 유닛과 왕실 보병은 가격이 없음
+const worth=k=>COST[k]||UNITS[k]?.value||40; // 소환된 유닛과 왕실 보병은 가격이 없음
 
 // ---- 상대 읽기 ----
 const aiThreat=l=>Object.entries(S.mind.seen[l]).reduce((n,[k,c])=>n+worth(k)*c,0);
@@ -240,11 +240,21 @@ function aiTurn(){
 }
 
 // ---- 주문, 기적, 전술 ----
+// 용의 보물: 상자를 줍자마자, 보이는 상황에서 가장 도움이 될 카드를 고름. 점수는 효과를 골드로 어림한 값
+function aiTrove(watch){
+ const P=S.p[1],h=P.hoard;if(!h||h.pick)return;
+ const lost=lostRate(P.base),seen=S.units.filter(u=>u.side===1||seenBy(watch,u)),foes=seen.filter(u=>!u.side&&u.hp>0),deep=u=>troveDeep(1,u),l=foes.filter(u=>u.lane!==LOW.lane).sort((a,b)=>deep(a)-deep(b))[0]?.lane??1,sum=list=>list.reduce((n,u)=>n+worth(u.kind),0);
+ const score={
+  dEye:()=>150+sum(foes.filter(u=>dist(u,P.base)<600))*.8+lost*400,dFear:()=>sum(foes)*(.35+lost*.5),dMolt:()=>moltList(1).reduce((n,t)=>n+COST[t.kind],0),
+  dPact:()=>600+lost*300,dClaw:()=>Object.values(S.mind.towers).length*90,dBreath:()=>sum(foes.filter(u=>u.lane===l&&deep(u)<len(l)/2))*.9,
+  dScale:()=>scaleHeal(1)*(.8+lost),dBlood:()=>armyWorth(1,seen)*bloodGain(1)*1.5,dFang:()=>fangCount(1,seen)*75};
+ pickTrove(1,h.cards.map(k=>[score[k](),k]).sort((a,b)=>b[0]-a[0])[0][1]);
+}
 // 전투 중 AI_THINK초마다: 보고, 전술과 주문을 씀
 function aiStep(){
  if(S.learn)return;
  const M=S.mind;if(clock()<M.next)return;M.next=clock()+AI_THINK;
- const watch=eyes(1);aiWatch(watch);const b=aiBuildNow(),h=b||aiPlanNow();if(b||h&&h.hold)aiHold(h);else aiTactics(watch);if(b&&b.weave)aiWeave(watch);else aiCast(watch);
+ const watch=eyes(1);aiWatch(watch);aiTrove(watch);const b=aiBuildNow(),h=b||aiPlanNow();if(b||h&&h.hold)aiHold(h);else aiTactics(watch);if(b&&b.weave)aiWeave(watch);else aiCast(watch);
 }
 // 마나로 쓰는 주문은 하나를 골라(P.plan) 그 마나를 남겨 둠. 싼 주문만 쓰다가 유성 낙하를 못 쓰는 것을 막음. 마나가 가득 차면 무엇이든 씀
 // 과부하가 걸리지 않는 속성을 먼저 고름. 마나탄은 BOLT_SAVE만큼 모은 뒤 이어 쏘아(M.volley) 피해를 키우고, 그동안 다른 주문은 쓰지 않음

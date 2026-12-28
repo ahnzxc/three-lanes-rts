@@ -11,28 +11,38 @@ function aimCam(){const far=dist3/Math.min(1,zoom);cam.position.set(look.x,far*M
 // 시점을 3D 좌표 x, z로 옮김. 지도 밖으로 멀리 나가지 않게 막음
 function moveLook(x,z){const m=MAP/100-(WIDE?1:3);look.set(Math.max(-m,Math.min(m,x)),0,Math.max(-m,Math.min(m,z)));aimCam()}
 // 처음 시점: 넓은 화면은 내 본부 근처, 좁은 화면은 지도 전체
-function homeCam(){level=ZOOMS.indexOf(1);zoom=1;spot=null;zoomButtons();if(WIDE)moveLook((LO-HALF)/50+3.7,(HI-HALF)/50+.8);else moveLook(0,0)}
-// 확대와 축소: ZOOMS의 단계를 하나씩 옮겨 감. 넓은 화면의 첫 단계는 지도 전체, 좁은 화면은 원래 지도 전체가 보이므로 1이 첫 단계
-let ZOOMS=[1],level=0,spot=null; // spot: 지도 전체를 보기 직전의 시점. 그 화면에서 시점을 옮기지 않았으면 이곳으로 돌아옴
+function homeCam(){zoom=1;spot=null;zoomButtons();if(WIDE)moveLook((LO-HALF)/50+3.7,(HI-HALF)/50+.8);else moveLook(0,0)}
+// 확대와 축소: 버튼은 ZOOMS의 단계를 하나씩 옮겨 가고, 마우스 휠은 첫 단계와 마지막 단계 사이를 자유롭게 오감. 넓은 화면의 첫 단계는 지도 전체, 좁은 화면은 원래 지도 전체가 보이므로 1이 첫 단계
+let ZOOMS=[1],spot=null; // spot: 지도 전체를 보기 직전의 시점. 그 화면에서 시점을 옮기지 않았으면 이곳으로 돌아옴
 const OVER_Z=4; // 지도 전체를 볼 때의 시점. 아래쪽 조작 창에 덜 가리도록 조금 남쪽을 봄
-function zoomButtons(){$('#zoomOut').disabled=level<=0;$('#zoom').disabled=level>=ZOOMS.length-1}
+function zoomButtons(){$('#zoomOut').disabled=zoom<=ZOOMS[0]*1.01;$('#zoom').disabled=zoom>=ZOOMS.at(-1)*.99}
 function stepZoom(d){
- const to=Math.max(0,Math.min(ZOOMS.length-1,level+d));if(to===level)return;
- const from=look.clone(),was=level;level=to;zoom=ZOOMS[to];zoomButtons();
+ const to=d>0?ZOOMS.findIndex(z=>z>zoom*1.01):ZOOMS.findLastIndex(z=>z<zoom*.99);if(to<0)return; // 휠로 단계 사이에 있어도 다음 단계로 감
+ const from=look.clone(),was=zoom>ZOOMS[0]*1.01;zoom=ZOOMS[to];zoomButtons();
  if(!WIDE){moveLook(zoom>1?(LO-HALF)/50:0,zoom>1?(HI-HALF)/50:0);return}
  if(!to){spot=from;moveLook(0,OVER_Z);return}
  const back=!was&&spot&&from.x===0&&from.z===OVER_Z?spot:from;spot=null;moveLook(back.x,back.z);
 }
+// 마우스 휠: 마우스가 가리키는 땅이 그 자리에 머물도록 확대, 축소함. 축소할수록 시점이 지도 가운데로 모여, 끝까지 축소하면 지도 전체가 보임
+function wheelZoom(e){
+ const lines=e.deltaMode==1?33:e.deltaMode==2?300:1,d=Math.max(-240,Math.min(240,e.deltaY*lines*(e.ctrlKey?5:1)));if(!d||!VW)return; // ctrlKey: 터치패드를 두 손가락으로 벌리거나 오므림
+ const lo=ZOOMS[0],hi=ZOOMS.at(-1),to=Math.max(lo,Math.min(hi,zoom*Math.exp(-d*.0015)));if(WIDE||e.ctrlKey||to!==zoom)e.preventDefault(); // 좁은 화면에서 더 축소할 수 없으면 평소처럼 페이지가 움직임
+ const a=pos(e);zoom=to;spot=null;aimCam();const b=pos(e);let x=look.x+(a.x-b.x)/50,z=look.z+(a.y-b.y)/50;
+ if(d>0){const cz=WIDE?OVER_Z:0,m=MAP/100*Math.max(0,Math.min(1,Math.log(zoom/lo)/Math.log(WIDE?1/lo:hi)));x=Math.max(-m,Math.min(m,x));z=Math.max(cz-m,Math.min(cz+m,z))}
+ moveLook(x,z);zoomButtons();if(drag&&drag.at)drag.at=pos({clientX:drag.cx,clientY:drag.cy});
+}
+cv.addEventListener('wheel',wheelZoom,{passive:false});
 function fit(){
+ const kept=zoom,whole0=zoom<=ZOOMS[0]*1.01,keep=()=>{zoom=whole0?ZOOMS[0]:Math.max(ZOOMS[0],Math.min(ZOOMS.at(-1),kept));zoomButtons()}; // 창 크기가 바뀌어도 보던 배율을 유지
  const e=MAP/100+.3,b=(HI-HALF)/50,pts=[[-e,0,-e],[e,0,-e],[-e,0,e],[e,0,e],[b,3.8,-b],[-b,3.8,b]].map(p=>new T.Vector3(...p));
  const whole=()=>{aimCam();return pts.every(p=>{const q=p.clone().project(cam);return Math.abs(q.x)<1&&Math.abs(q.y)<1})};
  if(WIDE){
   dist3=Math.min(19,18/(2*TAN*cam.aspect));const was=look.clone();look.set(0,0,OVER_Z);
   for(zoom=.7;zoom>.12&&!whole();)zoom-=.01;
-  ZOOMS=[zoom,Math.sqrt(zoom),1,1.6];zoom=ZOOMS[level];look.copy(was);aimCam();return} // 세로 약 12칸, 가로 약 18칸 이하만 보임 (지도는 37칸)
+  ZOOMS=[zoom,Math.sqrt(zoom),1,1.6];keep();look.copy(was);aimCam();return} // 세로 약 12칸, 가로 약 18칸 이하만 보임 (지도는 37칸)
  const was=look.clone();ZOOMS=[1,2.3*MAP/1000];zoom=1;look.set(0,0,0);
  for(dist3=30;dist3<200&&!whole();)dist3+=.5;
- zoom=ZOOMS[Math.min(level,1)];look.copy(was);aimCam();
+ keep();look.copy(was);aimCam();
 }
 // 창이 가려져 크기가 0이면 계산하지 않고 기다림. 크기가 돌아오면 main.js의 loop가 다시 부름
 function resize(){

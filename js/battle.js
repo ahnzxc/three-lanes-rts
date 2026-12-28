@@ -8,7 +8,7 @@ function nextSpot(u,dir){
  for(let n=40;;n+=20){const p=point(u.lane,s+dir*n),b=point(u.lane,s+dir*(n-1)),q={x:p.x+u.off.x,y:p.y+u.off.y};if(n>=200||dist(u,q)>=20&&(q.x-u.x)*(p.x-b.x)+(q.y-u.y)*(p.y-b.y)>0)return q}
 }
 // 투석기는 건물(설치물 제외)과 본부에, 이동 포병은 건물에만 더 큰 피해
-const siege=(st,t)=>st.siege&&(t.base&&!st.sparesBase||BUILDINGS[t.kind]&&!BUILDINGS[t.kind].wall)?st.siege:1;
+const siege=(st,t)=>st.gentle&&t.base?st.gentle:st.siege&&(t.base&&!st.sparesBase||BUILDINGS[t.kind]&&!BUILDINGS[t.kind].wall)?st.siege:1;
 // 목책은 같은 길의 적만 막음. 적이 목책 앞면을 넘어가면 되돌림. 이미 완전히 지나간 적은 그대로 둠(결계는 라운드 중에 다시 생기므로)
 function blockWalls(towers){
  for(const t of towers){if(!t.dir||t.hp<=0)continue;const sign=t.side?-1:1;
@@ -18,7 +18,7 @@ function blockWalls(towers){
 // 1, 2라운드의 마지막 턴에 한쪽 유닛이 전멸하고 남은 유닛이 이동만 하는지. 그동안 게임이 MARCH_SPEED배로 빨라짐(main.js)
 // 싸우거나 후퇴하는 유닛이 있거나, 남은 유닛이 건물, 본부, 드래곤의 사거리 안이거나, 발동을 기다리는 주문이나 스킬 영역이 있으면 전투 중으로 봄
 function marching(){
- if(!locked()||S.over||wiped(0)===wiped(1)||S.falls.length||S.stones.length||S.hells.length)return false;
+ if(!locked()||S.over||wiped(0)===wiped(1)||S.falls.length||S.stones.length||S.hells.length||S.flights.length)return false;
  const left=S.units.filter(u=>u.hp>0),e=wiped(0)?0:1,D=S.dragon;
  const guns=[...S.p[e].towers.filter(t=>t.lane!==null&&t.hp>0&&BUILDINGS[t.kind].atk),...(disarmed(e)?[]:[S.p[e].base])];
  return!left.some(u=>u.fighting||u.retreat||guns.some(b=>gunHits(b,u)&&(b.base||u.lane==b.lane)&&dist(homeOf(b),u)<rangeOf(b))||D&&dist(D,u)-D.r-u.r<=D.range);
@@ -74,11 +74,14 @@ function pourStep(b,st,dt){
 }
 // 본부와 공격 건물
 function shoot(b,dt){
- const st=gunOf(b),range=rangeOf(b);if(st.wake){guardStep(b,dt);return}if(st.laser){laserStep(b,st,dt);return}if(b.pour)pourStep(b,st,dt);
+ const st=gunOf(b),range=rangeOf(b);if(b.numb>0){b.fighting=false;b.aim=null;b.heat=0;if(b.pour)pourStep(b,st,dt);return} // 용의 발톱
+ if(st.wake){guardStep(b,dt);return}if(st.laser){laserStep(b,st,dt);return}if(b.pour)pourStep(b,st,dt);
  b.cd-=dt;if(b.cd>0||b.hp<=0||b.base&&disarmed(b.side))return;
  const foes=S.units.filter(u=>u.side!=b.side&&u.hp>0&&gunHits(b,u));let tg=null,best=range; // 은신한 적은 겨누지 못하지만, 범위 피해에는 맞음
  for(const u of foes){if(!b.base&&u.lane!=b.lane||u.veil>0)continue;const d=dist(b,u);if(d<best){best=d;tg=u}}
  if(!tg)return;
+ if(b.base&&S.p[b.side].eye>0){ // 용의 눈: 범위 안의 모든 적(길은 상관없음)을 한꺼번에. 맞은 적마다 따로 굴림
+  b.cd=st.cd;for(const u of foes)if(dist(b,u)<=range+u.r)shot(b,u,st.atk,false,'',b);S.fx.push({gaze:.7,x:b.x,y:b.y,r:range,life:.7,side:b.side});return}
  b.aim=tg;b.cd=st.cd*(b.shift&&st.orbit?BUILDINGS.uranus.shift.cd:1);
  if(st.nova){ // 사랑의 금성: 사방으로 퍼지는 얼음 파동. 길은 상관없고 맞은 적마다 따로 굴림
   for(const u of foes)if(dist(b,u)<=range+u.r&&shot(b,u,st.atk,false,'ice',b))chillUp(u);
@@ -183,7 +186,7 @@ function spillCrew(towers){
 function attack(u,tg,foes,far){
  const st=UNITS[u.kind],mv=st.cycle?st.cycle[u.spin=((u.spin??-1)+1)%st.cycle.length]:st,mult=t=>siege(st,t)*power();
  const el=mv.sear?'fire':mv.chill||st.golem&&golemChill(u.side)?'ice':''; // 피해의 속성
- const blow=(t,atk,sure,from)=>{const ok=strike(u,t,atk,mult(t),sure||!!mv.thaw&&t.chill>0,true,el,from);if(ok&&mv.thaw)thaw(t);if(ok&&mv.sear)kindle(t);return ok}; // 화염은 빙결에 걸린 적에게 반드시 치명타. 빗나가면 false
+ const blow=(t,atk,sure,from)=>{const ok=strike(u,t,atk,mult(t),sure||!!mv.thaw&&t.chill>0,true,el,from);if(ok&&mv.thaw)thaw(t);if(ok&&mv.sear&&!(t.base&&st.gentle))kindle(t);return ok}; // 화염은 빙결에 걸린 적에게 반드시 치명타. 빗나가면 false
  const shatter=st.shatter&&(tg.chill>0||tg.flame>0),ambush=pounce(u,tg);reveal(u);u.slip=0; // 연합의 기습. 빗나가도 은신은 풀림
  const landed=blow(tg,(st.cycle?mv.atk:atkOf(u)),!!shatter||ambush),crit=landed&&rolled===ROLL.crit;gainEnergy(u);
  if(crit&&st.shatter){ // 견습 법사: 치명타마다 에메랄드 빛이 터지고, 투사체가 주변의 다른 적 유닛에게 이어짐
@@ -251,13 +254,14 @@ function step(dt){
  for(const u of S.units){
   const cc=dt/tough(u); // 방해 효과는 궁극의 용사에게서 두 배로 빨리 끝남
   u.fighting=u.halt=u.trail=false;u.school=u.fix=u.at=null;if(u.silence>0)u.silence-=cc;
-  if(u.jolt>0)u.jolt-=dt;if(u.steady>0)u.steady-=dt;if(u.rush>0)u.rush-=dt;if(u.charge>0)u.charge-=dt;if(u.siphon>0&&u.hp>0)u.siphon-=dt;if(u.haste>0)u.haste-=dt;if(u.ignite>0)u.ignite-=dt;if(u.aura>0)u.aura-=dt;if(u.sparkT>0&&(u.sparkT-=dt)<=1e-6)sparkUp(u,0,0);if(u.miracle>0)u.miracle-=dt;if(u.chill>0)u.chill-=cc;if(u.root>0)u.root-=cc;if(u.net>0)u.net-=cc;if(u.wither>0)u.wither-=cc;
+  if(u.jolt>0)u.jolt-=dt;if(u.steady>0)u.steady-=dt;if(u.rush>0)u.rush-=dt;if(u.charge>0)u.charge-=dt;if(u.siphon>0&&u.hp>0)u.siphon-=dt;if(u.haste>0)u.haste-=dt;if(u.ignite>0)u.ignite-=dt;if(u.aura>0)u.aura-=dt;if(u.sparkT>0&&(u.sparkT-=dt)<=1e-6)sparkUp(u,0,0);if(u.miracle>0)u.miracle-=dt;if(u.chill>0)u.chill-=cc;if(u.root>0)u.root-=cc;if(u.net>0)u.net-=cc;if(u.wither>0)u.wither-=cc;if(u.dread>0)u.dread-=cc;if(u.cowed>0)u.cowed-=cc;
   const spin=u.whirl>0; // 이번 순간에 휠윈드 중인지
   if(u.phantom&&(u.life-=dt)<=0){u.hp=0;continue}
   const hot=u.breath>0;if(hot)breathe(u,towers,dt); // 불 뿜기. 기절하거나 자는 동안에는 시간만 흐름
   if(stopped(u)){u.whirl=u.spun=0;if(u.sleep>0)u.sleep-=cc;if(u.stun>0)u.stun-=cc;continue}
   u.cd-=dt*tempo(u);if(hot){u.fighting=u.halt=true;continue} // 불을 뿜는 동안에는 움직이거나 때리지 않고 에너지도 차지 않음
   chargeEnergy(u,dt);if(u.chest){u.whirl=u.spun=0;carry(u,dt);continue}
+  if(u.dread>0){fleeStep(u,dt);continue}
   if(spin&&u.hp>0)whirlStep(u,dt); // 기절하거나 자면 위의 stopped에서 끝남
   if(UNITS[u.kind].star&&!u.phantom){starWalk(u,towers,dt);continue}
   if(u.retreat){retreatStep(u,dt);continue}
@@ -298,12 +302,12 @@ function step(dt){
  blockWalls(towers);lowGates();keepBehind();postStep();
  for(const b of [...towers.filter(t=>BUILDINGS[t.kind].atk),S.p[0].base,S.p[1].base])shoot(b,dt);
  if(!S.pvp)aiStep();
- faithStep(dt);genesisStep(dt);hellStep(dt);plagueStep(dt);bellStep(towers,dt);stoneStep(dt);igniteStep(towers,dt);mendStep(towers,dt);for(const t of towers){if(t.rot>0)t.rot-=dt;if(t.chill>0)t.chill-=dt}
+ faithStep(dt);genesisStep(dt);hellStep(dt);plagueStep(dt);bellStep(towers,dt);stoneStep(dt);troveStep(towers,dt);igniteStep(towers,dt);mendStep(towers,dt);for(const t of towers){if(t.rot>0)t.rot-=dt;if(t.chill>0)t.chill-=dt}
  enroll();spillCrew(towers);
  dropChests();
  gainStacks();questNear();starMana();siphonMana();plagueSpread();bellMourn(towers);leaveGraves();mourn();splitGolems();thornsLeft();razed(towers);
  S.units=S.units.filter(u=>u.hp>0);
- S.p.forEach(P=>P.towers=P.towers.filter(t=>t.hp>0));wardStep(dt);
+ S.p.forEach(P=>{for(const t of P.towers)if(t.hp<=0&&!BUILDINGS[t.kind].summon)P.fallen.push({kind:t.kind,lane:t.lane,x:homeOf(t).x,y:homeOf(t).y,dir:t.dir});P.towers=P.towers.filter(t=>t.hp>0)}); // fallen: 용의 허물wardStep(dt);
  const a=S.p[0].base.hp<=0,b=S.p[1].base.hp<=0;
  if(a||b){S.lose=[a,b];gameOver(a&&b?'무승부':b?'승리!':'패배');return}
  S.t-=dt;spellRest(0,dt);spellRest(1,dt);
