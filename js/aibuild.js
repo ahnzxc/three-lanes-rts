@@ -14,11 +14,11 @@ const AI_BUILDS={
  allin:{nation:'holy',name:'강림 올인형',back:{altar:4},top:{zealot:4},loop:['templar']},
  heal:{nation:'holy',name:'치유 행군',start:{templar:4,priest:2},loop:['templar','templar','priest'],scout:'zealot'},
  grave:{nation:'holy',name:'묘지',path:'forbidden',start:{templar:3,necro:1,zealot:2},spells:['raise'],loop:['templar','necro']},
- blade:{nation:'academy',name:'비전 돌격',start:{spellblade:9},spells:['ignite','freeze'],loop:['spellblade'],weave:true},
+ blade:{nation:'academy',name:'비전 돌격',start:{spellblade:8},spells:['ignite','freeze'],loop:['spellblade'],weave:true},
  snipe:{nation:'academy',name:'빙결 저격',start:{golem:1,froster:2,adept:2},spells:['blizzard','fire'],loop:['golem','adept','froster'],scout:'spellblade'},
  mercury:{nation:'academy',name:'수성 확장',back:{mercury:1},guard:{icespire:1},start:{golem:2,adept:1},spells:['fire'],later:['blizzard'],loop:['golem','froster','adept']},
  golem:{nation:'academy',name:'골렘 전선',start:{golem:4,adept:1},spells:['fire'],later:['blizzard','freeze'],loop:['golem','adept'],scout:'spellblade'},
- pots:{nation:'academy',name:'마나 포격',start:{golem:2,manapot:6},spells:['fire','blizzard','freeze'],loop:['golem','manapot']}
+ pots:{nation:'academy',name:'마나 포격',start:{golem:2,manapot:6},spells:['fire','blizzard'],later:['freeze'],loop:['golem','manapot']}
 };
 // 상성표: 왼쪽 빌드가 AI_FOES 순서의 상대를 이긴 비율(%). 2026-12-28에 한 쌍마다 10판씩 겨룬 결과이고, 판 수가 적어 50 쪽으로 조금 당김. 유닛, 건물, 주문의 수치를 크게 바꾸면 맞지 않을 수 있음
 const AI_FOES=Object.keys(AI_BUILDS),AI_ODDS={
@@ -69,11 +69,15 @@ function aiSet(k,lane,at){
 function aiSend(k,lane=1){if(!buy(1,k))return false;const u=S.p[1].roster.at(-1);if(UNITS[k]){if(lane===1)musterMid(1,u);if(u.lane===null)aiPlace(u,lane)}return true}
 // 총동원령 등으로 받아 대기 칸에 있는 유닛을 가운데 길에 배치
 function aiLevy(){for(const u of S.p[1].roster.filter(u=>u.lane===null)){musterMid(1,u);if(u.lane===null)aiPlace(u,1)}}
+// 학회: 무료로 받을 주문이 살 주문(list)에 들어 있는 연구를 골라 그만큼 골드를 아낌
+function aiStudy(list=[]){const id=aiPick(STUDIES.filter(id=>list.includes(QUESTS[id].spell)&&canQuest(1,id)&&!S.p[1].studied),()=>1);if(id)startQuest(1,id)}
 function aiPrep(){
  const P=S.p[1],M=S.mind,id=aiOpen(),b=AI_BUILDS[id];if(!b)return false;
  M.build=id;M.loop=[...b.loop];M.step=0;M.rest=[0,0,0];M.next=0;M.volley=false;P.plan=null;choosePath(1,b.path||(b.spells||b.back?'balance':M.path));
+ aiStudy(b.spells);
  const each=(o,f)=>{for(const k in o||{})for(let i=0;i<o[k];i++)f(k)};
- each(b.back,k=>aiSet(k,0,[330,280,230,180,130,400,450,500]));each(b.guard,k=>aiSet(k,1,[330,300,270,240,210,180]));for(const[k,s]of b.walls||[])aiSet(k,1,[s,s-20,s+20]);
+ const out=rand(2)>0; // 수입 건물은 절반의 게임에서 외곽 수입을 노림
+ each(b.back,k=>aiSet(k,0,out&&earner(k)?[540,500,570,460,420,330,280]:[330,280,230,180,130,400,450,500]));each(b.guard,k=>aiSet(k,1,[330,300,270,240,210,180]));for(const[k,s]of b.walls||[])aiSet(k,1,[s,s-20,s+20]);
  each(b.top,k=>aiSend(k,0));each(b.start,k=>aiSend(k));for(const k of b.spells||[])buy(1,k);
  if(b.muster){muster(1);aiLevy()}aiQuest();return true;
 }
@@ -136,7 +140,7 @@ const AI_PLANS={
  surge:{nation:'kingdom',name:'보병 돌격',loop:['inf'],spells:['shield','whirl'],form:11},
  pyre:{nation:'holy',name:'자폭과 묘지',loop:['zealot','zealot','zealot','necro'],spells:['raise'],form:85},
  fervor:{nation:'holy',name:'자폭과 사제',loop:['zealot','zealot','zealot','priest'],form:67},
- vigil:{nation:'holy',name:'경비와 계시몽',loop:['templar','templar','priest'],spells:['dream','heal'],form:46},
+ vigil:{nation:'holy',name:'경비와 사제',loop:['templar','templar','priest'],spells:['heal'],form:46},
  clayfire:{nation:'academy',name:'골렘과 화염',loop:['golem','adept','golem','adept','pyro'],spells:['blizzard','fire','freeze'],form:100},
  clayfrost:{nation:'academy',name:'골렘과 서리',loop:['golem','adept','adept','froster'],spells:['blizzard','fire','freeze'],form:96},
  clayblade:{nation:'academy',name:'골렘과 비전 검사',loop:['golem','adept','spellblade'],spells:['blizzard','fire','freeze'],form:79},
@@ -159,7 +163,7 @@ function aiRally(){
  M.plan=id;M.raid=Math.random()<.5;M.lane=M.main=b.guard?1:aiFocus();M.step=0;M.rest=[0,0,0];M.next=0;M.volley=false;M.lone=null;P.plan=null;
  // 1라운드의 유닛이 남으면 비율이 어긋나므로 모두 팔고 처음부터 삼. 스택을 쌓은 시골 용사만 남김
  for(const u of[...P.roster])if(u.paid>0&&!(u.kind=='hero'&&P.stacks>=10))sell(1,u);
- for(const k in SPELLS)if(P.spells[k].length&&!(b.spells||[]).includes(k))sell(1,{kind:k});
+ for(const k in SPELLS)if(P.spells[k].length&&P.gift!==k&&!(b.spells||[]).includes(k))sell(1,{kind:k});
  P.towers.filter(t=>t.kind=='altar').forEach(t=>sell(1,t)); // 매 턴 아군을 처치하므로 병력을 모을 때는 손해
  if(!!P.muster!==!!b.muster)muster(1);
  for(const k of b.spells||[])if(!P.spells[k].length)buy(1,k);
@@ -174,7 +178,7 @@ function aiCover(){
  const P=S.p[1],M=S.mind,X=AI_COVER,all=P.roster.reduce((n,u)=>n+worth(u.kind),0),free=u=>!soleOut(1,u.kind);
  if(M.lane!==1&&aiThreat(1)>=X.back)M.lane=M.main=1; // 옆길로 가다가도 가운데로 큰 병력이 오면 돌아옴
  for(const l of openLanes()){
-  if(l===M.lane)continue;const t=aiThreat(l);let need=!buildable(l)?M.raid&&(S.dragon||S.chest)?all*X.raid:0:t<X.from?0:Math.min(t*X.cover,all*X.most); // 아랫길의 적은 본부까지 오지 못하므로 막지 않음
+  if(l===M.lane)continue;const t=aiThreat(l);let need=!buildable(l)?M.raid&&lowPrize()?all*X.raid:0:t<X.from?0:Math.min(t*X.cover,all*X.most); // 아랫길의 적은 본부까지 오지 못하므로 막지 않음
   for(const u of P.roster.filter(u=>u.lane===l&&free(u))){if(need>0)need-=worth(u.kind);else aiShift(u,M.lane)}
   for(const u of P.roster.filter(u=>u.lane===M.lane&&free(u))){if(need<=0)break;need-=worth(u.kind);aiShift(u,l)}}
 }

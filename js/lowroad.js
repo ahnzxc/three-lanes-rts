@@ -12,13 +12,15 @@ const lowDeep=(side,p)=>{const s=project(LOW.lane,p);return side?LOW_LEN-s:s};
 const ringExit=dir=>lowPoint(dir>0?1:0,LOW_MID-LOW.zone-20);
 const lowPoint=(side,s)=>point(LOW.lane,side?LOW_LEN-s:s);
 const GATES=[0,1].map(side=>({side,...lowPoint(side,LOW_MID-LOW.gate)}));
+// 비늘갉이의 둥지: 진영마다 하나. 관문과 공터 사이의 길옆(지도 안쪽)
+const DENS=[0,1].map(side=>{const q=lowPoint(side,LOW_MID-385);return side?{x:q.x-88,y:q.y}:{x:q.x,y:q.y-88}});
 // u가 다가가도 되는 적인지. 아랫길에서는 상대 본부와, 상대 관문 뒤로 물러난 적을 쫓지 않음
 const lowReach=(u,f)=>u.lane!==LOW.lane||!!f.neutral||!f.base&&lowDeep(u.side,f)<LOW_MID+LOW.gate;
 // 한가운데까지 왔거나 넘어간 유닛마다 진형의 자리(u.post)를 정함. 근접 유닛이 앞줄, 원거리 유닛이 뒷줄. 유닛이 많으면 줄 간격을 좁힘
 function lowStep(){
  for(const u of S.units)u.post=null;
  for(const side of[0,1]){
-  const list=S.units.filter(u=>u.side===side&&u.lane===LOW.lane&&u.hp>0&&!u.chest&&!u.stand&&!u.retreat&&!UNITS[u.kind].star&&(inRing(u)||lowDeep(side,u)>LOW_MID-LOW.zone)).sort((a,b)=>isFar(a)-isFar(b)||a.id-b.id);
+  const list=S.units.filter(u=>u.side===side&&u.lane===LOW.lane&&u.hp>0&&!u.chest&&!u.stand&&!u.retreat&&!UNITS[u.kind].star&&!isOrb(u)&&(inRing(u)||lowDeep(side,u)>LOW_MID-LOW.zone)).sort((a,b)=>isFar(a)-isFar(b)||a.id-b.id);
   // 줄마다 설 수 있는 인원은 바깥 줄일수록 많음. 공터를 벗어나면 줄 간격을 좁힘
   const split=gap=>{const rows=[];for(let i=0,n=0;n<list.length;i++){const r=LOW.hold+i*gap,k=Math.floor(2*LOW.arc*r/LOW.side)+1;rows.push([r,list.slice(n,n+k)]);n+=k}return rows};
   let gap=LOW.gap,rows=split(gap);while(gap>4&&rows.length&&rows[rows.length-1][0]>RING.r-20)rows=split(gap*=.85);
@@ -41,6 +43,6 @@ function lowGates(){
 // 1, 2라운드의 마지막 턴: 남은 유닛이 모두 아랫길에서 기다리기만 하면 더 싸울 일이 없으므로 라운드가 끝남
 // 턴이 시작되고 TURN초가 지나면 드래곤과의 싸움이나 걸어오는 유닛도 기다려 주지 않음(드래곤과 상자를 끝없이 되풀이하는 것을 막음). 상자를 나르는 중이거나 양쪽이 싸우는 중이면 계속됨
 function lowDone(){
- const left=S.units.filter(u=>u.hp>0),late=standOver(),both=left.some(u=>u.side)&&left.some(u=>!u.side);
+ const left=S.units.filter(u=>u.hp>0&&!isOrb(u)),late=standOver(),both=left.some(u=>u.side)&&left.some(u=>!u.side);
  return left.every(u=>u.lane===LOW.lane&&!u.chest&&!u.retreat&&(u.fighting?late&&!!u.at?.neutral:late&&!both||!!u.halt));
 }

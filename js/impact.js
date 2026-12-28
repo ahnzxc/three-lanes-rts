@@ -2,18 +2,18 @@ if(!window.THREE)throw new Error('three') // 3D 라이브러리가 없으면 여
 // 모든 공격과 주문, 스킬의 타격감: 투사체, 이펙트, 효과음, 맞은 쪽의 움찔거림과 쏜 쪽의 반동. 모두 모양일 뿐이고 판정에는 영향이 없음 (피해는 쏘는 순간 들어감)
 // battle.js의 mark가 S.fx에 넣은 {id, clash:무기, mat:맞은 것의 재질, res:굴림의 결과, w:세기, x,y, a:때린 방향, to:맞은 것의 id, life, full, lag:맞기까지의 시간, tx,ty:쏜 곳, by:쏜 것의 id, src:쏜 것의 종류, soft}을 draw.js가 여기로 넘김
 // 무기. 적지 않은 근접 유닛은 베기(slash), 원거리 유닛은 비전(arcane), 건물은 화살(arrow). 폭발음만 내는 것은 blast
-const WEAPONS={stab:'royal gladeguard',claw:'hound gargoyle thornsprite',blunt:'king pilgrim templar paladin inquisitor sapper artisan mastersmith manapot golem runegolem minigolem giantgolem statue',
- arrow:'archer gladebow tower',rock:'catapult',shell:'cannon',laser:'crystal',holy:'priest angel',dark:'necro',arcane:'adept mirror',frost:'froster icespire',fire:'pyro furnace wyrm'};
+const WEAPONS={stab:'royal scout gladeguard',claw:'fiend gnawer hound gargoyle thornsprite',blunt:'casket heavyinf king martyr pilgrim templar paladin inquisitor sapper artisan mastersmith manapot golem runegolem minigolem giantgolem statue',
+ arrow:'archer gladebow tower',rock:'catapult',shell:'cannon siegetower bombard',laser:'crystal',holy:'priest angel pope',dark:'necro',arcane:'adept mirror',frost:'froster icespire',fire:'pyro furnace wyrm'};
 const BASE_WEAPON={kingdom:'arrow',holy:'holy',academy:'fire',union:'arrow'}; // 본부의 공격
 // 날아가는 무기. slow: 맞기까지 걸리는 가장 긴 시간(초, 보통 .1), arc: 솟아오르는 높이(거리에 대한 비율), rgb: 빛, col: 색, r: 크기
 const SHOTS={arrow:{rgb:'255,240,200',col:'#ffe9b8',r:3},rock:{slow:.16,arc:.3,rgb:'216,200,168',col:'#a89a80',r:6},shell:{slow:.12,arc:.08,rgb:'255,190,90',col:'#3a3f4b',r:6},
  holy:{rgb:'255,240,170',col:'#fff3b0',r:4.5},dark:{rgb:'170,100,255',col:'#b48cff',r:5},arcane:{rgb:'255,215,120',col:'#ffe08a',r:4.5},frost:{rgb:'130,220,255',col:'#8fe3ff',r:4.5},fire:{rgb:'255,120,40',col:'#ff9d2e',r:6},volt:{slow:.05,rgb:'255,235,140',col:'#ffe08a',r:4}};
 // 맞은 것의 재질. 적지 않은 유닛은 soft, 건물은 stone
-const MATTERS={metal:'bell royal knight marshal king commander templar paladin seraph fallen mastersmith',stone:'golem runegolem minigolem giantgolem gargoyle',bone:'skeleton fang',
- wood:'catapult thornsprite wall engineer supply altar smithy',ward:'barrier runewall wardstone pluto'};
+const MATTERS={metal:'heavyinf graveknight bell royal knight marshal king commander templar paladin seraph fallen mastersmith casket',stone:'golem runegolem minigolem giantgolem gargoyle',bone:'skeleton fang',
+ wood:'catapult siegetower wagon thornsprite wall engineer supply altar smithy',ward:'barrier runewall wardstone pluto orb crusader emberling'};
 const kindOf=(table,kind,other)=>Object.keys(table).find(k=>table[k].split(' ').includes(kind))||other;
 // el: 이번 공격의 속성. 대마법사는 마법에 따라 무기가 달라짐
-const weaponOf=(u,el)=>u.neutral?'fire':u.base?BASE_WEAPON[S.p[u.side].nation]||'arrow':UNITS[u.kind]?.cycle?el=='fire'?'fire':el=='ice'?'frost':'volt':kindOf(WEAPONS,u.kind,BUILDINGS[u.kind]?'arrow':UNITS[u.kind].range<50?'slash':'arcane');
+const weaponOf=(u,el)=>u.den||u.kind=='gnawer'?u.tail?'blunt':'claw':u.neutral?'fire':u.base?BASE_WEAPON[S.p[u.side].nation]||'arrow':UNITS[u.kind]?.cycle?el=='fire'?'fire':el=='ice'?'frost':'volt':kindOf(WEAPONS,u.kind,BUILDINGS[u.kind]?'arrow':UNITS[u.kind].range<50?'slash':'arcane');
 const matterOf=t=>kindOf(MATTERS,t.kind,t.base||BUILDINGS[t.kind]?'stone':'soft');
 const GRADE={miss:.8,hit:1,hard:1.2,crit:1.35}; // 굴림 결과마다 이펙트의 크기
 

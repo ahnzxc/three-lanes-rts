@@ -7,7 +7,7 @@ const HIDDEN=1e9;
 const sees=(u,o)=>!(o.veil>0)||u.veil>0;
 // 은신이 풀림. 이미 드러난 유닛도 다시 숨을 때까지의 시간을 처음부터 셈
 function reveal(u){u.veil=0;u.vanish=false;u.bare=VEIL.again}
-const hampered=u=>stopped(u)||u.root>0||u.chill>0||u.silence>0||u.wither>0||u.dread>0; // 방해 효과를 받는 중
+const hampered=u=>u.sleep>0||u.stun>0||u.root>0||u.chill>0||u.silence>0||u.hush>0||u.wither>0||u.dread>0; // 방해 효과를 받는 중
 const exposed=u=>{const e=S.p[1-u.side];return dist(u,e.base)<VEIL.base||e.towers.some(t=>t.lane!==null&&t.hp>0&&dist(u,t)<VEIL.tower)}; // 적 건물, 설치물, 본부와 가까움
 const canVeil=u=>u.hp>0&&!u.phantom&&!u.chest&&!airUnit(u)&&!(u.prey>0)&&!hampered(u)&&!exposed(u);
 // 은신 중의 첫 공격이 기습인지 (반드시 치명타). 적 유닛에게만, 유닛마다 VEIL.ambush초에 한 번
@@ -19,12 +19,13 @@ function vanishUp(u){u.bare=0;u.veil=SPELLS.vanish.time;u.vanish=true}
 // 적 유닛을 사냥감으로 표시. 표시했으면 true
 function track(t){if(!UNITS[t.kind]||t.phantom||t.hp<=0)return false;t.prey=PREY.time;reveal(t);return true}
 const preyCrit=(u,t)=>t.prey>0&&S.p[u.side]?.nation=='union'?PREY.crit:0;
-const farGuard=t=>UNITS[t.kind]?.bulwark||1; // 숲지기 창병: 원거리 공격으로 받는 피해의 배수
+const farGuard=t=>traitOf(t,'bulwark')||1; // 숲지기 창병: 원거리 공격으로 받는 피해의 배수
 // 턴마다가 아니라 매 순간: 시간을 줄이고, 숨을 수 있는 유닛을 숨기고, 숨을 수 없게 된 유닛을 드러냄
 function veilStep(dt){
  S.bushes.forEach(b=>b.t-=dt);S.bushes=S.bushes.filter(b=>b.t>0);
  for(const u of S.units){
   for(const k of['prey','lurk','bare','veil'])if(u[k]>0)u[k]-=dt;
+  if(isOrb(u)){u.veil=exposed(u)||u.bare>0?0:HIDDEN;continue} // 관측 구체: 적 건물과 본부 가까이에서, 또는 피해를 받은 뒤 잠시 드러남
   if(u.slip>0&&(u.slip-=dt)<=1e-6)u.bare=0;
   const{sneak}=UNITS[u.kind],inside=S.bushes.some(b=>b.side===u.side&&dist(b,u)<=b.r);
   if(!(u.veil>0)&&!sneak&&!inside)continue;
@@ -35,7 +36,7 @@ function veilStep(dt){
 function bushSpot(lane,p){
  const L=len(lane),from=project(lane,p),c=lane===1?p:{x:HALF,y:HALF};
  const free=q=>[0,1,2].every(l=>near(l,q).d>=BUSH.off+laneMore(l)-1)&&S.p.every(P=>dist(P.base,q)>=P.base.r+BUSH.r+20&&P.towers.every(t=>t.lane===null||t.hp<=0||dist(homeOf(t),q)>=BUSH.r+t.r))
-  &&POSTS.every(o=>dist(flagSpot(o),q)>=BUSH.r+15)&&dist(DRAGON,q)>=DRAGON.r+BUSH.r+10; // 거점은 깃발이 서 있는 곳
+  &&POSTS.every(o=>dist(flagSpot(o),q)>=BUSH.r+15)&&dist(DRAGON,q)>=DRAGON.r+BUSH.r+10&&DENS.every(o=>dist(o,q)>=BUSH.r+45); // 거점은 깃발이 서 있는 곳
  for(let d=0;d<=400;d+=10)for(const s of d?[from-d,from+d]:[from]){
   if(s<60||s>L-60)continue;
   const o=onLane(lane,point(lane,s)),n={x:-o.dir.y,y:o.dir.x},k=(BUSH.off+laneMore(lane))*((c.x-o.x)*n.x+(c.y-o.y)*n.y>=0?1:-1),q={x:o.x+n.x*k,y:o.y+n.y*k};
@@ -48,7 +49,7 @@ function growBush(side,lane,p,time){
  const mine=S.bushes.filter(b=>b.side===side);if(mine.length>BUSH.max)S.bushes=S.bushes.filter(b=>b!==mine[0]); // 가장 오래된 것이 사라짐
 }
 // 이번에 죽은 가시 정령
-function thornsLeft(){for(const u of S.units){const t=UNITS[u.kind].bush;if(t&&u.hp<=0&&!u.phantom)growBush(u.side,u.lane,u,t)}}
+function thornsLeft(){for(const u of S.units){const t=traitOf(u,'bush');if(t&&u.hp<=0&&!u.phantom)growBush(u.side,u.lane,u,t)}}
 // 화염구와 유성: 가운데가 범위 안에 있는 덤불을 태움. 화염 장벽은 길 위에만 서서 덤불의 가운데까지 닿지 않음
 function burnBushes(x,y,r){
  const lit=S.bushes.filter(b=>dist(b,{x,y})<r);S.bushes=S.bushes.filter(b=>!lit.includes(b));

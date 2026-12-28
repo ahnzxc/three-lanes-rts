@@ -24,6 +24,18 @@ function crossMark(p,s,col){s*=fxPx;g.fillStyle=col;g.fillRect(p.x-s*.17,p.y-s*.
 function chip(p,s,rot,col){const c=Math.cos(rot)*s*fxPx,d=Math.sin(rot)*s*fxPx;path([{x:p.x+c,y:p.y+d},{x:p.x-d*.7,y:p.y+c*.7},{x:p.x-c,y:p.y-d},{x:p.x+d*.7,y:p.y-c*.7}],col)}
 
 const SKILL_FX={
+ // 교황: 금빛 문양과 하늘빛이 온 범위를 덮고, 십자가들이 떠오름. 머리 위에는 커다란 삼중관의 빛
+ absolve(f,k){
+  const o=easeOut(k*2.2),s=fxPx,p=up(f.x,f.y,84);fade((1-k)*1.9);ring(f.x,f.y,f.r*o,'#fff8dc','#ffe08a2a');ring(f.x,f.y,f.r*easeOut(k*2.2-.3),'#ffd65a');sigil(f.x,f.y,f.r*.94*o,12,5,k*.7,'#ffe9a0',2.4);sigil(f.x,f.y,f.r*.5*o,4,1,Math.PI/4-k,'#ffffff',2);
+  pillar(f.x,f.y,20*(1-k*.4),170*o,'255,238,170',.9);glow(p,52,'255,240,180',.75);for(let i=0;i<3;i++){g.strokeStyle='#ffd65a';g.lineWidth=Math.max(1.5,3*s);g.beginPath();g.ellipse(p.x,p.y-i*11*s*o,(22-i*5)*s*o,(8-i*2)*s*o,0,0,7);g.stroke()}crossMark({x:p.x,y:p.y-42*s*o},24*o,'#fffdf0');
+  for(let i=0;i<22;i++){const a=i*2.4,d=f.r*Math.sqrt((i+.5)/22),t=clamp01(k*1.35-i%5*.06);crossMark(up(f.x+Math.cos(a)*d,f.y+Math.sin(a)*d,6+t*(50+i%4*14)),(11+i%3*4)*easeOut(t*5),i%2?'#ffffff':'#ffe08a')}
+ },
+ // 무덤 기사: 무덤에서 뽑혀 나온 혼이 갑옷으로 빨려 들고, 칼에 푸른 불이 붙음
+ devour(f,k){
+  fade((1-k)*2);ring(f.tx,f.ty,32*(1-easeOut(k*1.5)*.7),'#8dffd8','#12382f99');pillar(f.tx,f.ty,13*(1-k),65,'120,255,205',.7);
+  for(let i=0;i<12;i++){const t=clamp01(k*2-i*.06);if(t<=0||t>=1)continue;const w=Math.sin(t*8+i*2)*13*(1-t);glow(up(f.tx+(f.x-f.tx)*t+w,f.ty+(f.y-f.ty)*t-w,8+Math.sin(t*Math.PI)*36+t*18),11-i*.4,i%3?'125,255,205':'225,255,245',.95)}
+  const q=clamp01((k-.4)/.6);if(q>0){fade((1-q)*2);ring(f.x,f.y,38*easeOut(q*2),'#d9fff2','#2bd8a044');pillar(f.x,f.y,15*(1-q*.6),105*easeOut(q*3),'95,235,185',.85);for(let i=0;i<8;i++){const a=i*.785+q*4;dot(up(f.x+Math.cos(a)*20,f.y+Math.sin(a)*20,10+q*62),3*(1-q*.6),i%2?'#d9fff2':'#5fe0b4')}}
+ },
  // 지휘관: 금빛 기둥과 오라 끝까지 퍼지는 파동, 머리 위에 떠오르는 왕관
  aura(f,k){
   const e=easeOut(k*1.6);fade((1-k)*1.6);
@@ -130,6 +142,20 @@ const SKILL_FX={
   for(let i=0;i<3;i++){const t=clamp01(k*2-i*.2);if(t>0&&t<1){g.strokeStyle='#ffe9a0';g.lineWidth=Math.max(1,(5-i)*s*(1-t));g.beginPath();for(let j=0;j<=8;j++){const c=a+(j/4-1)*.7,q=scr(f.x+Math.cos(c)*130*t,f.y+Math.sin(c)*130*t,.3);j?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y)}g.stroke()}}
   for(let i=0;i<14;i++){const c=i*2.4,d=(14+i%4*13)*o*s;dot({x:p.x+Math.cos(c)*d,y:p.y+Math.sin(c)*d*.7-Math.sin(clamp01(k*1.2)*Math.PI)*26*s},3*(1-k*.7),i%2?'#ffe9a0':'#ff7a2e')}
  },
+ // 중갑 보병: 방패가 부딪힌 곳에서 앞으로 밀려 나가는 활 모양의 충격과 먼지
+ bash(f,k){
+  const a=Math.atan2(f.ty-f.y,f.tx-f.x),s=fxPx,t=clamp01((k-.14)/.86);if(!t)return;fade((1-t)*1.8);
+  g.lineCap='round';for(let i=0;i<3;i++){const e=clamp01(t*1.9-i*.18);if(!e||e>=1)continue;const d=13+easeOut(e)*30;g.strokeStyle=i%2?'#ffe08a':'#ffffff';g.lineWidth=Math.max(1,(5-i)*s*(1-e));g.beginPath();for(let j=0;j<=8;j++){const c=a+(j/4-1)*.75,q=up(f.x+Math.cos(c)*d,f.y+Math.sin(c)*d,16);j?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y)}g.stroke()}g.lineCap='butt';
+  glow(up((f.x+f.tx)/2,(f.y+f.ty)/2,18),24*(1-t),'255,240,190',.9);
+  for(let i=0;i<7;i++){const c=a+(i-3)*.28,d=14+easeOut(t)*(24+i%3*9);glow(up(f.x+Math.cos(c)*d,f.y+Math.sin(c)*d,3+t*8),6+t*7,'214,200,170',.55)}
+ },
+ // 기사: 돌진한 길을 따라 남는 은빛 칼바람과 흙먼지
+ dash(f,k){
+  const L=Math.hypot(f.tx-f.x,f.ty-f.y)||1,x=(f.tx-f.x)/L,y=(f.ty-f.y)/L,h=clamp01(k*f.full*520/L),b=clamp01((k-.3)/.7),at=(q,o,z=16)=>up(f.x+x*L*q-y*o,f.y+y*L*q+x*o,z);fade((1-k)*1.9);
+  if(h>b){path([at(b,0),at(b+(h-b)*.6,-17),at(h,-9),at(h+.07,0),at(h,9),at(b+(h-b)*.6,17)],'#cfe0ff55');path([at(b,0),at(b+(h-b)*.7,-7),at(h+.05,0),at(b+(h-b)*.7,7)],'#ffffffcc')}
+  g.lineCap='round';for(const o of[-24,-15,15,24]){g.strokeStyle='#e6eeff';g.lineWidth=Math.max(1,1.6*fxPx);const p=at(Math.min(h,b+.12),o,10),q=at(h*.92,o,10);g.beginPath();g.moveTo(p.x,p.y);g.lineTo(q.x,q.y);g.stroke()}g.lineCap='butt';
+  for(let i=0;i<9;i++){const q=(i+.5)/9;if(q<=h)glow(at(q,(i%3-1)*(9+k*14),3+k*13),7+k*10,'205,182,140',.5*(1-k))}
+ },
  // 숲그늘 궁수: 길게 뻗는 초록빛 화살과 소용돌이치는 나뭇잎
  pierce(f,k){
   const a=up(f.x,f.y,22),b=up(f.tx,f.ty,22),h=easeOut(k*3),t=clamp01(h-.45*(1-k)),at=q=>({x:a.x+(b.x-a.x)*q,y:a.y+(b.y-a.y)*q}),p=at(h),q=at(k<.4?0:t*clamp01((k-.4)/.3)),c=Math.atan2(b.y-a.y,b.x-a.x),s=fxPx;fade((1-k)*2.2);g.lineCap='round';
@@ -139,6 +165,15 @@ const SKILL_FX={
   g.lineCap='butt';
  }
 };
+// 스킬을 쓰는 몸놀림. 방패 밀기: 방패를 당겼다가 온몸으로 밀쳐 냄. 돌파: 몸을 숙이고 검을 앞으로 뻗은 채 달림. 모양일 뿐 판정에는 영향이 없음
+function poseSkill(u,m,arm,body){
+ const{ward,l,r}=m.userData,f=stopped(u)?null:S.fx.find(f=>f.by===u.id&&(f.skill=='bash'||f.skill=='dash'));let lean=0,push=0;
+ if(f){const t=f.full-f.life+(isGuest()||paused?0:acc);
+  if(f.skill=='bash'){push=t<.1?-t/.1*.4:t<.18?-.4+(t-.1)/.08*1.4:Math.max(0,1-(t-.18)/.35);lean=push*.28;arm.rotation.x=-push*.5;
+   const d=push*.42*unitSize();m.position.x+=Math.sin(m.rotation.y)*d;m.position.z+=Math.cos(m.rotation.y)*d}
+  else{const q=clamp01(1-(t-Math.hypot(f.tx-f.x,f.ty-f.y)/520)/.15);if(q>0){lean=q*.4;arm.rotation.x=.2+q*1.2;l.rotation.x=q*.8;r.rotation.x=-q*.8}}}
+ body.rotation.x=lean;if(ward){ward.rotation.x=lean*.4;ward.position.set(-Math.max(0,push)*.3,Math.max(0,push)*.06,push*.5)}
+}
 // 불을 뿜는 동안의 원뿔 불길. 입에서 흰빛으로 나와 멀어질수록 붉어지며 퍼짐
 function drawBreath(u,now){
  const{r,arc}=UNITS[u.kind].skill.breath,f=u.face||{x:u.x+1,y:u.y},a=Math.atan2(f.y-u.y,f.x-u.x);setFxPx(u);g.save();

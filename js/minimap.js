@@ -24,8 +24,11 @@ function drawMini(){
   for(const t of P.towers)if(t.lane!==null&&(!t.side||vis(t)))sq(t,18,COL[t.side]);
   sq(P.base,42,COL[P.base.side]);
  }
+ for(const e of S.p[0].spied)if(!vis(e))sq(e,18,SPY_COL); // 척후병이 찾은 건물
  for(const b of S.bushes)if(!b.side||vis(b))dot(b,16,'#8fd06a');
  if(S.dragon&&vis(S.dragon))dot(S.dragon,34,'#c58bff');
+ for(const b of beasts())if(vis(b))dot(b,24,'#c58bff');
+ for(const o of S.eggs)if(vis(o))dot(o,14,'#f2e6c0');
  if(S.chest&&vis(S.chest))sq(S.chest,20,'#f2c14e');
  for(const u of S.units)if(!u.side||vis(u))dot(u,20,COL[u.side]);
  // 지금 화면에 보이는 범위

@@ -27,6 +27,10 @@ function noiseBuf(c){
 }
 // 스킬마다 소리. r은 이펙트의 장면에 소리를 맞추기 위한 배율(배속이면 짧아짐). 칼과 거울의 시각은 skillfx.js와 draw.js의 장면에 맞춤
 const SKILL_SOUNDS={
+ // 교황: 성가대의 화음과 큰 종
+ absolve({tone},r){[262,330,392,523,659].forEach((f,i)=>tone({f,type:'triangle',at:i*.03*r,dur:1.5,vol:.1,rise:.2,wobble:[5,2.5]}));[196,784,1175].forEach((f,i)=>tone({f,at:.1*r,dur:1.5-i*.3,vol:.17/(i+1)}));[1047,1319,1568].forEach((f,i)=>tone({f,at:(.35+i*.1)*r,dur:.6,vol:.07}))},
+ // 무덤 기사: 빨려 드는 바람과 낮은 신음, 쇠가 울리는 소리
+ devour({tone,noise},r){noise({f:380,to:1900,pass:'bandpass',q:4,dur:.5*r,vol:.3,rise:.3});[104,110].forEach(f=>tone({f,to:f*1.5,type:'sawtooth',dur:.7*r,vol:.13,rise:.2,cut:600,wobble:[6,7]}));const at=.45*r;tone({f:130,to:50,at,dur:.4,vol:.4});[880,1330,1990].forEach((f,i)=>tone({f,at,dur:.55-i*.12,vol:.08}))},
  // 지휘관: 나팔 신호
  aura({tone},r){[[392,0,.16],[523,.13,.16],[659,.26,.6]].forEach(([f,at,dur])=>{tone({f,type:'sawtooth',at:at*r,dur,vol:.2,rise:.03,cut:1900});tone({f:f*1.005,type:'square',at:at*r,dur,vol:.07,rise:.03,cut:1300})});tone({f:784,type:'sawtooth',at:.26*r,dur:.6,vol:.09,rise:.04,cut:1700})},
  // 사제: 맑게 올라가는 종소리
@@ -35,6 +39,10 @@ const SKILL_SOUNDS={
  self({tone,noise}){noise({f:3200,pass:'bandpass',q:3,dur:.09,vol:.3});[620,1130,1710,2390].forEach((f,i)=>tone({f,dur:.75-i*.13,vol:.14-i*.025}));[262,330,392].forEach(f=>tone({f,type:'triangle',at:.04,dur:.7,vol:.09,rise:.08}))},
  // 숲그늘 궁수: 활시위가 튕기고, 바람을 가르며 멀어지는 휘파람
  pierce({tone,noise},r){tone({f:320,to:150,type:'triangle',dur:.22,vol:.3});noise({f:1800,to:5200,pass:'bandpass',q:4,dur:.4*r,vol:.26,rise:.03});[1175,1568].forEach((f,i)=>tone({f,to:f*.7,at:(.04+i*.05)*r,dur:.4,vol:.08}))},
+ // 중갑 보병: 두꺼운 쇠 방패가 부딪히는 둔탁한 울림
+ bash({tone,noise},r){const at=.13*r;noise({f:500,to:1300,pass:'bandpass',q:2,dur:at+.02,vol:.12,rise:.06});tone({f:150,to:48,at,dur:.24,vol:.48});noise({f:1900,to:500,pass:'bandpass',q:1.5,at,dur:.12,vol:.36});[410,765,1190].forEach((f,i)=>tone({f,at,dur:.42-i*.1,vol:.1-i*.025}))},
+ // 기사: 땅을 박차는 소리, 바람을 가르며 지나가는 칼
+ dash({tone,noise},r){tone({f:120,to:46,dur:.2,vol:.36});noise({f:380,to:2800,pass:'bandpass',q:2,dur:.32*r,vol:.34,rise:.08});noise({f:4200,to:1800,pass:'bandpass',q:4,at:.1*r,dur:.34,vol:.2,rise:.04});[1560,2340].forEach(f=>tone({f,to:f*.85,at:.14*r,dur:.35,vol:.05}))},
  // 사령술사: 무덤에서 솟는 떨리는 신음
  raise({tone,noise}){[110,116.5,164.8].forEach(f=>tone({f,to:f*1.5,type:'sawtooth',dur:1.1,vol:.12,rise:.3,cut:700,wobble:[6,7]}));tone({f:520,to:260,at:.1,dur:.95,vol:.09,rise:.25,wobble:[7,28]});noise({f:350,to:1100,pass:'bandpass',q:5,dur:1,vol:.22,rise:.4})},
  // 대천사: 반짝이는 빛, 이어서 칼 세 자루가 꽂힘

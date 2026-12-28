@@ -14,7 +14,7 @@ for(const[x,y]of[[528,528],[416,688],[672,400],[1072,1072],[1200,928],[944,1200]
  const open=p=>[[0,0],[30,0],[-30,0],[0,26],[0,-30],[25,-65],[-25,-65],[0,-100],[0,-130]].some(([a,b])=>{const q={x:p.x+a,y:p.y+b};return[0,1].some(side=>towerLane(toSide(side,q),side)!==null)}); // 화면 위쪽(-y)에 있는 건물을 가리지 않게 그쪽은 더 멀리까지 비움
  for(let i=0;i*42<MAP;i++)for(let j=0;j*42<MAP;j++){
   const p={x:i*42+roll(i,j,1)*26,y:j*42+roll(i,j,2)*26},d=Math.min(near(LOW.lane,p).d,dist(p,RING)-RING.r+ROAD_W),edge=p.x>FAR||p.y>FAR;if(edge)continue;
-  if(d<ROAD_W+26||d>330||roll(i,j,3)<(d-170)/200||near(1,p).d<140||near(0,p).d<140||[[LO,HI],[HI,LO]].some(([x,y])=>Math.hypot(p.x-x,p.y-y)<150)||open(p)||GATES.some(q=>dist(p,q)<150&&Math.min(Math.abs(p.x-q.x),Math.abs(p.y-q.y))<26))continue;
+  if(d<ROAD_W+26||d>330||roll(i,j,3)<(d-170)/200||near(1,p).d<140||near(0,p).d<140||[[LO,HI],[HI,LO]].some(([x,y])=>Math.hypot(p.x-x,p.y-y)<150)||open(p)||DENS.some(q=>dist(p,q)<78)||GATES.some(q=>dist(p,q)<150&&Math.min(Math.abs(p.x-q.x),Math.abs(p.y-q.y))<26))continue;
   const k=(.7+Math.min(.45,(d-ROAD_W)/400))+roll(i,j,4)*.2,q=W(p.x,p.y),c=GREEN[Math.floor(roll(i,j,5)*3)];
   if(roll(i,j,6)<.18)parts.push([ball(.42*k),c,q.x,.26*k,q.z],[ball(.3*k),'#3c8049',q.x+.3*k,.2*k,q.z+.12]); // 덤불
   else parts.push([cyl(.13*k,.18*k,.6*k,6),'#6a4629',q.x,.3*k,q.z],[cone(.8*k,1.4*k,7),c,q.x,1.1*k,q.z],[cone(.56*k,1.1*k,7),GREEN[GREEN.indexOf(c)+1],q.x,1.85*k,q.z])}
@@ -29,8 +29,10 @@ for(const[x,y]of[[528,528],[416,688],[672,400],[1072,1072],[1200,928],[944,1200]
  add(new T.Mesh(cyl(R,R,.1,64),road),c.x,.043,c.z);
  for(const[a,r,k]of[[.4,.5,1.1],[1.9,.62,.8],[3.1,.45,1.3],[4.1,.7,.9],[5.3,.55,1],[2.6,.05,1.5]])spot(k,0xbd9d66,c.x+Math.cos(a)*r*R,.1,c.z+Math.sin(a)*r*R);
  {const q=W(DRAGON.x,DRAGON.y);spot(1.05,0x8f7450,q.x,.105,q.z)}
- for(let i=0;i<46;i++){const a=i*TAU/46,p={x:RING.x+Math.cos(a)*(RING.r+4),y:RING.y+Math.sin(a)*(RING.r+4)},k=.16+(i*7%5)*.045;if(near(LOW.lane,p).d<ROAD_W+14||p.x>MAP-12||p.y>MAP-12)continue;parts.push([ball(k),i%3?'#8b919c':'#a3a9b3',...at(p,k*.5)])}
+ for(let i=0;i<46;i++){const a=i*TAU/46,p={x:RING.x+Math.cos(a)*(RING.r+4),y:RING.y+Math.sin(a)*(RING.r+4)},k=.16+(i*7%5)*.045;if(near(LOW.lane,p).d<ROAD_W+14||p.x>MAP-12||p.y>MAP-12||DENS.some(q=>dist(p,q)<58))continue;parts.push([ball(k),i%3?'#8b919c':'#a3a9b3',...at(p,k*.5)])}
  add(build(parts),c.x,0,c.z)}
+// 비늘갉이의 둥지. 갉던 큰 비늘(prey)은 비늘갉이가 보일 때만 보임 (draw.js)
+const nests3d=DENS.map(q=>{const p=W(q.x,q.y);return add(makeGnawNest(),p.x,.06,p.z)});
 // 아랫길의 관문: 진영마다 하나. 길을 막은 성벽과 쇠창살이고, 아군이 다가오면 창살이 올라감(draw.js의 drawGates). 길은 z축, 숲 안쪽은 +x쪽
 const lowGate=side=>{const g=new T.Group(),w=ROAD_W/50,c=COL[side],LIGHT='#d5dae2',WALL='#aeb6c2',DARK='#7d8694',parts=[[box(2*w+.5,.3,.42),LIGHT,0,1.42],[box(.5,.42,.06),c,0,1.36,.24],[box(.5,.42,.06),c,0,1.36,-.24]],bars=[];
  for(const[s,n]of[[1,3.2],[-1,.8]])parts.push([box(n,.95,.3),WALL,s*(w+.3+n/2),.47],[box(n,.08,.38),DARK,s*(w+.3+n/2),.95],...[...Array(Math.floor(n/.34))].map((_,i)=>[box(.17,.17,.32),LIGHT,s*(w+.62+i*.34),1.06]));

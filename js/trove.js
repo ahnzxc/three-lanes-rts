@@ -17,7 +17,7 @@ function openTrove(side){
 }
 // 적이 우리 본부에 가장 가까이 온 길 (윗길과 가운데 길만. 적이 없으면 가운데)
 const troveDeep=(side,o)=>{const s=project(o.lane,o);return side?len(o.lane)-s:s}; // 우리 본부에서 길을 따라 잰 거리
-function pressedLane(side){let l=1,best=1e9;for(const u of S.units){if(u.side===side||u.hp<=0||u.lane===LOW.lane)continue;const d=troveDeep(side,u);if(d<best){best=d;l=u.lane}}return l}
+function pressedLane(side){let l=1,best=1e9;for(const u of S.units){if(u.side===side||u.hp<=0||u.lane===LOW.lane||isOrb(u))continue;const d=troveDeep(side,u);if(d<best){best=d;l=u.lane}}return l}
 const lostRate=b=>Math.max(0,Math.min(1,1-b.hp/b.max));
 // 용의 저울이 회복하는 양, 용의 피의 공격력 배수
 const scaleHeal=side=>Math.max(0,(S.p[1-side].base.hp-S.p[side].base.hp)*TROVE.cards.dScale.rate);
@@ -34,8 +34,7 @@ const TROVE_FX={
   let n=0;for(const u of S.units)if(u.side!==side&&u.hp>0){n++;if(u.stand)leavePost(u);u.dread=c.flee;u.cowed=c.flee+c.time;u.whirl=u.spun=u.breath=0;reveal(u)}
   return n?'모든 적이 겁에 질려 달아납니다.':'전장에 적이 없어 효과가 없습니다.'},
  dMolt(side,c){
-  const P=S.p[side],list=moltList(side);P.fallen=P.fallen.filter(t=>!list.includes(t));
-  for(const o of list){const t=newBuilding(o.kind,side);Object.assign(t,{lane:o.lane,x:o.x,y:o.y,hp:t.max*c.hp},o.dir?{dir:o.dir}:{});P.towers.push(t);S.fx.push({side,x:t.x,y:t.y,r:46,life:1,line:'#8df09a',fill:'#8df09a55'})}
+  const list=moltList(side);for(const o of list)revive(side,o,c.hp); // siege.js
   return list.length?`부서진 ${josa(list.map(t=>BUILDINGS[t.kind].name).join(', '),'이','가')} 되살아났습니다.`:'이번 라운드에 부서진 건물이 없어 효과가 없습니다.'},
  dPact(side){
   const b=S.p[side].base,l=pressedLane(side),p=point(l,side?len(l)-110:110);sortie(side,'wyrm',l,p.x,p.y);const u=S.units.at(-1);u.hp=u.max=UNITS.wyrm.hp+Math.max(0,b.max-b.hp);u.off={x:0,y:0};
@@ -63,7 +62,7 @@ function troveStep(towers,dt){
   for(const u of S.units){if(u.side===f.side||u.hp<=0||u.lane!==f.lane||f.hit.has(u.id))continue;const d=troveDeep(f.side,u);if(d>f.s||d<was-70)continue;
    f.hit.add(u.id);scorch(u,c.dmg,true,'fire',{k:'fire',w:1.4,side:f.side});kindle(u)}}
  S.flights=S.flights.filter(f=>f.s<len(f.lane)/2);
- if(S.nest!==null&&S.nest<=0&&!S.units.some(u=>u.kind=='wyrm'&&u.hp>0&&!u.phantom)){S.nest=null;spawnDragon();for(const side of[0,1])tell(side,'아랫길 한가운데에 드래곤이 다시 나타났습니다.')}
+ if(S.nest!==null&&S.nest<=0&&!S.units.some(u=>u.kind=='wyrm'&&u.hp>0&&!u.phantom)){S.nest=null;spawnDragon();for(const side of[0,1])tell(side,'아랫길 한가운데에 드래곤이 잠든 채로 다시 나타났습니다. 양쪽 비늘갉이가 모두 쓰러지면 깨어납니다.')}
 }
 // 용의 공포: 자기 본부 쪽으로 달아남. 싸우거나 스킬을 쓰지 않음
 function fleeStep(u,dt){const home=S.p[u.side].base;u.whirl=u.spun=0;if(dist(u,home)>home.r+u.r+10)walk(u,nextSpot(u,u.side?1:-1)||home,dt)}

@@ -19,9 +19,16 @@ const canStudy=side=>S.phase=='prep'&&S.round===1&&!S.over&&!S.waiting&&S.p[side
 const canQuest=(side,id)=>!S.over&&!S.waiting&&!S.p[side].quests[id]&&questShown(side,id)&&!!QUESTS[id].manual&&!questRival(side,id);
 const openQuest=(side,id)=>{S.p[side].quests[id]={done:false,got:QUESTS[id].goals.map(()=>0)}};
 const questNow=side=>{questStacks(side);questBase(side);questMana(side)}; // 시작할 때 이미 채워져 있는 목표를 셈
+// 한 게임에서 처음 고른 연구는 그 속성의 첫 주문을 무료로 줌. 이미 사 둔 주문이면 그 가격을 돌려받음. 그만두고 다른 연구를 골라도 다시 받지 못함
+function giveSpell(side,id){
+ const P=S.p[side],k=QUESTS[id].spell;if(!k||P.studied)return'';P.studied=true;
+ const back=P.spells[k].length?sellPrice({kind:k},side):0;if(P.spells[k].length)sell(side,{kind:k});
+ P.spells[k].push(P.rest[k]||0);delete P.rest[k];P.gift=k;
+ return` '${nameOf(k,side)}' 주문을 무료로 받았습니다.${back?` 사 둔 가격 ${back}골드는 돌려받았습니다.`:''}`;
+}
 function startQuest(side,id){
  if(!canQuest(side,id))return false;
- openQuest(side,id);tell(side,`'${QUESTS[id].name}' ${josa(questWord(side),'을','를')} 시작했습니다.`);questNow(side);return true;
+ openQuest(side,id);tell(side,`'${QUESTS[id].name}' ${josa(questWord(side),'을','를')} 시작했습니다.${giveSpell(side,id)}`);questNow(side);return true;
 }
 // 조건을 갖춘 퀘스트를 저절로 시작 (battle.js의 step이 매번 부름). 처음부터 있는 것과 맹세는 알리지 않음
 function autoQuest(side){
@@ -74,8 +81,9 @@ function planetTurn(side,g,n,id){
  if(planetCount(S.p[side],g.kinds)===g.kinds.length)return n+1;
  if(g.round)tell(side,`행성이 모자란 채로 ${g.round}라운드가 시작되어 '${QUESTS[id].name}'을 완료하지 못했습니다.`);return n;
 }
+// fort: 상대의 구조물(본부 제외) 근처였으면 1 (누가 처치했든, 여러 채가 겹쳐도 1)
 // 방금 죽은 유닛마다: 살아 있는 상대 종자의 바로 근처였으면 1 (누가 처치했든, 종자가 여러 명이어도 1). 환영과 자폭, 희생은 세지 않음
-function questNear(){for(const d of S.units)if(d.hp<=0&&!d.phantom&&!d.suicide)questStep(1-d.side,(g,n)=>g.type=='near'&&S.units.some(u=>u.side!=d.side&&u.kind==g.kind&&u.hp>0&&dist(u,d)<=g.r)?n+1:n)}
+function questNear(){for(const d of S.units)if(d.hp<=0&&!d.phantom&&!d.suicide)questStep(1-d.side,(g,n)=>g.type=='near'&&S.units.some(u=>u.side!=d.side&&u.kind==g.kind&&u.hp>0&&dist(u,d)<=g.r)||g.type=='fort'&&S.p[1-d.side].towers.some(t=>built(t)&&dist(t,d)<=g.r+reachMore(t))?n+1:n)}
 // 시골 용사의 스택 (퀘스트를 시작할 때 이미 쌓여 있던 것도 셈)
 const questStacks=side=>questStep(side,(g,n)=>g.type=='stack'?S.p[side].stacks:n);
 // 마나 순환: 마나 샘이나 마나 화수분에게서 마나를 got만큼 얻었을 때
@@ -85,7 +93,7 @@ const questMana=side=>questStep(side,(g,n)=>g.type=='mana'?S.p[side].mana:n);
 // 이번 턴에 출격한 유닛들(list): 딱 1기만 출격한 길이 있으면 1 (그런 길이 여러 개여도 1)
 // '고독한 전사'를 완료했으면(방금 완료한 턴부터) 그렇게 혼자 출격한 유닛마다 일당백이 발동해 쓰러질 때까지 이어짐
 function questLone(side,list){
- const alone=[0,1,2].map(l=>list.filter(u=>u.lane===l)).filter(a=>a.length==1).map(a=>a[0]);
+ const alone=[0,1,2].map(l=>list.filter(u=>u.lane===l)).filter(a=>a.length==1&&!a[0].cargo).map(a=>a[0]);
  questStep(side,(g,n)=>g.type=='lone'?n+(alone.length>0):n);
  if(S.p[side].quests.lonely?.done)for(const u of alone){u.solo=true;note(u,'일당백!',SOLO.line)}
 }

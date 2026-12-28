@@ -13,8 +13,9 @@ function statsOf(k){
   add('체력',o.hp);if(u&&u.blast)add('자폭 피해',o.atk);
   else if(o.atk&&!o.pool&&!o.cycle)add('공격력',o.atk);
   if(o.cd&&(o.atk||o.cycle)&&!o.blast)add('공격 간격',sec(o.cd));
-  if(b||u.range>=30)add(b&&(b.knell||b.avenge||b.wake)?'범위':'사거리',o.range)}
- if(s){add('범위',s.r);if(s.mana)add('마나',manaCost(S.p[0],k,true));add('라운드당',s.uses&&s.uses+'회');add('본부 체력',s.toll&&'-'+s.toll)}
+  if(b&&b.bomb){add('공격력',b.bomb.dmg);add('공격 간격',sec(b.bomb.every))}
+  if(b||u.range>=30)add(b&&(b.knell||b.avenge||b.wake)?'범위':'사거리',b?.bomb?b.bomb.r:o.range);if(u?.grown)add('지금 추가 체력',Math.floor(S.p[0].grown*u.grown));if(u?.zeal||b?.flock)add('지금 영혼의 추가 체력',Math.floor(S.p[0].grace*UNITS.crusader.zeal))}
+ if(s){add('범위',s.r);if(s.mana)add('마나',manaCost(S.p[0],k,true));add('라운드당',s.uses&&!s.recharge&&s.uses+'회');add('재충전',s.recharge&&'신앙심 '+s.recharge);add('본부 체력',s.toll&&'-'+s.toll)}
  if(TACTICS[k]||MIRACLES[k])add('범위',(TACTICS[k]||MIRACLES[k]).r);if(MIRACLES[k])add('신앙심',MIRACLE_COST);
  return list;
 }

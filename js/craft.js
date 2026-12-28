@@ -6,7 +6,7 @@ const gearOf=(u,key)=>u.items?u.items.reduce((n,o)=>n+(ITEMS[o.kind][key]||0),0)
 // 아이템을 줄 수 있는 유닛: 배치했고 앞으로 더 출격할 유닛
 const canGear=(side,u)=>!locked()&&!S.over&&!S.waiting&&S.p[side].roster.includes(u)&&u.lane!==null&&!soleOut(side,u.kind);
 // 지팡이는 스킬이 없는 유닛에게 쓸모가 없음. 빗자루는 정해진 유닛에게 하나씩만
-const fitsGear=(k,u)=>{const{energy,users}=ITEMS[k];return users?users.includes(u.kind)&&!(u.items||[]).some(o=>o.kind==k):!energy||!!UNITS[u.kind].skill};
+const fitsGear=(k,u)=>{const{energy,users}=ITEMS[k];return!UNITS[u.kind].cargo&&(users?users.includes(u.kind)&&!(u.items||[]).some(o=>o.kind==k):!energy||!!UNITS[u.kind].skill)};
 // 유닛에게 아이템을 줌. ITEM_MAX개를 넘으면 가장 먼저 준 것이 대기 칸으로 돌아옴. 주지 못했으면 false
 function equip(side,o,u){
  const P=S.p[side];if(!P.items.includes(o)||!canGear(side,u)||!fitsGear(o.kind,u))return false;
@@ -33,7 +33,7 @@ function tend(u,towers,dt){
  const{hp}=UNITS[u.kind].tend;if(u.phantom)return false;
  const t=mendPick(u,towers,UNITS[u.kind].tend,t=>!t.dir)||hurtBase(u);if(!t)return false;
  u.fix=t;leavePost(u);if(gapTo(u,t)>6){walk(u,t,dt);return true}
- u.halt=true;u.face={x:t.x,y:t.y};const n=Math.min(t.max-t.hp,hp*mendRoll(u,'fix',dt)*healRate(t));t.hp+=n;u.mended=(u.mended||0)+n;if(!t.base)questMend(u.side,n); // 본부는 구조물이 아니므로 '장인 정신'의 회복량에 세지 않음
+ u.halt=true;u.face={x:t.x,y:t.y};const n=Math.min(t.max-t.hp,hp*mendRoll(u,'fix',dt)*healRate(t));t.hp+=n;u.mended=(u.mended||0)+n;if(t.base)grow(u.side,n);else questMend(u.side,n); // 본부는 구조물이 아니므로 '장인 정신'의 회복량에 세지 않음
  u.fixed=(u.fixed||0)+dt;if(u.fixed>=PACE-.001){note(t,'수리 +'+Math.ceil(u.mended),'#8df09a');if(t.base)questBase(u.side);u.fixed=u.mended=0}
  return true;
 }

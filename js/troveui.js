@@ -20,7 +20,7 @@ function troveUi(){
   box.innerHTML=!h?'':h.pick&&!troveOpen?`<button data-trove-open="1">${icon(h.pick)}<span><b>${TROVE.cards[h.pick].name}</b><small class="eta"></small></span><span class="swap">바꾸기</span></button>`:
    `<p><b>용의 보물</b> 하나를 고르세요 · <span class="eta"></span></p><div>${h.cards.map(k=>`<button data-trove="${k}" data-info="${k}" class="${dealt?'deal ':''}${h.pick==k?'on':''}" style="--set:rgb(${TROVE_LIGHT[TROVE.cards[k].set]})"><small>${TROVE.cards[k].set}</small>${icon(k)}<b>${TROVE.cards[k].name}</b><span>${shortOf(k)}</span><em data-now="${k}"></em></button>`).join('')}</div>`}
  if(!h)return;
- const set=(o,t)=>{if(o&&o.textContent!==t)o.textContent=t},u=S.units.find(u=>!u.side&&u.chest);
+ const set=(o,t)=>{if(o&&o.textContent!==t)o.textContent=t},u=S.units.find(u=>!u.side&&u.chest&&!u.egg);
  set(box.querySelector('.eta'),u?`약 ${Math.max(1,Math.ceil(troveDeep(0,u)/(SPEED*SIDE_SPEED)))}초 뒤 본부에서 발동`:'본부에 도착하면 발동');
  box.querySelectorAll('[data-now]').forEach(o=>set(o,troveNow(o.dataset.now)));
 }

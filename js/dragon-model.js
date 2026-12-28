@@ -39,10 +39,12 @@ function makeDragon(side,ghost){
  if(ghost)asGhost(g3);if(side===0||side===1)blob(g3,side,2.2);
  const none=()=>new T.Group();g3.scale.setScalar(side===undefined?DRAGON_SIZE:WYRM_SIZE);g3.userData={l:none(),r:none(),arm:none(),body,fly,neck,jaw,wings,tail:[t1,t2,t3],legs,ember,side,ghost};return g3;
 }
+// 잠든 용: poseDragon 뒤에 부름. 몸을 낮추고 목을 땅에 늘어뜨림
+function sleepPose(m,now){const{neck,jaw,body,fly,legs,wings,ember}=m.userData,b=Math.sin(now*.12);fly.position.y=-.52+b*.02;body.rotation.x=0;neck.rotation.set(1.3+b*.03,.3,0);jaw.rotation.x=0;ember.visible=false;wings.forEach((w,i)=>{w.rotation.z=(i?1:-1)*-.38;w.rotation.y=(i?1:-1)*.85});legs.forEach((l,i)=>l.rotation.x=i<2?-.9:.7)}
 // 움직임. o: walk(걷는 정도 -1~1), blow(공격한 직후 1에서 0으로), rage(겁화를 쓰는 정도 0~1), energy(0~1), soar(날고 있는지), fight
 function poseDragon(m,now,{walk=0,blow=0,rage=0,energy=0,soar=false,fight=false}={}){
  const{neck,jaw,wings,tail,legs,ember,body,fly}=m.userData,breath=Math.sin(now*.22),flap=soar?Math.sin(now*.95):0;
- body.position.y=soar?0:breath*.02+Math.abs(walk)*.05;fly.rotation.x=soar?.12:0;
+ fly.position.y=0;body.position.y=soar?0:breath*.02+Math.abs(walk)*.05;fly.rotation.x=soar?.12:0;
  neck.rotation.x=(soar?.75:fight?.1:0)+breath*.035+blow*.3+rage*.16;neck.rotation.y=soar||fight?0:Math.sin(now*.09)*.35;neck.children[0].rotation.x=0;
  jaw.rotation.x=.06+blow*.5+rage*.62+(soar?.55:0);
  wings.forEach((w,i)=>{const s=i?1:-1,up=soar?flap*.62-.25:(fight?.1:-.08)+breath*.05+rage*.32+blow*.12;w.rotation.z=s*up;w.rotation.y=s*(soar?.12:.5-rage*.35-(fight?.12:0));w.rotation.x=soar?-1.05:-.32});

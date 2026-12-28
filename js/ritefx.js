@@ -187,6 +187,9 @@ RITE_FX.plague=(f,k)=>{const o=easeOut(k*2.5);fade((1-k)*2);ring(f.x,f.y,34*o,'#
 // 쓰러진 유닛에게서 (tx,ty)의 유닛으로 옮아가는 독 안개
 RITE_FX.plagued=(f,k)=>{const h=easeOut(k*2.2);fade((1-k)*2.2);ring(f.x,f.y,24*h,'#c5ea5a','#3f521c33');for(let i=0;i<9;i++){const t=clamp01(h*1.15-i*.05),p=up(f.x+(f.tx-f.x)*t,f.y+(f.ty-f.y)*t,12+Math.sin(t*Math.PI)*22);glow(p,15-i,'150,200,55',.9-i*.07)}if(k>.35)ring(f.tx,f.ty,26*easeOut((k-.35)*3),'#c5ea5a')};
 RITE_FX.decoy=(f,k)=>{const o=easeOut(k*2.5);fade((1-k)*2);ring(f.x,f.y,f.r*o,'#e4d8ff','#7a5fd055');sigil(f.x,f.y,f.r*.9*o,8,3,k*2,'#c9b0ff',2.4);for(let i=0;i<4;i++){const a=i*1.571+.8,x=f.x+Math.cos(a)*f.r*.5,y=f.y+Math.sin(a)*f.r*.5;pillar(x,y,13*(1-k*.5),85*o,'190,160,255',.7);chip(up(x,y,30+k*50),7*(1-k),k*8,'#ffffff')}};
+// 천체 관측: 구체를 띄우는 작은 별자리판 / 터지며 r 끝까지 퍼지는 별빛과 별자리
+RITE_FX.stargaze=(f,k)=>{const o=easeOut(k*2.5);fade((1-k)*2);ring(f.x,f.y,f.r*o,'#cfe0ff','#5f8fe844');sigil(f.x,f.y,f.r*.92*o,12,5,k*2,'#9fc4ff',2);pillar(f.x,f.y,12*(1-k*.6),80*o,'150,190,255',.7);for(let i=0;i<8;i++){const a=i*.785+k*3,d=f.r*(1-.6*o);chip(up(f.x+Math.cos(a)*d,f.y+Math.sin(a)*d,10+k*55),5*(1-k),k*6+i,i%2?'#fff3b0':'#ffffff')}};
+RITE_FX.stargazed=(f,k)=>{const o=easeOut(k*2);fade((1-k)*1.8);ring(f.x,f.y,f.r*o,'#cfe0ff');sigil(f.x,f.y,f.r*.96*o,12,5,k*.5,'#9fc4ff88',1.6);if(k<.4){fade(1-k*2.5);glow(up(f.x,f.y,30),70*o+10,'190,215,255',.95)}fade((1-k)*2);const at=i=>{const a=i*2.4,d=f.r*o*(.25+.65*((i*37%11)/11));return up(f.x+Math.cos(a)*d,f.y+Math.sin(a)*d,14+i%3*8)};g.strokeStyle='#cfe0ff77';g.lineWidth=Math.max(1,1.2*fxPx);g.beginPath();for(let i=0;i<13;i++){const p=at(i);i%4?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y)}g.stroke();for(let i=0;i<13;i++)chip(at(i),5.5*(.7+.3*Math.sin(k*20+i)),.785,i%3?'#ffffff':'#fff3b0')};
 // 투명화: 안으로 오므라드는 문양과, 유닛이 있던 자리에서 흩어지는 빛 조각
 RITE_FX.vanish=(f,k)=>{const o=easeOut(k*3);fade((1-k)*2);ring(f.x,f.y,f.r*(1.05-.35*o),'#d9c8ff','#6a55c833');sigil(f.x,f.y,f.r*(1-.35*o),6,2,-k*3,'#c9b0ff',2.2);for(let i=0;i<10;i++){const a=i*.628+k*2.5,d=f.r*(1-.7*o);glow(up(f.x+Math.cos(a)*d,f.y+Math.sin(a)*d,8+k*30),15*(1-k),'170,145,255',.7)}};
 RITE_FX.vanished=(f,k)=>{const o=easeOut(k*2);fade((1-k)*2);ring(f.x,f.y,(f.r+12)*(1-.5*o),'#e4d8ff');pillar(f.x,f.y,12*(1-o*.8),70,'190,170,255',.6);for(let i=0;i<9;i++){const a=i*2.4,d=6+o*26;chip(up(f.x+Math.cos(a)*d,f.y+Math.sin(a)*d,8+i*5+k*26),6*(1-k),k*7+i,i%3?'#c9b0ff':'#ffffff')}};
@@ -197,6 +200,46 @@ RITE_FX.avenge=(f,k)=>{const o=easeOut(k*3),a=up(f.tx,f.ty,40),b=up(f.x,f.y,10),
  if(k<.5){fade((1-k*2)*.8);g.strokeStyle='#ff9a8a';g.lineWidth=1.6*fxPx;g.beginPath();g.moveTo(a.x,a.y);g.quadraticCurveTo((a.x+b.x)/2,Math.min(a.y,b.y)-18*fxPx,b.x,b.y);g.stroke();glow(a,12,'255,110,100',.8)}
  fade((1-k)*1.5);ring(f.x,f.y,R,'#d8a05a');for(let i=0;i<6;i++){const t=i*1.047+.3,w=.12,q=(r,t)=>up(f.x+Math.cos(t)*r,f.y+Math.sin(t)*r,2);path([q(R*1.05,t-w),q(R*.72,t),q(R*1.05,t+w)],'#f5e6c0')}};
 // 이펙트 하나. on이 있으면 움직이는 대상을 따라감. 안개 속으로 들어간 적은 따라가지 않음
+// 침묵: 입을 봉하듯 좁혀 드는 잿빛 고리와, 머리 위에서 지워지는 소리 물결
+RITE_FX.hush=(f,k)=>{const o=easeOut(k*3),p=up(f.x,f.y,78),s=fxPx;fade((1-k)*2.2);ring(f.x,f.y,40*o,'#e4ecff','#3a435c99');sigil(f.x,f.y,38*o,4,1,-k*2,'#cfd8ea',2.4);
+ for(let i=0;i<3;i++){const q=up(f.x,f.y,14+i*17),w=(52-30*easeOut(k*3-i*.25))*s;g.strokeStyle=i%2?'#8fa0c4':'#ffffff';g.lineWidth=Math.max(1,3*s);g.beginPath();g.ellipse(q.x,q.y,w,w*.4,0,0,7);g.stroke()}
+ glow(p,34,'200,212,240',.7);for(const d of[-1,1])for(let i=0;i<3;i++){const c=clamp01(1-k*2.2+i*.12);if(c<=0)continue;g.strokeStyle='rgba(235,241,255,'+c+')';g.lineWidth=Math.max(1,2.6*s);g.beginPath();g.arc(p.x,p.y,(9+i*8)*s,d>0?-.7:Math.PI-.7,d>0?.7:Math.PI+.7);g.stroke()}
+ const l=17*easeOut(k*4-.6)*s;if(l>0){g.strokeStyle='#ff7a7a';g.lineWidth=Math.max(1.5,4.5*s);g.beginPath();g.moveTo(p.x-l,p.y-l);g.lineTo(p.x+l,p.y+l);g.stroke()}};
+// 심판: 하늘에서 내려온 빛이 땅에 십자가를 새기고, 팔을 따라 빛기둥이 터져 나감. (tx,ty)는 긴 팔의 끝
+RITE_FX.judgment=(f,k)=>{const L=dist(f,{x:f.tx,y:f.ty})||1,z={x:f.x,y:f.y,dir:{x:(f.tx-f.x)/L,y:(f.ty-f.y)/L}},{r,wide,half}=SPELLS.judgment,o=easeOut(k*4),at=(a,b)=>[f.x+z.dir.x*a-z.dir.y*b,f.y+z.dir.y*a+z.dir.x*b];
+ fade((1-k)*1.9);crossLine(z,'#ffffff','#ffe9a066');skyBeam(f.x,f.y,half*1.5*(1-k*.6),'255,244,190',.75);skyBeam(f.x,f.y,half*.5*(1-k*.6),'255,255,245',1);
+ for(const[n,m,q]of[[r,1,0],[r,-1,0],[wide,1,1],[wide,-1,1]])for(let i=1;i<=4;i++){const t=clamp01(k*4-i*.28);if(t<=0)continue;const d=n*m*i/4,[x,y]=q?at(0,d):at(d,0);pillar(x,y,half*.55*(1-k*.5),(150-i*16)*easeOut(t*1.6)*(1-k*.35),'255,232,150',.9);glow(up(x,y,6),half*(1.3-k),'255,250,215',1-k)}
+ glow(up(f.x,f.y,12),r*.8*(1-k),'255,252,225',.95*(1-k));ring(f.x,f.y,r*1.15*easeOut(k*1.8),'#fff8d0');
+ for(let i=0;i<22;i++){const a=i*2.4,d=(12+i%6*17)*o;chip(up(f.x+Math.cos(a)*d,f.y+Math.sin(a)*d,Math.sin(clamp01(k*1.2)*Math.PI)*(36+i%4*20)),5.5*(1-k*.6),a+k*7,i%3?'#ffe08a':'#ffffff')}};
+// 정화로 방해 효과가 풀린 아군: 몸을 묶던 고리가 위로 벗겨지며 깨짐
+RITE_FX.freed=(f,k)=>{const o=easeOut(k*3);fade((1-k)*2.2);ring(f.x,f.y,32*o,'#ffffff','#fff3b055');pillar(f.x,f.y,12*(1-k*.6),80*o,'255,248,205',.8);
+ for(let i=0;i<9;i++){const a=i*.698,d=16+26*o;chip(up(f.x+Math.cos(a)*d,f.y+Math.sin(a)*d,16+k*46),5*(1-k*.7),a+k*8,i%2?'#ffffff':'#ffe08a')}crossMark(up(f.x,f.y,58+22*k),17*easeOut(k*5),'#fffbe0')};
+// 순교자: 몸에서 떠오른 붉은 심장빛이 터져 온 범위로 퍼짐
+RITE_FX.relic=(f,k)=>{const o=easeOut(k*2.2),p=up(f.x,f.y,20+50*easeOut(k*2));fade((1-k)*2);ring(f.x,f.y,f.r*o,'#ffe9c0','#8df09a22');sigil(f.x,f.y,f.r*.5*o,8,3,k,'#ffd9a0',2);pillar(f.x,f.y,13*(1-k*.6),115*o,'255,214,150',.85);glow(p,36*(1-k*.5),'255,120,110',.95);crossMark(p,30*easeOut(k*5),'#fff8e8');
+ for(let i=0;i<14;i++){const a=i*2.4,d=f.r*(.2+i%5*.17)*o;glow(up(f.x+Math.cos(a)*d,f.y+Math.sin(a)*d,10+Math.sin(clamp01(k*1.2)*Math.PI)*34),9*(1-k*.5),i%3?'150,255,170':'255,226,150',.9)}};
+// 룬 장벽: 룬이 번쩍이고, 공격한 적이 선 줄을 따라 양옆으로 마력이 터져 나감. (tx,ty)는 길가의 한쪽 끝, r은 띠의 절반 두께
+RITE_FX.pulse=(f,k)=>{const dx=f.tx-f.x,dy=f.ty-f.y,L=Math.hypot(dx,dy)||1,nx=dx/L,ny=dy/L,o=easeOut(k*3.2),q=(a,b)=>scr(f.x+nx*a-ny*b,f.y+ny*a+nx*b,.1),w=L*o;
+ fade((1-k)*2);path([q(-w,-f.r),q(w,-f.r),q(w,f.r),q(-w,f.r)],'#8a63ff55','#e3d0ff',2.6);path([q(-w,-f.r*.35),q(w,-f.r*.35),q(w,f.r*.35),q(-w,f.r*.35)],'#f1eaffaa');
+ for(let i=-5;i<=5;i++){const a=L*i/5*o,h=(1-Math.abs(i)*.09)*75*Math.sin(clamp01(k*1.4+.12)*Math.PI);pillar(f.x+nx*a,f.y+ny*a,11,h,i%2?'150,105,255':'215,195,255',.9);chip(up(f.x+nx*a,f.y+ny*a,h*.7),6*(1-k),k*8+i,i%2?'#ffffff':'#c9b0ff')}
+ glow(up(f.x,f.y,14),f.r*2*(1-k),'205,180,255',.95)};
+// 봉인된 궤: 마법진이 핏빛으로 갈라지고, 불기둥과 함께 사슬 조각과 부적이 튀어 오름
+RITE_FX.unseal=(f,k)=>{const o=easeOut(k*2.6);fade((1-k)*1.9);ring(f.x,f.y,f.r*o,'#ff8a4a','#5a0f1c99');sigil(f.x,f.y,f.r*.95*o,10,3,k*1.5,'#ff5a3a',3);sigil(f.x,f.y,f.r*.55*o,3,1,-k*2,'#ffd65a',2.2);
+ skyBeam(f.x,f.y,20*(1-k),'255,70,40',.7);pillar(f.x,f.y,26*(1-k*.6),150*o*(1-k*.4),'255,90,40',.9);pillar(f.x,f.y,11*(1-k*.6),190*o*(1-k*.4),'255,225,130',.95);
+ for(let i=0;i<8;i++){const a=i*.785,l=f.r*1.35*easeOut(k*3-.1);if(l>0){g.strokeStyle=i%2?'#ff7a2e':'#ffd65a';g.lineWidth=Math.max(1.5,4*fxPx*(1-k));g.beginPath();for(let j=0;j<=4;j++){const r=l*j/4,b=a+(j%2?.13:-.1)*(j?1:0),p=scr(f.x+Math.cos(b)*r,f.y+Math.sin(b)*r,.08);j?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y)}g.stroke()}}
+ for(let i=0;i<24;i++){const a=i*2.4,d=(10+i%6*13)*o,h=Math.sin(clamp01(k*1.15)*Math.PI)*(45+i%5*20);chip(up(f.x+Math.cos(a)*d,f.y+Math.sin(a)*d,h),6.5*(1-k*.5),a+k*11,['#aab4c3','#f3e6c0','#f2c14e','#33283a'][i%4])}
+ glow(up(f.x,f.y,30),f.r*1.5*(1-k),'255,120,50',.95)};
+// 풀려난 악마가 깨어남: 묶던 사슬이 사방으로 끊어지고 포효가 땅을 울림
+RITE_FX.awaken=(f,k)=>{fade((1-k)*2);for(let i=0;i<3;i++)ring(f.x,f.y,f.r*1.5*easeOut(k*2-i*.22),i%2?'#ffd65a':'#ff5a3a',i?undefined:'#ff5a2a33');glow(up(f.x,f.y,50),62*(1-k),'255,110,50',.95);
+ for(let i=0;i<20;i++){const a=i*2.4,d=16+(30+i%4*16)*easeOut(k*2.4);chip(up(f.x+Math.cos(a)*d,f.y+Math.sin(a)*d,26+Math.sin(clamp01(k*1.3)*Math.PI)*28),6*(1-k*.6),a+k*12,i%3?'#aab4c3':'#ffb03a')}};
+// 시간이 다 된 악마: 검은 소용돌이로 빨려 들어가 사라짐
+RITE_FX.reseal=(f,k)=>{const q=1-easeOut(k*1.4);fade((1-k)*2);ring(f.x,f.y,f.r*(.3+q),'#ff7a5a','#1a0a14bb');sigil(f.x,f.y,f.r*(.3+q),6,2,-k*5,'#c9405a',2.4);pillar(f.x,f.y,15*q,110*(1-k),'170,40,60',.8);
+ for(let i=0;i<16;i++){const a=i*2.4+k*7,d=f.r*1.3*q*(.4+i%4*.2);glow(up(f.x+Math.cos(a)*d,f.y+Math.sin(a)*d,(1-k)*(16+i%5*16)),9*(1-k),i%3?'255,90,50':'90,20,50',.9)}};
+// 아직 깨어나지 않은 악마: 바닥의 마법진과, 땅에서 몸을 묶은 네 줄기 사슬. 깨어날 때가 가까울수록 붉게 달아오르며 떨림
+function drawBound(u,now){
+ const all=UNITS[u.kind].bound,k=clamp01(1-u.bound/all),R=u.r+30;setFxPx(u);g.save();ring(u.x,u.y,R,'#ff8a5a','#3a0a1688');sigil(u.x,u.y,R*.94,8,3,now*.02,k>.7?'#ffd65a':'#c9405a',2);
+ for(let i=0;i<4;i++){const a=i*Math.PI/2+.78,sh=Math.sin(now*1.7+i)*2*k,b=up(u.x+Math.cos(a)*R,u.y+Math.sin(a)*R,0),t=up(u.x,u.y,44+sh);g.setLineDash([6*fxPx,3*fxPx]);g.lineWidth=Math.max(1.5,4.5*fxPx);g.strokeStyle='#1b2029';g.beginPath();g.moveTo(b.x,b.y);g.lineTo(t.x,t.y);g.stroke();g.lineWidth=Math.max(1,2.6*fxPx);g.strokeStyle=k>.7?'#ff9d5a':'#aab4c3';g.stroke()}
+ g.setLineDash([]);glow(up(u.x,u.y,34),(16+26*k)*(1+.1*Math.sin(now*.6)),'255,90,40',.25+.4*k);g.restore();
+}
 function drawRite(f,vis){
  if(!has(RITE_FX,f.rite))return;const o=f.on&&S.units.find(u=>u.id===f.on);if(o&&(!o.side||vis(o)))f={...f,x:o.x,y:o.y};
  playSkill(f,f.rite,RITE_SOUNDS);setFxPx(f);g.save();RITE_FX[f.rite](f,clamp01(1-f.life/f.full));g.restore();
@@ -244,8 +287,17 @@ Object.assign(RITE_SOUNDS,{
  oil({tone,noise},r){noise({f:500,to:160,dur:.7,vol:.4,rise:.08});for(let i=0;i<6;i++)tone({f:150+(i*53)%120,to:290+(i*71)%160,at:(.08+i*.09)*r,dur:.1,vol:.18})},
  plague({tone,noise},r){[92,97.5].forEach(f=>tone({f,to:f*.85,type:'sawtooth',dur:1.1,vol:.12,rise:.15,cut:520,wobble:[6,6]}));for(let i=0;i<5;i++)tone({f:240+(i*83)%200,to:430+(i*61)%150,at:i*.12*r,dur:.1,vol:.14});noise({f:1800,to:500,pass:'bandpass',q:3,dur:.8,vol:.16,rise:.2})},
  decoy({tone},r){[523,622,784,1047].forEach((f,i)=>{tone({f,at:i*.07*r,dur:.7,vol:.09,wobble:[8,6]});tone({f:f*1.01,at:(i*.07+.12)*r,dur:.5,vol:.05})})},
+ stargaze({tone},r){[392,587,880,1175].forEach((f,i)=>tone({f,to:f*1.06,at:i*.09*r,dur:.8,vol:.08,wobble:[5,5]}))},
+ stargazed({tone,noise},r){noise({f:1500,to:7000,pass:'bandpass',q:2,dur:.5,vol:.18,rise:.02});[1175,1568,1976,2349,3136].forEach((f,i)=>tone({f,at:i*.06*r,dur:1-i*.1,vol:.08}))},
  vanish({tone,noise},r){noise({f:3200,to:500,pass:'bandpass',q:2,dur:.8,vol:.2,rise:.15});[1047,784,587,440].forEach((f,i)=>tone({f,at:i*.08*r,dur:.5,vol:.08,wobble:[7,8]}))},
  vanished({tone}){tone({f:1568,to:880,dur:.35,vol:.04})},
+ hush({tone,noise},r){noise({f:3200,to:260,dur:.55*r,vol:.26,rise:.03});tone({f:620,to:120,dur:.6*r,vol:.16,wobble:[9,20]});tone({f:98,at:.45*r,dur:.5,vol:.3});noise({f:500,to:200,at:.45*r,dur:.18,vol:.3})},
+ judgment({tone,noise},r){noise({f:700,to:5200,pass:'bandpass',q:1.5,dur:.16*r,vol:.2,rise:.1});const at=.12*r;tone({f:140,to:34,at,dur:.95,vol:.62});noise({f:3000,to:180,at,dur:.7,vol:.42});[392,523,659,784,1047].forEach((f,i)=>tone({f,type:'triangle',at:at+i*.02,dur:1.5-i*.12,vol:.11,rise:.02}));[1568,2093].forEach((f,i)=>tone({f,at:at+.18+i*.1,dur:.9,vol:.06}))},
+ unseal({tone,noise},r){noise({f:300,to:2600,dur:.35*r,vol:.4,rise:.2});tone({f:70,to:32,at:.25*r,dur:1.3,vol:.62});[110,117,165].forEach(f=>tone({f,to:f*.7,type:'sawtooth',at:.25*r,dur:1.2*r,vol:.13,cut:700,wobble:[7,9]}));for(let i=0;i<5;i++)tone({f:1500+i*330,to:900,type:'triangle',at:(.25+i*.06)*r,dur:.16,vol:.08});noise({f:900,to:120,at:.25*r,dur:.9,vol:.4})},
+ awaken({tone,noise},r){[82,87,123].forEach(f=>tone({f,to:f*1.7,type:'sawtooth',dur:.75*r,vol:.17,rise:.08,cut:900,wobble:[11,16]}));noise({f:500,to:1500,pass:'bandpass',q:2,dur:.7*r,vol:.34,rise:.08});for(let i=0;i<4;i++)tone({f:2100-i*260,type:'triangle',at:i*.05*r,dur:.14,vol:.09})},
+ reseal({tone,noise},r){noise({f:1800,to:140,dur:.9*r,vol:.28,rise:.3});tone({f:220,to:40,dur:1*r,vol:.32,wobble:[8,14]})},
+ relic({tone},r){[440,554,659,880].forEach((f,i)=>tone({f,at:i*.09*r,dur:.9,vol:.11,rise:.03}));tone({f:220,to:330,type:'triangle',dur:.8*r,vol:.12,rise:.15})},
+ pulse({tone,noise},r){tone({f:210,to:52,dur:.4,vol:.5});noise({f:2400,to:320,dur:.32,vol:.34});[523,784,1175].forEach((f,i)=>tone({f,to:f*.6,type:'triangle',at:i*.03*r,dur:.5,vol:.11,wobble:[14,30]}))},
  bell({tone}){[[196,.3,2],[392,.2,1.7],[466,.12,1.4],[588,.12,1.2],[784,.1,1],[1175,.05,.6]].forEach(([f,vol,dur])=>tone({f,dur,vol}))}
 });
 // 마나탄에 맞은 유닛: 죽으면 마나를 주는 동안 몸 둘레에 도는 옅은 보랏빛

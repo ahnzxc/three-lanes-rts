@@ -1,12 +1,12 @@
 // 중립 드래곤과 보물 상자. 드래곤 → 바닥의 상자 → 상자를 든 유닛 → 본부 도착(용의 보물 발동, trove.js) → 몇 턴 뒤 드래곤 순서로 돈다
 // war: 전투가 시작된 뒤 지난 시간 (비전투 중이면 null), rest: 마지막으로 싸운 뒤 지난 시간
-function spawnDragon(){S.dragon={...DRAGON,max:DRAGON.hp,cd:0,energy:0,war:null,rest:0,neutral:true}}
+function spawnDragon(){S.dragon={...DRAGON,max:DRAGON.hp,cd:0,energy:0,war:null,rest:0,neutral:true,asleep:true,felled:[false,false]}} // asleep, felled: 비늘갉이를 모두 잡을 때까지 잠들어 있음 (gnawer.js)
 // 용의 비늘: 전투를 시작한 직후에는 받는 피해가 크게 줄어듦. 중립 드래곤에게만 있고 맹약의 용에는 없음
 const scaleOf=d=>d.war===null?1:(d.scales.find(([t])=>d.war<t)||[0,1])[1];
 function rouse(d){if(d.war===null)d.war=0;d.rest=0}
 // 움직이지 않고, 진영에 상관없이 사거리 안의 가장 가까운 유닛을 공격
 function dragonStep(dt){
- const d=S.dragon;if(!d)return;
+ const d=S.dragon;if(!d||d.asleep)return;
  if(d.war!==null){d.war+=dt;d.rest+=dt;if(d.rest>=d.calm)d.war=null}
  d.energy=Math.min(ENERGY.max,d.energy+ENERGY.regen*dt);d.cd-=dt;let tg=null,best=d.range;
  for(const u of S.units){if(u.hp<=0)continue;const k=dist(d,u)-d.r-u.r;if(k<=best){best=k;tg=u}}
@@ -19,7 +19,8 @@ function dragonStep(dt){
 function carry(u,dt){
  const home=S.p[u.side].base;
  if(u.hp>0&&dist(u,home)<=home.r+u.r+8){
-  u.chest=false;openTrove(u.side);
+  u.chest=false;if(u.egg){u.egg=false;hatch(u.side);return}
+  openTrove(u.side);
   questStep(u.side,(g,n)=>g.type=='chest'?n+1:n);
   return;
  }
@@ -32,6 +33,7 @@ function pickUp(u){
 }
 // 드래곤이 죽거나 상자를 든 유닛이 죽으면 그 자리에 상자가 생김
 function dropChests(){
+ denFall();for(const u of S.units)if(u.egg&&u.hp<=0){u.chest=u.egg=false;dropEgg(u);tell(u.side,'알을 나르던 유닛이 쓰러져 알을 떨어뜨렸습니다.')}
  if(S.dragon&&S.dragon.hp<=0){questMonster(S.dragon);S.chest={x:S.dragon.x,y:S.dragon.y};S.dragon=null}
  for(const u of S.units)if(u.chest&&u.hp<=0){u.chest=false;S.chest={x:u.x,y:u.y};if(S.p[u.side].hoard){S.p[u.side].hoard=null;tell(u.side,'용의 보물을 나르던 유닛이 쓰러져 상자를 떨어뜨렸습니다.')}}
 }
@@ -50,10 +52,12 @@ function postStep(){
   for(let side=0;side<2;side++)if(p.known[side]!==p.owner&&(p.owner===side||p.known[side]===side||seenBy(eyes(side),q)))p.known[side]=p.owner;
  });
 }
-// 순례자: 거점을 통과하면(이미 우리 것이어도) 골드와 신앙심. 한 명이 한 번만, 한 턴에 most명까지 (P.alms: 이번 턴에 받은 인원. startTurn에서 0)
+// 순례자: 거점을 통과하면(이미 우리 것이어도) 골드와 신앙심. 한 명이 한 번만, 한 턴에 almsMost명까지 (P.alms: 이번 턴에 받은 인원. startTurn에서 0)
+const almsMost=side=>S.p[side].quests.pilgrimway?.done?QUESTS.pilgrimway.most:UNITS.pilgrim.alms.most;
 function pilgrimage(u){
- const a=UNITS[u.kind].alms,P=S.p[u.side];if(!a||u.alms||(P.alms||0)>=a.most)return;
- u.alms=true;P.alms=(P.alms||0)+1;P.gold+=a.gold;gainFaith(u.side,a.faith);S.fx.push({side:u.side,x:u.x,y:u.y+26,text:'순례 +'+a.gold+'G · 신앙심 +'+a.faith,col:'#fff3b0',life:1});
+ const a=traitOf(u,'alms'),P=S.p[u.side];if(!a||u.alms)return;
+ u.alms=true;const full=(P.alms||0)>=almsMost(u.side);questStep(u.side,(g,n)=>g.type=='alms'?n+1:n);if(full)return; // 완료시킨 순례자까지는 예전 인원으로 판정
+ P.alms=(P.alms||0)+1;P.gold+=a.gold;gainFaith(u.side,a.faith);S.fx.push({side:u.side,x:u.x,y:u.y+26,text:'순례 +'+a.gold+'G · 신앙심 +'+a.faith,col:'#fff3b0',life:1});
 }
 // 선교의 계시를 완료할 때마다 커지는 거점의 골드. 상대가 완료한 횟수는 알 수 없으므로 지도의 글자(postLabel)에는 내 것만 반영
 const postBoost=side=>1+BOON.post*boon(side,'mission');

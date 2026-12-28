@@ -5,7 +5,7 @@ if(!window.THREE)throw new Error('three') // 3D 라이브러리가 없으면 여
 // 닫아도 왼쪽 창에서 다시 열 수 있고, 시간은 계속 흐름
 let vowOpen=false; // S.vowShown: 이 화면을 마지막으로 저절로 연 라운드
 const pathVows=P=>P.vows.filter(id=>!PATHS.includes(id)); // 두 번째 화면에 보일 맹세
-const goalsHtml=(id,first)=>{const q=QUESTS[id];return goalList(first?q.goals.map(g=>({text:g.text,n:0,of:g.n})):myGoals(id),q.any)+`<span class="prize">🎁 ${q.reward}</span>${q.note?`<span class="note">${q.note}</span>`:''}`};
+const goalsHtml=(id,first)=>{const q=QUESTS[id];return goalList(first?q.goals.map(g=>({text:g.text,n:0,of:g.n})):myGoals(id),q.any)+`<span class="prize">🎁 ${q.reward}</span>${first&&q.spell&&!S.p[0].studied?`<span class="prize">🎁 '${nameOf(q.spell)}' 주문 무료</span>`:''}${q.note?`<span class="note">${q.note}</span>`:''}`};
 const moreBtn=id=>`<button class="more" data-more="1" data-info="${id}">자세히</button>`;
 function pathCard(id){
  const q=QUESTS[id];

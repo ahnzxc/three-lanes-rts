@@ -6,16 +6,18 @@ const energyOf=u=>u.energy||0;
 function addEnergy(u,n){if(UNITS[u.kind].skill&&!(u.silence>0))u.energy=Math.min(ENERGY.max,energyOf(u)+n*(1+gearOf(u,'energy')))}
 const chargeEnergy=(u,dt)=>addEnergy(u,ENERGY.regen*(u.haste>0?SPELLS.haste.rate:1)*dt);
 // 아군이 주문을 쓸 때마다 에너지를 얻는 유닛(비전 검사)
-function attuneAll(side){for(const u of S.units){const n=UNITS[u.kind].attune;if(n&&u.side===side&&u.hp>0&&!stopped(u))addEnergy(u,n)}}
+function attuneAll(side){for(const u of S.units){const n=traitOf(u,'attune');if(n&&u.side===side&&u.hp>0&&!stopped(u))addEnergy(u,n)}}
 function gainEnergy(u){const s=UNITS[u.kind].skill;if(s)addEnergy(u,s.gain[0]+rand(s.gain[1]-s.gain[0]+1))}
 // 환영은 에너지가 차는 것처럼 보이지만 스킬은 쓰지 않음. 정화에 걸린 동안에도 쓰지 못함
 function useSkill(u,foes,towers){
- const s=UNITS[u.kind].skill;if(!s||u.phantom||u.hp<=0||u.silence>0||energyOf(u)<ENERGY.max-1e-6)return;
+ const s=UNITS[u.kind].skill;if(!s||u.phantom||u.hp<=0||u.silence>0||u.hush>0||energyOf(u)<ENERGY.max-1e-6)return;
  const type=Object.keys(SKILLS).find(k=>s[k]);if(SKILLS[type](u,s[type],foes,towers)){u.energy=0;reveal(u)}
 }
 // 스킬 이펙트를 남김. 모양은 skillfx.js의 SKILL_FX, 숫자는 보이는 시간(초). o의 x, y는 이펙트의 중심(없으면 유닛의 자리), tx, ty는 이어지는 곳
-const FX_TIME={aura:1.2,heal:1.1,self:1,raise:1.3,swords:1,hell:1.1,quake:1,mirror:1,empower:1,seize:1.3,echo:1.2,breath:1,pour:.9,pierce:.8,inferno:1.5};
+const FX_TIME={aura:1.2,heal:1.1,self:1,raise:1.3,swords:1,hell:1.1,quake:1,mirror:1,empower:1,seize:1.3,echo:1.2,breath:1,pour:.9,pierce:.8,inferno:1.5,bash:.7,dash:.8,absolve:1.4,devour:1.1};
 function castFx(u,skill,o){S.fx.push({id:newId(),skill,side:u.side,x:u.x,y:u.y,life:FX_TIME[skill],full:FX_TIME[skill],...o});return true}
+// 교황의 스킬이 회복시키는 체력(평균). 가진 신앙심이 많을수록 큼
+const absolveHeal=side=>{const{hp,per,most}=UNITS.pope.skill.absolve;return Math.min(most,hp+per*Math.floor(S.p[side].faith/100))};
 // 자신이나 r 안의 아군이 싸우고 있는지. 전진하는 동안 스킬을 헛되이 쓰지 않게 함
 const engaged=(u,r)=>u.fighting||S.units.some(o=>o.side==u.side&&o.hp>0&&o.fighting&&dist(o,u)<=r);
 // 스킬의 종류마다 효과. 쓸 대상이 없으면 false를 돌려주고, 에너지가 가득 찬 채로 기다림
@@ -27,6 +29,19 @@ const SKILLS={
   const q=S.graves.filter(q=>dist(q,u)<=s.r).sort((a,b)=>dist(a,u)-dist(b,u))[0];if(!q)return false;
   raiseGraves(u.side,[q]);return castFx(u,'raise',{tx:q.x,ty:q.y});
  },
+ // 교황: 다치거나 기절, 속박, 빙결에 걸린 아군이 있어야 씀
+ absolve(u,s){
+  const bad=['stun','root','net','chill'],list=S.units.filter(o=>o.side===u.side&&o.hp>0&&!o.phantom&&!isOrb(o)&&dist(o,u)<=s.r),n=absolveHeal(u.side);
+  if(!list.some(o=>o.hp<o.max-1e-6||bad.some(k=>o[k]>0)))return false;
+  for(const o of list){cleanse(o,bad);const got=healUnit(o,n*dice());if(got)note(o,'+'+Math.ceil(got),'#8df09a')}
+  return castFx(u,'absolve',{r:s.r});
+ },
+ // 무덤 기사: 무덤을 삼켜 회복하고 강해짐. 더 강해질 수 없고 다치지도 않았으면 기다림
+ devour(u,s){
+  const q=S.graves.filter(q=>dist(q,u)<=s.r).sort((a,b)=>dist(a,u)-dist(b,u))[0];if(!q||(u.rage||0)>=s.most&&u.hp>=u.max-1e-6)return false;
+  S.graves=S.graves.filter(o=>o!==q);u.rage=Math.min(s.most,(u.rage||0)+s.atk);const got=healUnit(u,s.hp*dice());if(got)note(u,'+'+Math.ceil(got),'#8df09a');
+  return castFx(u,'devour',{tx:q.x,ty:q.y});
+ },
  swords:(u,s)=>{if(!dropSwords(u,s))return false;const d=ahead(u);return castFx(u,'swords',{n:s.n,tx:u.x+d.x*s.len,ty:u.y+d.y*s.len})}, // faith.js
  hell:(u,s)=>openHell(u,s)&&castFx(u,'hell',{x:S.hells.at(-1).x,y:S.hells.at(-1).y,r:s.r}),
  quake:(u,s)=>openQuake(u,s)&&castFx(u,'quake',{r:s.r}), // golem.js
@@ -34,8 +49,42 @@ const SKILLS={
  empower(u,s){u.shield=(u.shield||0)+s.shield;u.edge=(u.edge||0)+s.crit;return castFx(u,'empower')},
  // 마나 화수분: 진영의 마나를 채움. 마나가 이미 가득하면 에너지가 찬 채로 기다림. 싸우지 않을 때도 바로 씀
  pour(u,s){const[lo,hi]=s.mana,got=gainPool(u.side,lo+rand(hi-lo+1));if(!got)return false;questWell(u.side,got);note(u,'마나 +'+got,'#8fc8ff');return castFx(u,'pour')},
- mirror:makePhantom,seize,echo,breath:openBreath,pierce,inferno:(u,s,foes,towers)=>inferno(u,s,towers) // openBreath는 craft.js, pierce는 hunt.js
+ mirror:makePhantom,seize,echo,bash,dash,breath:openBreath,pierce,inferno:(u,s,foes,towers)=>inferno(u,s,towers) // openBreath는 craft.js, pierce는 hunt.js
 };
+// 중갑 보병: 겨눈 적을 방패로 밀쳐 기절시킴. 이미 기절하거나 자는 적이면 바로 앞의 다른 적을 고르고, 없으면 기다림. 피해는 없음. 건물, 본부, 드래곤에는 쓰지 못함
+function bash(u,{time},foes){
+ if(!u.fighting||u.whirl>0)return false;
+ const ok=f=>f.hp>0&&!!UNITS[f.kind]&&!stopped(f)&&gapTo(u,f)<=UNITS[u.kind].range+4,t=u.at&&!u.at.neutral&&ok(u.at)?u.at:foes.filter(ok).sort((a,b)=>gapTo(u,a)-gapTo(u,b))[0];if(!t)return false;
+ u.face={x:t.x,y:t.y};daze(u.side,t,'stun',time);reveal(t);mark(t,'blunt',{from:u,res:'hard',w:1.3,side:u.side});
+ return castFx(u,'bash',{by:u.id,tx:t.x,ty:t.y});
+}
+// 기사의 돌파: 적이 가장 많이 겹치는 쪽으로 돌진해, 마지막으로 벤 적의 바로 뒤에서 멈춤. 적 설치물과 본부는 뚫지 못하고 그 앞에서 멈춤
+// 위치 사수로 멈춘 동안, 속박되거나 휠윈드를 도는 동안에는 쓰지 않음. 싸우기 전에도 적이 닿으면 바로 씀. 공중 유닛은 맞지 않음
+function dash(u,{len:L,half,dmg,least},foes,towers){
+ if(u.stand||u.root>0||u.whirl>0||u.chest)return false;
+ const seen=foes.filter(f=>f.hp>0&&UNITS[f.kind]),walls=towers.filter(t=>t.side!==u.side&&t.dir&&t.lane===u.lane&&t.hp>0&&!t.build),base=S.p[1-u.side].base;
+ const on=(f,x,y,stop)=>{const a=(f.x-u.x)*x+(f.y-u.y)*y;return a>0&&a<=stop&&Math.abs((f.x-u.x)*y-(f.y-u.y)*x)<=half+f.r};
+ let best=null;
+ for(const f of seen){
+  const d=dist(u,f);if(d<1||d>L)continue;const x=(f.x-u.x)/d,y=(f.y-u.y)/d;let cap=Infinity;
+  for(const w of walls){const v=x*w.dir.x+y*w.dir.y,far=-along(w,u);if(v*far>0)cap=Math.min(cap,far/v-(wallT(w)+u.r+2)/Math.abs(v))}
+  const a=(base.x-u.x)*x+(base.y-u.y)*y,o=(base.x-u.x)*y-(base.y-u.y)*x,q=(base.r+u.r+2)**2-o*o;if(a>0&&q>0)cap=Math.min(cap,a-Math.sqrt(q));
+  if(u.lane===LOW.lane){const end=LOW_MID+LOW.gate-LOW.thick-u.r-1;for(let n=0;n<=L+40;n+=4)if(lowDeep(u.side,{x:u.x+x*n,y:u.y+y*n})>end){cap=Math.min(cap,n-4);break}} // 아랫길의 상대 관문 앞까지만
+  const n=seen.filter(f=>on(f,x,y,Math.min(L,cap))).length;if(cap>0&&n>=least&&(!best||n>best.n||n===best.n&&d<best.d))best={n,d,x,y,cap};
+ }
+ if(!best)return false;
+ const{x,y,cap}=best,hits=S.units.filter(f=>f.side!==u.side&&f.hp>0&&canHit(u,f)&&on(f,x,y,Math.min(L,cap))).map(f=>({f,a:(f.x-u.x)*x+(f.y-u.y)*y})),go=Math.min(cap,Math.max(...hits.map(h=>h.a+h.f.r))+u.r+4);
+ let to={x:u.x+x*go,y:u.y+y*go};
+ if(!(u.lane===LOW.lane&&inRing(to))){const q=onLane(u.lane,to),d=dist(q,to),wide=32*laneK(u.lane);if(d>wide)to={x:q.x+(to.x-q.x)*wide/d,y:q.y+(to.y-q.y)*wide/d}} // 길이 꺾이는 곳에서 길 밖으로 나가지 않게
+ u.dash={from:{x:u.x,y:u.y},to,go,s:0,dmg:skillDmg(u,dmg),hits};note(u,'돌파!','#dfe9ff');return castFx(u,'dash',{by:u.id,tx:to.x,ty:to.y});
+}
+// 돌진하는 동안: 지나가는 순간 벰. 기절, 속박, 달아남으로 끊기면 아직 지나지 않은 적은 맞지 않음
+function dashStep(u,dt){
+ const D=u.dash,{from,to}=D;D.s=Math.min(D.go,D.s+UNITS[u.kind].skill.dash.speed*dt);const k=D.s/D.go;
+ u.x=from.x+(to.x-from.x)*k;u.y=from.y+(to.y-from.y)*k;u.face={x:to.x+(to.x-from.x),y:to.y+(to.y-from.y)};u.fighting=true;
+ for(const h of D.hits)if(!h.done&&(h.a<=D.s+u.r||k>=1)){h.done=true;scorch(h.f,D.dmg,true,'',{k:'slash',from,side:u.side})}
+ if(k>=1)u.dash=null;
+}
 // 이단심문관: 상대가 이번 라운드에 쓴 주문 중 하나를 1회용으로 얻음. 다음 턴이 시작되면 사라짐(startTurn). 이미 가지고 있거나 얻을 주문이 없으면 에너지가 찬 채로 기다림
 // 성국이 쓸 수 없는 주문은 제외: 골렘 창조(소모할 골렘이 없음), 절대선이나 금기의 맹세를 완료해 막힌 주문
 function seize(u){
@@ -72,13 +121,13 @@ function phantomOf(t,m){
 }
 // 학회의 '비전 연마': 차원문, 공간 이동, 시간 가속, 투명화의 영향을 받은 유닛마다 거울 환술사의 것과 같은 환영을 하나 만듦. 환영과 명왕신은 제외
 function mirage(u){
- if(!arcane(u.side)||u.phantom||u.hp<=0||UNITS[u.kind].star)return;
+ if(!arcane(u.side)||u.phantom||u.hp<=0||UNITS[u.kind].star||UNITS[u.kind].dart)return;
  const p=phantomOf(u,UNITS.mirror.skill.mirror);S.fx.push({side:u.side,x:p.x,y:p.y,r:p.r+14,life:.6,line:'#d9c8ff',fill:'#b48cff66'});
 }
 // 거울 환술사: 가까운 아군부터 환영을 만듦. '비전 연마'를 완료하면 쓸 때마다 ARCANA.twin의 확률로 1기 대신 2기를 만들고, 아군이 모자라면 같은 아군의 환영을 더 만듦. 공격하지 않고, 시간이 지나면 사라짐. 명왕신은 고르지 않음
 function makePhantom(u,m){
  if(!engaged(u,m.r))return false;
- const list=S.units.filter(o=>o!==u&&o.side==u.side&&o.hp>0&&!o.phantom&&!UNITS[o.kind].star&&dist(o,u)<=m.r).sort((a,b)=>dist(a,u)-dist(b,u));if(!list.length)return false;
+ const list=S.units.filter(o=>o!==u&&o.side==u.side&&o.hp>0&&!o.phantom&&!UNITS[o.kind].star&&!UNITS[o.kind].dart&&dist(o,u)<=m.r).sort((a,b)=>dist(a,u)-dist(b,u));if(!list.length)return false;
  for(let i=0,n=arcane(u.side)&&Math.random()<ARCANA.twin?2:1;i<n;i++){const p=phantomOf(list[i%list.length],m);castFx(u,'mirror',{tx:p.x,ty:p.y})}
  return true;
 }
