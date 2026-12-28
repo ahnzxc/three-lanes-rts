@@ -232,7 +232,7 @@ const TACTICS={
 const ELEMENTS={fire:{name:'화염',col:'#ff9d5c'},ice:{name:'냉기',col:'#8fe3ff'},arcane:{name:'비전',col:'#c9b0ff'}},OVERLOAD={base:.5,max:4};
 // uses: 한 라운드에 쓸 수 있는 횟수 (game.js의 spellLeft). 마나를 쓰는 학회의 주문에는 없음
 const SPELLS={
- fire:{name:'화염구',mana:15,el:'fire',r:40,dmg:50,raze:80,vsChill:2,fall:1,sight:true, // fall: 떨어지는 데 걸리는 시간(초). 땅에 닿을 때 피해를 줌. raze: 건물과 본부에 주는 피해. vsChill: 빙결에 걸린 적에게 주는 피해 배수. sight: 떨어질 때까지 시야가 이어져야 함
+ fire:{name:'화염구',mana:15,el:'fire',r:55,dmg:50,raze:80,vsChill:2,fall:1,sight:true, // fall: 떨어지는 데 걸리는 시간(초). 땅에 닿을 때 피해를 줌. raze: 건물과 본부에 주는 피해. vsChill: 빙결에 걸린 적에게 주는 피해 배수. sight: 떨어질 때까지 시야가 이어져야 함
 line:'#ffd27a',fill:'#ff9d2e99'},
  rush:{name:'전력 질주',uses:4,r:100,ally:true,time:4,speed:1.5,line:'#a8ffb0',fill:'#4fdc6a66'},
  // 돌격 진형: time초(실제 값) 동안 기본 공격력이 근접 유닛은 +atk.near, 원거리 유닛은 +atk.far (game.js의 atkOf)
