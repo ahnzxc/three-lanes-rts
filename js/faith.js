@@ -80,7 +80,7 @@ function cursed(side,k,x,y){
  return list.filter(t=>t.hp>0&&dist(t,at)<sp.r+t.r&&seenBy(eye,t)&&!nulled(side,t)).sort((a,b)=>dist(a,at)-dist(b,at))[0]||null;
 }
 // 성국 주문과 마나탄의 이펙트를 남김. 모양과 소리는 ritefx.js, 숫자는 보이는 시간(초. 배속과 관계없이 같음). on: 따라다닐 유닛의 id
-const RITE_TIME={bless:1.4,curse:1.5,heal:1.9,recover:1.8,ascend:1.9,soul:2,sanctum:2,banish:1.6,banished:1.5,nullify:1.8,raise:1.6,risen:1.7,wither:1.8,rot:1.8,sacrifice:2,dream:2.3,purge:1.5,purged:1.5,shield:1.5,shielded:1.7,charge:1.4,charged:1.2,boltHit:.8,netShot:.8,netted:1.2,oil:1.3,plague:1.6,plagued:1.3,decoy:1.5,stargaze:1.4,stargazed:2,vanish:1.4,vanished:1.1,bell:1.7,avenge:.55,unseal:2.2,awaken:1.3,reseal:1.5,hush:1.5,judgment:1.9,freed:1.2,relic:1.4,pulse:.9,boltArc:.45,chain:.9,chainArc:.95};
+const RITE_TIME={aegis:1.6,bless:1.4,curse:1.5,heal:1.9,recover:1.8,ascend:1.9,soul:2,sanctum:2,banish:1.6,banished:1.5,nullify:1.8,raise:1.6,risen:1.7,wither:1.8,rot:1.8,sacrifice:2,dream:2.3,purge:1.5,purged:1.5,shield:1.5,shielded:1.7,charge:1.4,charged:1.2,boltHit:.8,netShot:.8,netted:1.2,oil:1.3,plague:1.6,plagued:1.3,decoy:1.5,stargaze:1.4,stargazed:2,vanish:1.4,vanished:1.1,bell:1.7,avenge:.55,unseal:2.2,awaken:1.3,reseal:1.5,hush:1.5,judgment:1.9,freed:1.2,relic:1.4,pulse:.9,boltArc:.45,chain:.9,chainArc:.95};
 function castRite(rite,side,x,y,r,on,more){const full=RITE_TIME[rite]*(S.pvp?1:speed||1);S.fx.push({id:newId(),rite,side,x,y,r,life:full,full,...(on?{on}:{}),...more})}
 // 축복과 저주가 쓴 뒤 시간이 지나 효과를 냄
 // 화염 장벽이 가로지르는 길의 방향. S.hells에 dir이 있으면 원이 아니라 길을 가로지르는 네모 범위

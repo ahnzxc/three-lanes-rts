@@ -240,6 +240,11 @@ function drawBound(u,now){
  for(let i=0;i<4;i++){const a=i*Math.PI/2+.78,sh=Math.sin(now*1.7+i)*2*k,b=up(u.x+Math.cos(a)*R,u.y+Math.sin(a)*R,0),t=up(u.x,u.y,44+sh);g.setLineDash([6*fxPx,3*fxPx]);g.lineWidth=Math.max(1.5,4.5*fxPx);g.strokeStyle='#1b2029';g.beginPath();g.moveTo(b.x,b.y);g.lineTo(t.x,t.y);g.stroke();g.lineWidth=Math.max(1,2.6*fxPx);g.strokeStyle=k>.7?'#ff9d5a':'#aab4c3';g.stroke()}
  g.setLineDash([]);glow(up(u.x,u.y,34),(16+26*k)*(1+.1*Math.sin(now*.6)),'255,90,40',.25+.4*k);g.restore();
 }
+// 본부 방벽이 발동하는 순간: 여섯모꼴 푸른 막이 솟아 본부를 감싸고 빛이 퍼짐
+RITE_FX.aegis=(f,k)=>{const o=easeOut(k*3.5),p=up(f.x,f.y,34),R=f.r*fxPx*(.6+.4*o);fade((1-k)*2);
+ ring(f.x,f.y,f.r*(.5+.9*easeOut(k*1.6)),'#cfe8ff','#5aa8ff33');sigil(f.x,f.y,f.r*o,6,2,k*.8,'#9fd0ff',2.6);
+ const q=g.createRadialGradient(p.x,p.y,R*.2,p.x,p.y,R);q.addColorStop(0,'rgba(120,190,255,.05)');q.addColorStop(.75,'rgba(90,168,255,.22)');q.addColorStop(1,'rgba(200,230,255,.8)');
+ const six=[0,1,2,3,4,5].map(i=>({x:p.x+Math.cos(i*Math.PI/3)*R,y:p.y+Math.sin(i*Math.PI/3)*R*.9}));path(six,q);g.beginPath();six.forEach((a,i)=>i?g.lineTo(a.x,a.y):g.moveTo(a.x,a.y));g.closePath();g.strokeStyle='#e4f3ff';g.lineWidth=Math.max(1.5,3*fxPx);g.stroke();glow(p,R*.8*(1-k),'150,205,255',.5)};
 function drawRite(f,vis){
  if(!has(RITE_FX,f.rite))return;const o=f.on&&S.units.find(u=>u.id===f.on);if(o&&(!o.side||vis(o)))f={...f,x:o.x,y:o.y};
  playSkill(f,f.rite,RITE_SOUNDS);setFxPx(f);g.save();RITE_FX[f.rite](f,clamp01(1-f.life/f.full));g.restore();
@@ -287,6 +292,7 @@ Object.assign(RITE_SOUNDS,{
  oil({tone,noise},r){noise({f:500,to:160,dur:.7,vol:.4,rise:.08});for(let i=0;i<6;i++)tone({f:150+(i*53)%120,to:290+(i*71)%160,at:(.08+i*.09)*r,dur:.1,vol:.18})},
  plague({tone,noise},r){[92,97.5].forEach(f=>tone({f,to:f*.85,type:'sawtooth',dur:1.1,vol:.12,rise:.15,cut:520,wobble:[6,6]}));for(let i=0;i<5;i++)tone({f:240+(i*83)%200,to:430+(i*61)%150,at:i*.12*r,dur:.1,vol:.14});noise({f:1800,to:500,pass:'bandpass',q:3,dur:.8,vol:.16,rise:.2})},
  decoy({tone},r){[523,622,784,1047].forEach((f,i)=>{tone({f,at:i*.07*r,dur:.7,vol:.09,wobble:[8,6]});tone({f:f*1.01,at:(i*.07+.12)*r,dur:.5,vol:.05})})},
+ aegis({tone,noise},r){tone({f:150,to:62,dur:.7*r,vol:.42});noise({f:900,to:4200,pass:'bandpass',q:2,dur:.4*r,vol:.22,rise:.05});[330,494,659,988].forEach((f,i)=>tone({f,at:i*.05*r,dur:.9-i*.12,vol:.12,wobble:[6,5]}))},
  stargaze({tone},r){[392,587,880,1175].forEach((f,i)=>tone({f,to:f*1.06,at:i*.09*r,dur:.8,vol:.08,wobble:[5,5]}))},
  stargazed({tone,noise},r){noise({f:1500,to:7000,pass:'bandpass',q:2,dur:.5,vol:.18,rise:.02});[1175,1568,1976,2349,3136].forEach((f,i)=>tone({f,at:i*.06*r,dur:1-i*.1,vol:.08}))},
  vanish({tone,noise},r){noise({f:3200,to:500,pass:'bandpass',q:2,dur:.8,vol:.2,rise:.15});[1047,784,587,440].forEach((f,i)=>tone({f,at:i*.08*r,dur:.5,vol:.08,wobble:[7,8]}))},

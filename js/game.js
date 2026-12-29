@@ -23,7 +23,7 @@ function reset(){
  // grown: 본부가 이번 게임에서 얻은 체력. 공성탑의 체력에 더해짐 (siege.js)
  // grace: 이번 게임에서 얻은 신앙심의 합 (써도 줄지 않음). verdict: '심판'을 쓴 뒤 얻은 신앙심
  // nation: 고른 세력 (고르기 전에는 null). mana: 학회가 주문에 쓰는 진영의 마나 (유닛의 에너지 u.energy와는 별개). last: 마지막으로 쓴 주문의 속성 (과부하 판정용, 라운드가 끝나면 지워짐)
- const side=(n)=>({nation:null,gold:GOLD[0],roster:[],towers:[],stacks:0,rank:0,mana:0,last:null,heat:0,quests:{},faith:0,path:null,vows:[],reroll:0,grace:0,verdict:0,boons:{},muster:false,disarm:false,fell:false,genesis:0,gates:[],used:[],recent:null,loan:null,surge:false,free:null,log:[],tried:[],casts:{},rest:{},spellPaid:{},studied:false,gift:null,items:[],hoard:null,spied:[],grown:0,eye:0,blood:0,fallen:[],spells:Object.fromEntries(Object.keys(SPELLS).map(k=>[k,[]])),base:{side:n,hp:1500,max:1500,r:50,x:n?HI:LO,y:n?LO:HI,cd:0,base:true}});
+ const side=(n)=>({nation:null,gold:GOLD[0],roster:[],towers:[],stacks:0,rank:0,mana:0,last:null,heat:0,quests:{},faith:0,path:null,vows:[],reroll:0,grace:0,verdict:0,boons:{},muster:false,disarm:false,fell:false,wall:0,owed:0,went:false,genesis:0,gates:[],used:[],recent:null,loan:null,surge:false,free:null,log:[],tried:[],casts:{},rest:{},spellPaid:{},studied:false,gift:null,items:[],hoard:null,spied:[],grown:0,eye:0,blood:0,fallen:[],spells:Object.fromEntries(Object.keys(SPELLS).map(k=>[k,[]])),base:{side:n,hp:1500,max:1500,r:50,x:n?HI:LO,y:n?LO:HI,cd:0,base:true}});
  // waiting: 세력을 고르는 중. graves: 성국 유닛이 죽은 자리의 무덤
  // pvp: 다른 플레이어와 대전 중. ready: PvP에서 준비 완료를 누른 진영. lose: 본부가 파괴된 진영
  // posts: 거점(POSTS)마다 차지한 진영(owner)과 각 진영이 알고 있는 주인(known). 없으면 null. paid: 마지막으로 골드를 받은 진영, run: 그 진영이 이어서 받은 횟수, looted: 진영마다 마지막으로 탈환 보상을 받은 턴
@@ -134,7 +134,7 @@ function startRound(){
  S.phase='round';S.turn=0;sel=drag=null;S.graves=[];S.sanctums=[];S.ready=[false,false];S.scout=[false,false];
  S.p.forEach(P=>{[...P.towers,P.base].forEach(t=>t.rot=t.chill=t.flame=0)}); // 지난 라운드에 붙은 불, 부패, 빙결은 사라짐
  let m='라운드 시작! 반투명 유닛을 끌면 다음 턴의 길을 바꾸거나 팔 수 있습니다. 라운드 중에도 유닛, 구조물, 주문을 살 수 있습니다('+(RUSH_PRICE-100)+'% 비쌈).';
- if(S.round==1)m+=' 윗길과 가운데 길의 거점은 마지막으로 통과한 유닛의 진영이 차지합니다.';
+ if(S.round==1)m+=' 윗길과 가운데 길의 거점은 마지막으로 통과한 유닛의 진영이 차지합니다. 이번 라운드에는 한 턴에 '+AEGIS.cap+'을 넘는 피해를 받은 본부를 방벽이 지킵니다.';
  denRound();if(S.round==2){spawnDragon();m='라운드 시작! 아랫길 한가운데에 용이 잠들어 있습니다. 양쪽 둥지의 비늘갉이가 모두 쓰러지면 깨어납니다. 비늘갉이의 알을 본부로 가져오면 우리 편이 됩니다.'}
  for(const side of[0,1])tell(side,(late[side]?"맹세를 고르지 않아 '균형'으로 정해졌습니다. ":'')+m);startTurn();
 }
@@ -150,7 +150,7 @@ function startTurn(){
  if(S.turn>1&&!S.pvp)aiTurn();
  for(const side of[0,1]){shiftTurn(side);guardTurn(side)} // 천왕성의 강화가 먼저
  for(let side=0;side<2;side++){
-  const P=S.p[side],before=S.units.length;P.disarm=P.fell=false;P.alms=0;P.loan=null; // 쓰지 않은 1회용 주문은 사라짐
+  const P=S.p[side],before=S.units.length;P.disarm=P.fell=false;P.wall=0;P.alms=0;P.loan=null; // 쓰지 않은 1회용 주문은 사라짐
   const works=P.towers.filter(built); // 짓는 중인 건물은 작동하지 않음
   const paid=!P.muster; // 총동원령이 켜져 있으면 턴마다 받는 기본 골드가 없음 (거점과 건물의 골드는 그대로 받음)
   if(paid)P.gold+=TURN_GOLD;note(P.base,paid?'+'+TURN_GOLD+'G':'총동원: 기본 골드 없음',paid?'#f2c14e':'#ffb36b');
@@ -285,14 +285,25 @@ function endRound(){
  S.units=[]; // 아랫길에서 기다리던 유닛은 돌아감
  sel=drag=null;S.phase='prep';S.round++;S.t=PREP;S.turn=0;aim=false;S.hells=[];S.chips=[];S.bushes=[];S.orders=[];S.falls=[];S.stones=[];S.shells=[];S.nulls=[];S.sights=[];S.flights=[];
  S.posts.forEach(p=>{p.paid=null;p.run=0}); // 윗길 거점의 골드는 다시 처음부터
- S.p.forEach(P=>{P.gold+=GOLD[S.round-1];P.last=null;P.heat=0;P.disarm=P.fell=false;P.gates=[];P.used=[];P.casts=keepCasts(P);P.loan=null;P.hoard=null;P.fallen=[];P.spied=[];P.towers.forEach(t=>{t.numb=0;t.shift=false;t.aim=t.pour=null;t.heat=t.struck=0;if(t.build)finishBuild(t)})});spellRest(0,Infinity);spellRest(1,Infinity);vowPrep(0);vowPrep(1); // 건물의 체력은 회복되지 않고 그대로 이어짐. 짓던 것은 준비 시간에 마저 지은 것으로 보고 완성됨
+ const spoils=S.p.map(P=>P.owed);S.p.forEach(P=>{P.gold+=GOLD[S.round-1]+P.owed;P.owed=P.wall=0;P.went=false;P.last=null;P.heat=0;P.disarm=P.fell=false;P.gates=[];P.used=[];P.casts=keepCasts(P);P.loan=null;P.hoard=null;P.fallen=[];P.spied=[];P.towers.forEach(t=>{t.numb=0;t.shift=false;t.aim=t.pour=null;t.heat=t.struck=0;if(t.build)finishBuild(t)})});spellRest(0,Infinity);spellRest(1,Infinity);vowPrep(0);vowPrep(1); // 건물의 체력은 회복되지 않고 그대로 이어짐. 짓던 것은 준비 시간에 마저 지은 것으로 보고 완성됨
  if(!S.pvp)aiShop();
- for(let side=0;side<2;side++)tell(side,S.round+'라운드 준비 시간입니다. 골드가 지급되었습니다.'+(S.round==2?' 이제 아랫길에도 유닛을 보낼 수 있습니다.':'')+(guardText()?` 이번 라운드에는 양쪽 본부가 받는 피해가 ${guardText()} 줄어듭니다.`:'')+(NATIONS[S.p[side].nation].tiers[S.round-1]?' '+S.round+'티어가 해금되었습니다.':''));
+ for(let side=0;side<2;side++)tell(side,S.round+'라운드 준비 시간입니다. 골드가 지급되었습니다.'+(spoils[side]?` 방벽 보상 ${spoils[side]}골드도 받았습니다.`:'')+(S.round==2?' 이제 아랫길에도 유닛을 보낼 수 있습니다.':'')+(guardText()?` 이번 라운드에는 양쪽 본부가 받는 피해가 ${guardText()} 줄어듭니다.`:'')+(NATIONS[S.p[side].nation].tiers[S.round-1]?' '+S.round+'티어가 해금되었습니다.':''));
 }
+// 본부 방벽. P.wall: 이번 턴에 본부가 받은 피해(줄이기 전), P.owed: 상대의 방벽을 넘어 벌어 둔 골드
+const aegisOn=()=>S.phase=='round'&&S.round<=AEGIS.round,aegisGold=()=>Math.max(0,AEGIS.gold-AEGIS.less*(S.turn-1));
+// 방벽을 거친 뒤의 피해. 상태는 바꾸지 않음
+function aegisCut(side,d){if(!aegisOn())return d;const free=Math.min(d,Math.max(0,AEGIS.cap-S.p[side].wall));return free+(d-free)*AEGIS.left}
+function aegisHit(side,d){
+ if(!aegisOn()||!(d>0))return d;const P=S.p[side],Q=S.p[1-side],n=aegisCut(side,d),was=P.wall;P.wall+=d;
+ if(was<AEGIS.cap&&P.wall>=AEGIS.cap){const g=aegisGold();Q.owed+=g;castRite('aegis',side,P.base.x,P.base.y,P.base.r+34);
+  S.fx.push({side:1-side,x:P.base.x,y:P.base.y-60,text:'방벽 보상 +'+g+'G',col:'#f2c14e',life:1});
+  tell(1-side,`상대 본부의 방벽이 발동했습니다. 이번 턴에는 피해가 ${Math.round(100-100*AEGIS.left)}% 줄어듭니다. 다음 준비 시간에 ${g}골드를 받습니다(모두 ${Q.owed}골드).`);
+  tell(side,`우리 본부의 방벽이 발동해 이번 턴에 받는 피해가 ${Math.round(100-100*AEGIS.left)}% 줄어듭니다. 상대는 다음 준비 시간에 ${g}골드를 받습니다.`)}
+ return n}
 // 모든 피해가 거치는 곳. 자던 유닛은 깨어남. 성벽은 피해가 줄어듦. 줄어든 피해를 방어막이 체력보다 먼저 받음
 // n: 주사위를 굴리기 전의 피해(빗나감, 강타, 저항 등은 이미 곱한 것), k: 주사위 배수(dice). 성벽의 감소는 주사위보다 먼저 빼서 평균이 이전과 비슷하게 함. 준 피해를 돌려줌
 function hurt(t,n,k=1){
- const b=BUILDINGS[t.kind];if(b&&b.armor&&!t.build)n=Math.max(0,n-b.armor);let d=n*k;t.sleep=0;if(b&&d>0)t.struck=BUILD.calm;if(d>0)reveal(t);if(t.rot>0)d*=SPELLS.rot.weak;if(b)d*=spyHit(t);if(t.base)d*=baseGuard();if(t.solo&&lone(t))d*=SOLO.guard;if(UNITS[t.kind]?.magic&&nulled(t.side,t))d*=SPELLS.nullify.magic;if(t.asleep)return 0;if(t.neutral&&d>0){if(t.den)t.mad=GNAWER.mad;else{rouse(t);d*=scaleOf(t)}} // 잠든 드래곤은 무적
+ const b=BUILDINGS[t.kind];if(b&&b.armor&&!t.build)n=Math.max(0,n-b.armor);let d=n*k;t.sleep=0;if(b&&d>0)t.struck=BUILD.calm;if(d>0)reveal(t);if(t.rot>0)d*=SPELLS.rot.weak;if(b)d*=spyHit(t);if(t.base)d=aegisHit(t.side,d*baseGuard());if(t.solo&&lone(t))d*=SOLO.guard;if(UNITS[t.kind]?.magic&&nulled(t.side,t))d*=SPELLS.nullify.magic;if(t.asleep)return 0;if(t.neutral&&d>0){if(t.den)t.mad=GNAWER.mad;else{rouse(t);d*=scaleOf(t)}} // 잠든 드래곤은 무적
  const s=t.shield>0?Math.min(t.shield,d):0;if(s){t.shield-=s;if(t.spark>0)t.spark=Math.max(0,t.spark-s)} // 시간이 지나면 사라질 방어막부터 줄어듦
  t.hp-=d-s;if(d>0&&b&&b.mend)t.calm=0;return d;
 }

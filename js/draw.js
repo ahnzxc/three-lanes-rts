@@ -21,6 +21,8 @@ function drawTail(f){
  g.globalAlpha=1;g.lineCap='butt';
 }
 const headOf=u=>u.kind=='wyrm'?2.75:u.kind=='gnawer'?2*gnawerSize():(HEAD[u.kind]-liftOf(u.kind)+(airUnit(u)?AIR_H:0))*unitSize(); // 체력 막대 높이
+// 본부 아래의 방벽 표시: 이번 턴에 받은 피해와 지금 넘기면 공격한 쪽이 벌 골드. 발동했으면 줄어드는 비율
+const aegisLines=P=>!aegisOn()?[]:[P.wall>=AEGIS.cap?['방벽 발동 -'+Math.round(100-100*AEGIS.left)+'%','#8fd0ff']:[`방벽 ${Math.floor(P.wall)}/${AEGIS.cap} · ${aegisGold()}G`,'#a9d4ff']];
 function text(t,x,y,size=12,col='#fff'){if(WIDE)size*=1.35;g.fillStyle=col;g.font='bold '+size+'px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(t,x,y)}
 function circle(c,x,y,r){const n=WIDE?72:24;c.beginPath();for(let i=0;i<=n;i++){const a=i/n*Math.PI*2,p=scr(x+Math.cos(a)*r,y+Math.sin(a)*r,.15);i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y)}}
 function ring(x,y,r,stroke,fill){circle(g,x,y,r);
@@ -486,8 +488,8 @@ function draw(){
  for(const P of S.p)for(const t of P.towers)if(BUILDINGS[t.kind].doom&&t.lane!==null&&!t.build&&(!t.side||vis(t)))label(t,3.2*buildingSize(t.kind),'중첩 '+(t.stock||0)+' · 피해 '+Math.round(stoneDmg(t))); // 시련의 토성: 상대의 것도 보이면 표시
  for(const t of S.p[0].towers)if(t.pupils>0&&t.lane!==null)label(t,2.3*buildingSize(t.kind),BUILDINGS[t.kind].work?'장인':'종자 '+t.pupils+'명');
  for(const P of S.p){const b=P.base,p=scr(b.x,b.y+62,.2);g.fillStyle='#000b';const s=WIDE?1.35:1;g.fillRect(p.x-21*s,p.y-8*s,42*s,16*s);text(Math.max(0,Math.ceil(b.hp)),p.x,p.y,12,COL[b.side]);
-  const lines=[guardText()&&['피해 -'+guardText(),'#a9d4ff'],disarmed(b.side)&&['공격 불가','#ffb36b']].filter(Boolean); // 라운드에 따른 피해 감소, 왕실 보병이 출격한 턴
-  lines.forEach(([m,c],i)=>{const y=p.y+(10+18*i)*s;g.fillStyle='#000b';g.fillRect(p.x-30*s,y,60*s,16*s);text(m,p.x,y+8*s,12,c)})}
+  const lines=[...aegisLines(P),guardText()&&['피해 -'+guardText(),'#a9d4ff'],disarmed(b.side)&&['공격 불가','#ffb36b']].filter(Boolean); // 라운드에 따른 피해 감소, 왕실 보병이 출격한 턴
+  lines.forEach(([m,c],i)=>{const y=p.y+(10+18*i)*s;g.font='bold '+12*s+'px system-ui,sans-serif';const w=Math.max(60*s,g.measureText(m).width+10*s);g.fillStyle='#000b';g.fillRect(p.x-w/2,y,w,16*s);text(m,p.x,y+8*s,12,c)})}
  for(const P of S.p)if(P.genesis>0&&(!P.base.side||vis(P.base))){ring(P.base.x,P.base.y,P.base.r+20,'#fff3b0','#fff3b033');label({x:P.base.x,y:P.base.y-90},.3,'만물 창조 '+Math.ceil(P.genesis)+'초')}
  for(const f of S.fx){
   if(f.miracle||f.trove||f.clash)continue; // 기적은 모든 것 위에 그림 (miraclefx.js)

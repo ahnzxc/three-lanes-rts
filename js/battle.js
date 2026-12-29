@@ -190,6 +190,12 @@ function enroll(){
 function spillCrew(towers){
  for(const t of towers)if(t.hp<=0&&t.pupils>0)for(let i=0;i<t.pupils;i++)sortie(t.side,guild(t).from,t.lane,t.x+rand(31)-15,t.y+rand(31)-15);
 }
+// 1, 2라운드의 마지막 턴에 본부를 GOHOME초 동안 공격한 유닛은 철수(u.went). 죽은 것으로 세지 않음. 다음 출격이 없는 본부가 무너질 때까지 맞는 것을 막음
+function goHomeStep(u,dt){
+ if(!u.at||!u.at.base||!locked()||(u.siegeT=(u.siegeT||0)+dt)<GOHOME-1e-6)return false;
+ u.went=true;S.fx.push({side:u.side,x:u.x,y:u.y,text:'철수',col:'#cfe3ff',life:1});const P=S.p[u.side];
+ if(!P.went){P.went=true;tell(u.side,`마지막 턴에 상대 본부를 ${GOHOME}초 동안 공격한 유닛은 철수합니다.`)}
+ return true}
 // 유닛의 공격 한 번. 대마법사는 cycle의 마법을 차례로 사용
 function attack(u,tg,foes,far){
  if(UNITS[u.kind].volley){volley(u,tg);return} // 공성탑 (siege.js)
@@ -293,7 +299,7 @@ function step(dt){
   const inReach=()=>!!(tg&&best<=(tg.base||tg.neutral?Math.min(far,GAP_MAX):far)),foe=grudgeOf(u,towers,far);
   if(foe&&(u.razing||!inReach())){tg=foe;best=gapTo(u,foe)} // 사거리 안의 다른 적과 싸우는 동안에는 바꾸지 않음. razing: 이미 그 건물을 공격하던 중
   const loot=raidOf(u,towers);if(loot){tg=loot;best=gapTo(u,loot)} // 마차에서 내린 병사는 가까운 건물부터
-  u.fighting=inReach();u.razing=u.fighting&&tg===foe;u.at=u.fighting?tg:null;useSkill(u,open,towers);if(u.dash)continue;
+  u.fighting=inReach();u.razing=u.fighting&&tg===foe;u.at=u.fighting?tg:null;if(goHomeStep(u,dt))continue;useSkill(u,open,towers);if(u.dash)continue;
   if(u.fighting&&st.blast){if(u.hp>0)explode(u,towers);continue}
   if(u.fighting){u.face=tg;if(u.cd<=0&&!u.phantom&&!spin)attack(u,tg,foes,far);trail(u,tg,far,dt);continue}
   if(traitOf(u,'fix')&&repair(u,towers,dt))continue; // 사거리 안에 적이 있으면 먼저 싸움
@@ -323,7 +329,7 @@ function step(dt){
  enroll();spillCrew(towers);wagonStep();orbStep(dt);spyStep();
  dropChests();
  gainStacks();questNear();starMana();siphonMana();plagueSpread();bellMourn(towers);leaveGraves();mourn();splitGolems();emberRise();thornsLeft();relicStep();unsealStep();razed(towers);
- S.units=S.units.filter(u=>u.hp>0);
+ S.units=S.units.filter(u=>u.hp>0&&!u.went);
  S.p.forEach(P=>{for(const t of P.towers)if(t.hp<=0&&!BUILDINGS[t.kind].summon)P.fallen.push({kind:t.kind,lane:t.lane,x:homeOf(t).x,y:homeOf(t).y,dir:t.dir});P.towers=P.towers.filter(t=>t.hp>0)}); // fallen: 용의 허물
  wardStep(dt);
  const a=S.p[0].base.hp<=0,b=S.p[1].base.hp<=0;

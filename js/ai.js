@@ -328,7 +328,7 @@ function aiCast(watch){
  use('fire',foes.filter(u=>u.fighting||stopped(u)),SPELLS.fire.r,3);
  use('firewall',foes.filter(u=>foes.some(o=>o.lane===u.lane&&(o.fighting||stopped(o))&&dist(o,u)<SPELLS.firewall.wide)),SPELLS.firewall.wide,6); // 싸우느라 5초 뒤에도 그 자리에 있을 무리에게. 마나가 넉넉해도 6명 이상일 때만
  // 건물: 여럿이 모여 있거나 아군이 공격하고 있을 때. 본부는 화염구로 끝낼 수 있을 만큼 약할 때
- if(base.hp<=210*baseGuard()&&seenBy(watch,base))use('fire',[base],1,1,!M.volley);
+ if(base.hp<=aegisCut(0,210*baseGuard())&&seenBy(watch,base))use('fire',[base],1,1,!M.volley);
  use('fire',forts.filter(t=>t.chill>0&&t.hp>60),1,1);use('fire',forts,SPELLS.fire.r,2);if(P.mana>=90)use('fire',forts.filter(t=>t.hp>40),1,1);
  use('meteor',forts.filter(t=>!BUILDINGS[t.kind].wall),110,2);
  use('dream',seen.filter(u=>!stopped(u)),90,3);use('dream',seen.filter(u=>u.chest&&!stopped(u)),1,1);

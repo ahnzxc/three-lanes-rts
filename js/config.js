@@ -57,7 +57,7 @@ const QUESTS={
  // offer는 공양 제단이 처치한 아군 유닛. unlock은 여러 개일 수 있음. gift: 이 중 하나를 무작위로 바로 받음(티어와 관계없음)
  // alms: 순례자가 거점을 통과한 수(한 명이 한 번만. 보상을 받지 못한 순례자도 셈). most: 완료한 뒤 한 턴에 보상을 받는 순례자의 수 (neutral.js의 almsMost)
  pilgrimway:{nation:'holy',name:'순례길',needs:['pilgrim'],most:4,reward:'한 턴에 보상받는 순례자 2명 → 4명',goals:[{type:'alms',n:12,text:'순례자의 거점 통과'}]},
- ritual:{nation:'holy',name:'강림 의식',needs:['altar'],unlock:['seraph','fallen'],gift:['seraph','fallen'],goals:[{type:'offer',n:10,text:'제단에 아군 바치기'}]},
+ ritual:{nation:'holy',name:'강림 의식',needs:['altar'],unlock:['seraph','fallen'],gift:['seraph','fallen'],goals:[{type:'offer',n:13,text:'제단에 아군 바치기'}]},
  // 학회의 연구. fall은 쓰러진 아군 kind(없으면 골렘 유닛 모두). perk: 해금 말고도 얻는 것을 알리는 글 (효과는 golem.js의 golemChill)
  golemry:{nation:'academy',name:'골렘학 실험',needs:['golem'],unlock:'runegolem',next:'philstone',perk:'모든 골렘의 공격에 빙결 추가',goals:[{type:'fall',kind:'golem',n:11,text:'찰흙 골렘 사망'}]},
  philstone:{nation:'academy',name:'현자의 돌',after:'golemry',unlock:'forge',goals:[{type:'fall',n:49,text:'골렘 유닛 사망'}]},
@@ -246,7 +246,7 @@ const BUILDINGS={
  crystal:{name:'갈등의 화성',hp:400,atk:18,cd:.5/PACE,range:170,orbit:true,laser:{up:.25,max:2,shift:1.5}},
  icespire:{name:'사랑의 금성',hp:400,atk:15,cd:1.5,range:160,orbit:true,nova:true,chill:true}, // nova: 자신을 중심으로 range 안의 적 유닛을 모두 공격. orbit: 변화의 천왕성이 공격 간격을 줄임
  manawell:{name:'마나 샘',hp:126,mana:[5,8],limit:3}, // mana: 매 턴 시작에 얻는 진영의 마나(이 범위에서 무작위)
- mercury:{name:'소통의 수성',hp:275,bank:{n:5,gold:250}}, // bank: 매 턴 시작에 중첩(t.stock)이 1씩 쌓이고, n이 되면 gold를 얻고 0으로 돌아감
+ mercury:{name:'소통의 수성',hp:275,bank:{n:5,gold:200}}, // bank: 매 턴 시작에 중첩(t.stock)이 1씩 쌓이고, n이 되면 gold를 얻고 0으로 돌아감
  jupiter:{name:'행운의 목성',hp:300,guard:{r:1200,hp:125}}, // guard: 매 턴 시작에 r 안의 아군 건물과 설치물(자신 포함)의 보호막(t.shield)을 hp로 채움. 겹치지 않음
  saturn:{name:'시련의 토성',hp:300,doom:{dmg:15,up:15,rise:.5,fall:.5}}, // doom: 매 턴 시작에 적 본부에 운석을 떨어뜨림. 피해는 dmg+up*중첩(t.stock)이고, 피해를 입힐 때마다 중첩 1. rise: 하늘로 쏘아 올리는 시간(초), fall: 본부에 떨어지는 시간(초)
  // shift: 매 턴 시작에 한 턴 동안 다른 행성을 강화(t.shift). 겹치지 않음. stock: 수성이 얻는 중첩, cd: 화성과 금성의 공격 간격 배수, guard: 목성의 보호막 배수, doom: 토성의 피해 배수
@@ -380,6 +380,9 @@ const CONDENSE={spells:10,mana:150}; // '마나 압축'의 보상: 늘어난 주
 const MARCH_SPEED=2; // 마지막 턴에 한쪽이 전멸하고 남은 유닛이 이동만 할 때의 배속 (고른 배속에 곱함)
 const BASE_GUN={atk:80,cd:1,range:200}; // 본부의 공격. 사거리는 투석기가 본부를 때리는 거리(중심 사이 184)보다 길어야 함
 const BASE_GUARD=[1,.67,.5]; // 라운드마다 본부가 받는 피해에 곱하는 값. 저주를 쓸 때처럼 스스로 소모하는 체력에는 적용되지 않음
+// 본부 방벽: round라운드까지, 한 턴에 본부가 cap보다 많은 피해를 받으면 넘은 피해는 left배만 받음. 넘는 순간 공격한 쪽은 gold(매 턴 less씩 줄어듦)를 벌고 다음 라운드 준비 시간에 받음
+const AEGIS={round:1,cap:250,left:.2,gold:130,less:10};
+const GOHOME=10; // 1, 2라운드의 마지막 턴에 유닛이 본부를 이만큼(실제 초) 공격하면 철수
 const baseGuard=()=>BASE_GUARD[S.round-1]??1,guardText=()=>baseGuard()<1?Math.round(100*(1-baseGuard()))+'%':'';
 const RING_IN=170; // 아랫길 한가운데의 공터(lowroad.js의 RING)와 드래곤이 길 모퉁이에서 지도 안쪽으로 들어온 거리
 // scales: 용의 비늘. 전투가 시작된 뒤 [실제 초까지, 받는 피해의 배수]. calm: 실제로 이만큼 공격하지도 받지도 않으면 전투가 끝난 것으로 봄. skill: 에너지가 가득 차면 쓰는 겁화 (trove.js의 inferno)
