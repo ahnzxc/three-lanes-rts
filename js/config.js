@@ -129,6 +129,7 @@ const LANES=[[[LO,HI],[EDGE,HI],[EDGE,EDGE],[HI,EDGE],[HI,LO]],[[LO,HI],[HI,LO]]
 const POSTS=[{lane:0,x:EDGE,y:EDGE,name:'윗길 거점',gold:10,climb:true,loot:true},{lane:1,x:HALF,y:HALF,name:'가운데 거점',gold:20}];
 const NAMES=['윗길','가운데','아랫길'];
 // 이동 속도는 모든 유닛이 같고(SPEED), 윗길과 아랫길에서는 SIDE_SPEED배 (battle.js의 walk). range는 몸 가장자리 사이의 거리. cd는 공격 간격(초). r은 몸 크기(없으면 11)
+const BLAST_SNARE_DMG=30; // 자폭 유닛(광신도, 불의 정령)이 기절, 수면, 속박 등 이동 불가 상태가 될 때 받는 피해(평균)
 const UNITS={
  inf:{name:'보병',hp:100,atk:15,cd:1,range:8},
  // 총동원령으로만 나오는 유닛(levy: 살 수도 팔 수도 없고, 출격한 턴에는 본부가 공격하지 못함). 보병과 같고 치명타 확률만 crit만큼 더 높음. 보병을 바꾸면 함께 맞출 것
@@ -247,7 +248,7 @@ const BUILDINGS={
  shepherd:{name:'목자의 탑',hp:250,flock:'crusader'}, // flock: 매 턴 시작에 가까운 길로 1명씩 내보내는 유닛
  altar:{name:'공양 제단',hp:250,offer:true}, // offer: 매 턴 시작에 가장 가까운 아군 유닛 1명을 처치
  // knell: 에너지(t.charge)가 100이 되면 range 안의 적 유닛을 모두 stun초 기절시킴. rate: 1초마다(실제 시간) 차는 에너지, death: range 안에서 유닛(어느 진영이든, 해골 병사와 환영 제외)이 죽을 때마다 차는 에너지 (faith.js의 bellStep)
- bell:{name:'속죄의 종',hp:250,range:160,stun:1.5/PACE,knell:{rate:5,death:20}},
+ bell:{name:'속죄의 종',hp:250,range:160,stun:1.5/PACE,knell:{rate:5,death:20,start:100}},
  // avenge: range 안의 지상 적 유닛이 우리 편을 공격할 때마다(빗나가도) 그 유닛이 받는 피해(평균). avengeSelf: 가시관 자신이 공격받았을 때의 피해. 스스로 공격하지 않음. 여러 채여도 한 번만 (faith.js의 avenge)
  thorncrown:{name:'응보의 가시관',hp:600,range:160,avenge:60,avengeSelf:18},
  statue:{name:'수호상',hp:600,atk:60,cd:1.5,range:165,stun:1,wake:{reach:8,heal:100}}, // heal: 굳어 있으면 턴이 시작될 때 회복하는 체력(평균, game.js의 stoneRest). stun: 맞은 적이 기절하는 시간(초). wake: 자기 자리(homeOf)에서 range 안에 적이 들어오면 깨어나 걸어가 싸우고, 없어지면 돌아와 굳음. reach: 때릴 수 있는 몸 사이 거리

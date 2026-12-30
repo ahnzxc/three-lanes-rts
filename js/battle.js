@@ -176,8 +176,15 @@ function clash(u,tg,guarded,dead,atk,el,from){
 // 광신도와 불의 정령(화염 속성 피해와 화상): 가까운 적 모두(유닛, 건물, 본부, 드래곤)에게 피해를 주고 죽음
 function explode(u,towers){
  const st=UNITS[u.kind],e=1-u.side;
- for(const f of [...S.units.filter(o=>o.side==e),...towers.filter(t=>t.side==e),S.p[e].base,...wilds()])
-  if(f.hp>0&&canHit(u,f)&&gapTo(u,f)<=st.blast&&strike(u,f,atkOf(u),power(),false,true,st.sear&&'fire')&&st.sear)kindle(f);
+ const shieldWalls=towers.filter(w=>w.side==e&&w.kind=='barrier'&&built(w)&&w.dir&&w.lane===u.lane&&gapTo(u,w)<=st.blast);
+ const blocked=new Set();
+ for(const f of [...S.units.filter(o=>o.side==e),...towers.filter(t=>t.side==e),S.p[e].base,...wilds()]){
+  if(f.hp<=0||!canHit(u,f)||gapTo(u,f)>st.blast)continue;
+  const wall=shieldWalls.find(w=>f!==w&&(f.lane===w.lane||f.base)&&along(w,u)*along(w,f)<0);
+  if(wall){blocked.add(wall);continue}
+  if(strike(u,f,atkOf(u),power(),false,true,st.sear&&'fire')&&st.sear)kindle(f);
+ }
+ for(const w of blocked)S.fx.push({side:w.side,x:w.x,y:w.y,r:34,life:.35,line:'#9fe2ff',fill:'#7cc4f044'});
  u.hp=0;u.suicide=true;S.fx.push({boom:true,x:u.x,y:u.y,r:st.blast+u.r,life:.6,side:u.side},{id:newId(),clash:'blast',res:'hit',w:1,a:0,to:0,side:u.side,x:u.x,y:u.y,life:.3,full:.3});
 }
 // 불의 정령: 가장 가까운 적 유닛이나 구조물, 본부(없으면 깨어난 용과 비늘갉이)로 빠르게 달려가 자폭. 시간이 다 되면 그 자리에서 터짐. 가까이에 아무도 없으면 길을 따라 나아감. 전술은 따르지 않음

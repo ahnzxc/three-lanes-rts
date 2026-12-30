@@ -15,7 +15,10 @@ function genesisStep(dt){
   P.genesis=0;healBase(side,b.max-b.hp);S.fx.push({side,x:b.x,y:b.y,r:b.r+30,life:.8,line:'#fff3b0',fill:'#fff3b066'},{beam:'genesis',side,x:b.x,y:b.y,life:1.2,full:1.2});tell(side,'만물 창조로 본부의 체력이 '+(b.hp<b.max-1e-6?'화상 때문에 절반만':'모두')+' 회복되었습니다.')}
 }
 // 자비의 맹세: 못 움직이게 된 적 유닛을 셈 (유닛마다 한 번만). 기절, 수면, 속박처럼 이동을 막는 효과를 새로 만들면 부를 것
-function snared(side,t){if(!t.dazed&&!t.phantom)questStep(side,(g,n)=>g.type=='daze'?(t.dazed=true,n+1):n)}
+function snared(side,t){
+ if(!t.dazed&&!t.phantom)questStep(side,(g,n)=>g.type=='daze'?(t.dazed=true,n+1):n);
+ if(t.hp>0&&t.side!==side&&UNITS[t.kind]?.blast)scorch(t,BLAST_SNARE_DMG,true,'',{k:'holy',w:.9}); // 자폭병: 기절, 수면, 속박 등 이동 불가 상태가 되면 피해
+}
 // 기절(stun)과 수면(sleep)
 function daze(side,t,key,time){
  t[key]=time*(1+BOON.daze*boon(side,'mercy'));snared(side,t);
@@ -172,13 +175,13 @@ function fiendWait(u,dt){
 // 속죄의 종: 에너지(t.charge)가 저절로 조금씩, 주변에서 유닛이 죽을 때마다(환영 제외) 많이 참. 가득 차면 울려 범위 안의 적 유닛을 모두 기절시킴. 울릴 상대가 없으면 찬 채로 기다림. 길은 상관없음
 function bellStep(towers,dt){
  for(const t of towers){const b=BUILDINGS[t.kind];if(!b.knell||!built(t)||t.numb>0)continue;
-  t.charge=Math.min(ENERGY.max,(t.charge||0)+b.knell.rate*dt);if(t.charge<ENERGY.max-1e-6)continue;
+  t.charge=Math.min(ENERGY.max,(t.charge??b.knell.start??0)+b.knell.rate*dt);if(t.charge<ENERGY.max-1e-6)continue;
   const list=S.units.filter(u=>u.side!==t.side&&u.hp>0&&dist(u,t)<rangeOf(t)+u.r);if(!list.some(u=>!(u.veil>0)&&!stopped(u)))continue;
   t.charge=0;for(const u of list){reveal(u);stunUp(t.side,u,b.stun)}castRite('bell',t.side,t.x,t.y,rangeOf(t))}
 }
 function bellMourn(towers){
  for(const t of towers){const k=BUILDINGS[t.kind].knell;if(!k||!built(t))continue;
-  for(const d of S.units)if(d.hp<=0&&!d.phantom&&d.kind!='skeleton'&&dist(d,t)<rangeOf(t)+d.r){t.charge=Math.min(ENERGY.max,(t.charge||0)+k.death);S.fx.push({side:t.side,x:t.x,y:t.y,tx:d.x,ty:d.y,life:.35,col:'#ffe9a0',w:3})}}
+  for(const d of S.units)if(d.hp<=0&&!d.phantom&&d.kind!='skeleton'&&dist(d,t)<rangeOf(t)+d.r){t.charge=Math.min(ENERGY.max,(t.charge??k.start??0)+k.death);S.fx.push({side:t.side,x:t.x,y:t.y,tx:d.x,ty:d.y,life:.35,col:'#ffe9a0',w:3})}}
 }
 
 // 응보의 가시관: 범위 안의 지상 적 유닛 u가 우리 편(유닛, 구조물, 본부)을 공격한 직후에 부름. 빗나간 공격도 셈. 겹치지 않고 가장 가까운 한 채만 되돌려 줌. 길은 상관없음
