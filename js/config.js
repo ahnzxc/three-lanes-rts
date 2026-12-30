@@ -129,7 +129,6 @@ const LANES=[[[LO,HI],[EDGE,HI],[EDGE,EDGE],[HI,EDGE],[HI,LO]],[[LO,HI],[HI,LO]]
 const POSTS=[{lane:0,x:EDGE,y:EDGE,name:'윗길 거점',gold:10,climb:true,loot:true},{lane:1,x:HALF,y:HALF,name:'가운데 거점',gold:20}];
 const NAMES=['윗길','가운데','아랫길'];
 // 이동 속도는 모든 유닛이 같고(SPEED), 윗길과 아랫길에서는 SIDE_SPEED배 (battle.js의 walk). range는 몸 가장자리 사이의 거리. cd는 공격 간격(초). r은 몸 크기(없으면 11)
-const BLAST_SNARE_DMG=30; // 자폭 유닛(광신도, 불의 정령)이 기절, 수면, 속박 등 이동 불가 상태가 될 때 받는 피해(평균)
 const UNITS={
  inf:{name:'보병',hp:100,atk:15,cd:1,range:8},
  // 총동원령으로만 나오는 유닛(levy: 살 수도 팔 수도 없고, 출격한 턴에는 본부가 공격하지 못함). 보병과 같고 치명타 확률만 crit만큼 더 높음. 보병을 바꾸면 함께 맞출 것
@@ -166,7 +165,7 @@ const UNITS={
  // alms: 길목 거점을 통과하면(한 명이 한 번만) 얻는 골드와 신앙심. most: 한 진영이 한 턴에 받을 수 있는 인원 (neutral.js의 pilgrimage)
  pilgrim:{name:'순례자',hp:90,atk:6,cd:1,range:8,alms:{gold:10,faith:5,most:2}},
  priest:{name:'사제',hp:100,atk:10,cd:1,range:110,col:'#fff3b0',skill:{gain:[30,50],heal:{hp:50,r:100}}},
- zealot:{name:'광신도',hp:45,atk:60,cd:1,range:8,blast:40}, // blast: 자폭 피해가 닿는 거리 (몸 가장자리 사이)
+ zealot:{name:'광신도',hp:45,atk:60,cd:1,range:8,blast:40,snareCrit:true}, // blast: 자폭 피해가 닿는 거리 (몸 가장자리 사이). snareCrit: 이동 불가 상태일 때 받는 공격이 반드시 치명타
  paladin:{name:'성기사',hp:250,atk:50,cd:1.5,range:8,skill:{gain:[30,50],self:{hp:60}}},
  // seize: 상대가 이번 라운드에 쓴 주문 중 하나를 무작위로 1회용으로 얻음 (S.p[side].loan)
  inquisitor:{name:'이단심문관',hp:150,atk:40,cd:1.5,range:8,skill:{gain:[10,20],seize:true}},

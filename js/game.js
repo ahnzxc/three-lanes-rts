@@ -483,6 +483,7 @@ function netLand({side,x,y}){
 }
 // 자거나 기절해서 아무것도 못 하는 유닛
 const stopped=u=>u.sleep>0||u.stun>0||u.bound>0; // bound: 풀려난 악마가 깨어나기를 기다리는 중
+const snareCrit=t=>!!UNITS[t.kind]?.snareCrit&&(stopped(t)||t.root>0); // 광신도: 이동 불가 상태일 때 받는 공격이 반드시 치명타
 // 지도 위에 잠깐 뜨는 글자
 function note(o,text,col){S.fx.push({x:o.x,y:o.y,text,col,life:1})}
 // 피해 굴림. 확률과 배수는 config.js의 ROLL. 게임의 모든 피해는 swing, strike(공격)나 scorch(주문, 스킬, 폭발, 불)를 거침
@@ -512,7 +513,7 @@ function swing(t,n,crit,hard,miss,side,harsh,...els){
 }
 // 건물과 본부(b)의 공격. sure: 반드시 치명타, from: 다른 곳에서 번진 피해면 그 가운데(타격 이펙트에만 씀)
 function shot(b,t,atk,sure,el,from){
- const guarded=t.shield>0||t.miracle>0,ok=swing(t,atk*farGuard(t),sure?1:CRIT,ROLL.hardTower,ROLL.miss,b.side,1,el);resent(t,b);
+ const guarded=t.shield>0||t.miracle>0,ok=swing(t,atk*farGuard(t),sure||snareCrit(t)?1:CRIT,ROLL.hardTower,ROLL.miss,b.side,1,el);resent(t,b);
  clash(b,t,guarded,t.hp<=0,atk,el,from);return ok;
 }
 // 속성 피해를 퀘스트에 셈. 화상을 입히는 피해와 화상은 화염(fire), 빙결을 입히는 피해는 냉기(ice). 화면에 뜨는 숫자 그대로 셈 (남은 체력보다 큰 피해도 그대로)
@@ -536,7 +537,7 @@ function firewallSpot(side,x,y){
 }
 // 유닛(드래곤 포함)의 공격. 빗나가면 false
 function strike(u,tg,atk,mult=1,sure=false,basic=true,el,from){ // sure: 반드시 치명타, basic: 기본 공격 (장인의 검이 적용됨), from: 다른 곳에서 번진 피해면 그 가운데
- const n=atk*mult*bloodOf(u)*(u.cowed>0?TROVE.cards.dFear.weak:1)*(u.wither>0?SPELLS.wither.weak:1)*(UNITS[u.kind]?.range>=50?farGuard(tg):1),crit=sure?1:CRIT+preyCrit(u,tg)+(traitOf(u,'crit')||0)+(u.edge||0)+(u.gust||0)+gearOf(u,'crit')+BOON.crit*boon(u.side,'justice')+(UNITS[u.kind]?.race=='undead'?BOON.undead*boon(u.side,'forbidden'):0); // 금기된 타락: 언데드만
+ const n=atk*mult*bloodOf(u)*(u.cowed>0?TROVE.cards.dFear.weak:1)*(u.wither>0?SPELLS.wither.weak:1)*(UNITS[u.kind]?.range>=50?farGuard(tg):1),crit=sure||snareCrit(tg)?1:CRIT+preyCrit(u,tg)+(traitOf(u,'crit')||0)+(u.edge||0)+(u.gust||0)+gearOf(u,'crit')+BOON.crit*boon(u.side,'justice')+(UNITS[u.kind]?.race=='undead'?BOON.undead*boon(u.side,'forbidden'):0); // 금기된 타락: 언데드만
  const alive=tg.hp>0,had=Math.max(0,tg.hp)+(tg.shield||0),guarded=tg.shield>0||tg.miracle>0;
  const ok=swing(tg,n,crit,ROLL.hardUnit,ROLL.miss+(u.jam||0)+(UNITS[u.kind]?.range>=50&&traitOf(tg,'dodge')||0),u.side,UNITS[u.kind]?1+(tg.mob||0):1,el,u.ignite>0&&'fire');clash(u,tg,guarded,alive&&tg.hp<=0,atk*mult,el,from); // 타격 이펙트와 소리
  runePulse(u,tg);
