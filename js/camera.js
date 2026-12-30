@@ -19,17 +19,25 @@ function zoomButtons(){$('#zoomOut').disabled=zoom<=ZOOMS[0]*1.01;$('#zoom').dis
 function stepZoom(d){
  const to=d>0?ZOOMS.findIndex(z=>z>zoom*1.01):ZOOMS.findLastIndex(z=>z<zoom*.99);if(to<0)return; // 휠로 단계 사이에 있어도 다음 단계로 감
  const from=look.clone(),was=zoom>ZOOMS[0]*1.01;zoom=ZOOMS[to];zoomButtons();
- if(!WIDE){moveLook(zoom>1?(LO-HALF)/50:0,zoom>1?(HI-HALF)/50:0);return}
+ if(!WIDE){ // 지도 전체에서 확대하면 마지막에 보던 곳으로, 처음이면 내 본부로
+  if(!to){spot=from;moveLook(0,0)}else if(was)moveLook(from.x,from.z);else moveLook(spot?spot.x:(LO-HALF)/50+2,spot?spot.z:(HI-HALF)/50-2);
+  return}
  if(!to){spot=from;moveLook(0,OVER_Z);return}
  const back=!was&&spot&&from.x===0&&from.z===OVER_Z?spot:from;spot=null;moveLook(back.x,back.z);
 }
-// 마우스 휠: 마우스가 가리키는 땅이 그 자리에 머물도록 확대, 축소함. 축소할수록 시점이 지도 가운데로 모여, 끝까지 축소하면 지도 전체가 보임
+// 화면 위치 p에 있던 땅이 q에 오도록 배율을 to로 바꿈 (휠은 p와 q가 같고, 두 손가락은 손가락의 가운데가 옮겨 간 곳). 축소할수록 시점이 지도 가운데로 모여, 끝까지 축소하면 지도 전체가 보임
+const roomAt=z=>MAP/100*Math.max(0,Math.min(1,Math.log(z/ZOOMS[0])/Math.log(WIDE?1/ZOOMS[0]:ZOOMS[1]))); // 배율 z에서 시점이 가운데에서 벗어날 수 있는 거리
+function zoomAt(to,p,q=p){
+ const old=zoom,cz=WIDE?OVER_Z:0,a=pos(p),far=[Math.abs(look.x),Math.abs(look.z-cz)];to=Math.max(ZOOMS[0],Math.min(ZOOMS.at(-1),to));
+ zoom=to;if(to!==old)spot=null;aimCam();const b=pos(q);let x=look.x+(a.x-b.x)/50,z=look.z+(a.y-b.y)/50;
+ if(to<old||to<=ZOOMS[0]*1.01){const was=roomAt(old),now=roomAt(to),lim=v=>v>was&&was>0?v*now/was:now,mx=lim(far[0]),mz=lim(far[1]);x=Math.max(-mx,Math.min(mx,x));z=Math.max(cz-mz,Math.min(cz+mz,z))}
+ moveLook(x,z);zoomButtons();if(drag&&drag.at)drag.at=pos({clientX:drag.cx,clientY:drag.cy});
+}
+// 마우스 휠
 function wheelZoom(e){
  const lines=e.deltaMode==1?33:e.deltaMode==2?300:1,d=Math.max(-240,Math.min(240,e.deltaY*lines*(e.ctrlKey?5:1)));if(!d||!VW)return; // ctrlKey: 터치패드를 두 손가락으로 벌리거나 오므림
  const lo=ZOOMS[0],hi=ZOOMS.at(-1),to=Math.max(lo,Math.min(hi,zoom*Math.exp(-d*.0015)));if(WIDE||e.ctrlKey||to!==zoom)e.preventDefault(); // 좁은 화면에서 더 축소할 수 없으면 평소처럼 페이지가 움직임
- const a=pos(e);zoom=to;spot=null;aimCam();const b=pos(e);let x=look.x+(a.x-b.x)/50,z=look.z+(a.y-b.y)/50;
- if(d>0){const cz=WIDE?OVER_Z:0,m=MAP/100*Math.max(0,Math.min(1,Math.log(zoom/lo)/Math.log(WIDE?1/lo:hi)));x=Math.max(-m,Math.min(m,x));z=Math.max(cz-m,Math.min(cz+m,z))}
- moveLook(x,z);zoomButtons();if(drag&&drag.at)drag.at=pos({clientX:drag.cx,clientY:drag.cy});
+ zoomAt(to,e);
 }
 cv.addEventListener('wheel',wheelZoom,{passive:false});
 function fit(){
@@ -40,7 +48,7 @@ function fit(){
   dist3=Math.min(19,18/(2*TAN*cam.aspect));const was=look.clone();look.set(0,0,OVER_Z);
   for(zoom=.7;zoom>.12&&!whole();)zoom-=.01;
   ZOOMS=[zoom,Math.sqrt(zoom),1,1.6];keep();look.copy(was);aimCam();return} // 세로 약 12칸, 가로 약 18칸 이하만 보임 (지도는 37칸)
- const was=look.clone();ZOOMS=[1,2.3*MAP/1000];zoom=1;look.set(0,0,0);
+ const was=look.clone();ZOOMS=[1,1.15*MAP/1000,2.3*MAP/1000];zoom=1;look.set(0,0,0);
  for(dist3=30;dist3<200&&!whole();)dist3+=.5;
  keep();look.copy(was);aimCam();
 }

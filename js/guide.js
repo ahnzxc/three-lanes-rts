@@ -28,8 +28,11 @@ const QUEST_GUIDE={},GUIDE=(()=>{
  Q('philstone','찰흙, 룬, 꼬마, 거대 골렘을 모두 셈');
  Q('manaflow','실제로 얻은 마나만 셈. 최대치를 넘어 사라진 것은 제외',`턴이 시작될 때 마나가 ${MANA_FLOW.below} 이하이면 ${MANA_FLOW.mana}을 더 얻음`);
  Q('condense','한 번에 가지고 있는 마나로 셈',`쓸 수 있는 주문이 ${SPELL_MAX}종류에서 ${CONDENSE.spells}종류로 늘어남`);
- Q('align','필요한 행성: 수성, 금성, 화성, 목성, 토성','이어지지 않은 턴이어도 됨');
- Q('cosmos','필요한 행성: 수성, 금성, 화성, 목성, 토성, 천왕성, 해왕성','3라운드가 시작되는 순간에만 확인하므로, 놓치면 이번 게임에서는 완료할 수 없음');
+ Q('stars','행성 6종(수성, 금성, 화성, 목성, 토성, 달) 중 서로 다른 3종 이상을 완성해 둔 채로 턴이 시작되면 완료',`소행성 고리: 모든 행성 건물(달, 천왕성, 해왕성 포함) 둘레를 소행성 ${ASTEROID.n}개가 반지름 ${ASTEROID.r}로 돌며 닿는 적에게 피해 ${ASTEROID.dmg}`,`사랑의 금성의 공격력이 ${B.icespire.atk} → ${B.icespire.star.atk}, 체력이 ${B.icespire.hp} → ${B.icespire.hp+B.icespire.star.hp}으로 오르고 겹침 피해 감소가 해제됨`);
+ Q('align','필요한 행성: 수성, 금성, 화성, 목성, 토성 (달은 제외)','이어지지 않은 턴이어도 됨');
+ Q('cosmos','필요한 행성: 수성, 금성, 화성, 목성, 토성, 천왕성, 해왕성','모두 완성해 둔 채로 턴이 한 번 시작되면 완료');
+ Q('pension','모든 연금술 공방에 쌓인 중첩의 합으로 셈. 꺼내거나 공방이 부서져도 센 수는 남음',`완료하는 순간과 매 턴 시작에 모든 공방이 중첩 1당 ${B.workshop.vault.shield}의 보호막(최대 ${B.workshop.vault.shieldMax})을 얻음`,'목성의 보호막과는 겹치지 않고 큰 쪽만 적용되며, 골드를 꺼내면 보호막도 사라짐');
+ Q('alchgold','연금 보장을 진행하는 동안 꺼낸 골드도 함께 셈',`모든 연금술 공방에서 꺼낼 때 받는 골드가 중첩² × ${B.workshop.vault.rate}에서 중첩² × ${B.workshop.vault.gold}로 2배 증가`);
  Q('critmax','유닛, 건물, 본부의 치명타를 모두 셈');
  const study='화염 숙련, 냉기 통달, 비전 연마는 한 번에 하나만 진행할 수 있음',free=id=>`이번 게임에서 처음 고른 연구이면 '${P[QUESTS[id].spell].name}' 주문을 무료로 받음. 팔아도 0골드`;
  Q('frostmaster','순서는 상관없고, 눈보라는 시작한 뒤에 쓴 것만 셈','이미 빙결에 걸린 적은 늘어난 시간만 셈',`냉기 주문의 마나 -${pct(1-FROST.mana)}`,`적 유닛을 빙결시킬 때마다 ${pct(FROST.rate)} 확률로 기절`,'눈보라와 순간 결빙이 2티어의 숙련된 주문으로 바뀜',free('frostmaster'),study);
@@ -136,12 +139,14 @@ const QUEST_GUIDE={},GUIDE=(()=>{
  archmage:['세 가지 마법을 번갈아 사용',`서리: 피해 ${am.cycle[0].atk}과 빙결`,`화염: 피해 ${am.cycle[1].atk}과 화상. 주변의 적도 피해 ${am.cycle[1].splash.atk}`,`번개: ${am.cycle[2].targets}명에게 피해 ${am.cycle[2].atk}. ${sec(am.cycle[2].shield.time)} 동안 방어막 ${am.cycle[2].shield.hp}을 얻음`,'스킬: 내가 마지막으로 쓴 주문을, 마나가 들지 않는 1회용 주문으로 만듦'],
  pluto:['주변의 모든 적에게 별똥별을 떨어뜨림',`${sec(U.pluto.star.every)}마다 주변 ${U.pluto.star.r} 안의 적 유닛, 구조물, 본부에 피해 ${U.pluto.star.dmg}`,'직접 공격하지 않고 적 본부로 나아감',`주변에서 적 유닛이 쓰러지면 마나 ${U.pluto.star.mana}`,alone],
  crystal:['한 적을 오래 쏠수록 강해지는 광선',`같은 적을 맞힐 때마다 공격력 +${pct(B.crystal.laser.up)}, 최대 ${B.crystal.laser.max}배`,`적이 바뀌면 ${sec(B.crystal.laser.shift)} 멈추고 처음부터`,'빙결에 걸린 적에게 반드시 치명타를 주고 빙결을 풂',burn],
- icespire:['주변의 적을 모두 공격하고 빙결',chill],
+ icespire:['주변의 적을 모두 공격하고 빙결',`같은 적이 ${sec(B.icespire.dup.time)} 안에 다른 금성의 파동을 또 맞으면 피해가 ${pct(B.icespire.dup.rate)}로 줄어듦 (빙결은 그대로)`,`'${QUESTS.stars.name}'을 완료하면 공격력 ${B.icespire.star.atk}, 체력 ${B.icespire.hp+B.icespire.star.hp}으로 강화되고 겹침 감소가 사라짐`,chill],
+ moon:['지상의 적을 주기적으로 밀어냄',`에너지가 가득 차고 범위 안에 지상 적이 ${B.moon.shove.crowd}명 이상 모이거나 거리 ${B.moon.shove.near} 안에 들어오면 ${B.moon.shove.d} 밀어냄 (대형 유닛은 절반)`,`에너지는 1초에 ${B.moon.shove.rate}, 마나가 ${B.moon.shove.low} 이하이면 ${B.moon.shove.fast} 참`,`밀려난 적은 ${B.moon.shove.rest}초 동안 다시 밀리지 않음`,ground],
  manawell:['매 턴 마나를 얻음',`매 턴 시작에 마나 ${B.manawell.mana.join('~')}`,far('마나 '+B.manawell.mana.map(more).join('~'))],
- mercury:['여러 턴이 지나면 큰 골드를 얻음',`매 턴 중첩이 1씩 쌓이고, ${B.mercury.bank.n}번 쌓이면 ${B.mercury.bank.gold}골드`,far(`중첩이 ${OUTSKIRT.k}씩 쌓임`),'부서지거나 팔면 중첩도 사라짐'],
+ mercury:['이미 지은 우리 행성 하나의 능력을 흉내 냄',`금성과 달은 ${pct(B.mercury.mimic.icespire)}, 화성은 ${pct(B.mercury.mimic.crystal)}, 목성과 토성은 ${pct(B.mercury.mimic.jupiter)}의 세기로 흉내 냄`,'천왕성과 해왕성은 흉내 낼 수 없음','기본은 가장 가까운 행성. 건물을 눌러 정보 창에서 고르면 다음 턴(준비 시간에는 바로)에 바뀜','목성을 흉내 낼 때의 보호막은 목성의 보호막에 더해짐'],
+ workshop:['중첩을 쌓아 원하는 때에 골드로 꺼냄',`매 턴 시작에 중첩이 1씩 쌓임(최대 ${B.workshop.vault.max}). 라운드가 바뀌어도 유지됨`,far(`중첩이 ${OUTSKIRT.k}씩 쌓임`),`건물을 눌러 '꺼내기'를 누르면 중첩² × ${B.workshop.vault.rate}골드('${QUESTS.alchgold.name}' 완료 시 × ${B.workshop.vault.gold})를 얻음`,'라운드 중에 꺼내기를 누르면 그 턴이 끝날 때 들어오고, 그 전에 부서지면 모두 잃음. 준비 시간에는 바로 받음'],
  jupiter:['아군 구조물에 보호막을 줌',`매 턴 시작에 넓은 범위의 건물과 설치물 보호막을 ${B.jupiter.guard.hp}까지 채움`,once],
  saturn:['매 턴 적 본부에 운석을 떨어뜨림',`첫 피해는 ${B.saturn.doom.dmg}. 피해를 입힐 때마다 다음 운석의 피해 +${B.saturn.doom.up}`,'부서지거나 팔면 쌓인 피해도 사라짐'],
- uranus:['매 턴 다른 행성을 강화',`수성: 중첩이 ${B.uranus.shift.stock}씩 쌓임`,`금성과 화성: 공격 간격 ${pct(1-B.uranus.shift.cd)} 감소`,`목성: 보호막 +${pct(B.uranus.shift.guard-1)}`,`토성: 피해 +${pct(B.uranus.shift.doom-1)}`,once],
+ uranus:['매 턴 다른 행성을 강화',`금성과 화성: 공격 간격 ${pct(1-B.uranus.shift.cd)} 감소`,`목성: 보호막 +${pct(B.uranus.shift.guard-1)}`,`토성: 피해 +${pct(B.uranus.shift.doom-1)}`,'소통의 수성이 흉내 낸 능력도 함께 강화됨',once],
  neptune:['가끔 1회용 주문 \'마력 폭주\'를 만듦',`매 턴 ${pct(B.neptune.tide)} 확률. 한 번에 1개만 가질 수 있음`,`마력 폭주: 다음에 쓰는 서로 다른 주문 ${P.surge.count}종의 마나가 들지 않음`],
  surge:['다음 주문 몇 종의 마나가 들지 않음',`다음에 쓰는 서로 다른 주문 ${P.surge.count}종에 적용. 누르면 바로 쓰임`],
  runewall:['공격한 적의 줄에 큰 피해',`에너지가 가득하면, 처음 공격한 적과 그 양옆의 적 모두에게 피해 ${B.runewall.pulse.dmg}을 주고 에너지를 모두 씀`,`에너지는 적에게 공격받을 때마다 ${B.runewall.pulse.hit}, 우리가 주문을 쓸 때마다 ${B.runewall.pulse.cast} 참`,`적 유닛에게 공격받을 때마다 마나 ${B.runewall.tap}`,`주문을 쓸 때마다 체력 ${B.runewall.regrow} 회복`,'공중 유닛은 넘어감'],

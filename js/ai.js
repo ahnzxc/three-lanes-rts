@@ -86,7 +86,7 @@ function aiPlace(u,lane=aiLane(u.kind)){
 // 공격 건물과 설치물은 상대가 많이 오는 길에, 나머지 건물은 한가한 길의 본부 가까이에 놓음. 수입 건물은 절반의 확률로 외곽 수입을 노림. 놓을 곳이 없으면 되팖
 function aiBuild(k){
  if(!buy(1,k))return false;
- const t=S.p[1].towers.at(-1),b=BUILDINGS[k],guard=b.atk||b.wall||b.ward||b.knell||b.avenge,out=earner(k)&&rand(2)>0;
+ const t=S.p[1].towers.at(-1),b=BUILDINGS[k],guard=b.atk||b.wall||b.ward||b.knell||b.avenge||b.shove||b.mimic,out=earner(k)&&rand(2)>0;
  const lanes=warLanes().map(l=>[(aiThreat(l)+(l===S.mind.main?0:60))/(1+S.p[1].towers.filter(o=>o.lane===l&&(BUILDINGS[o.kind].atk||BUILDINGS[o.kind].wall)).length)+rand(80),l]).sort((x,y)=>guard?y[0]-x[0]:x[0]-y[0]).map(x=>x[1]);
  for(const lane of lanes)for(let i=0;i<40;i++){
   const l=sideLane(1,lane),[a,z]=b.wall?[230,endOf(WALL_S,l)]:guard?[220,endOf(TOWER_S,l)]:out?[270,endOf(TOWER_S,l)]:[TOWER_S[0],320],o=onLane(l,point(l,a+Math.random()*(z-a)));
@@ -131,7 +131,7 @@ function aiGift(){S.p[1].roster.filter(u=>u.lane===null).forEach(u=>aiPlace(u))}
 const AI_WEIGHT={
  inf:10,scout:4,wagon:8,heavyinf:12,squire:3,archer:22,sapper:5,artisan:5,knight:14,catapult:9,commander:7,tower:9,cannon:6,furnace:8,supply:7,engineer:4,wall:4,rampart:4,
  templar:18,pilgrim:7,martyr:8,graveknight:9,shepherd:7,bell:6,priest:14,zealot:13,necro:11,paladin:9,inquisitor:7,angel:10,statue:7,thorncrown:6,wardstone:6,prayer:5,
- adept:12,spellblade:9,manapot:8,golem:12,runegolem:12,froster:9,skybroom:9,gargoyle:9,pyro:11,mirror:6,crystal:9,icespire:6,manawell:6,mercury:6,jupiter:5,saturn:8,uranus:12,neptune:9,runewall:5,
+ adept:12,spellblade:9,manapot:8,golem:12,runegolem:12,froster:9,skybroom:9,gargoyle:9,pyro:11,mirror:6,crystal:9,icespire:6,moon:7,manawell:6,mercury:6,workshop:7,jupiter:5,saturn:8,uranus:12,neptune:9,runewall:5,
  hound:14,gladeguard:12,thornsprite:10,gladebow:16,rogue:9};
 const AI_ACE={kingdom:['marshal','king','mastersmith','siegetower'],holy:['seraph','fallen','pope','casket'],academy:['archmage','pluto'],union:[]};
 const AI_SPELLS=n=>n=='academy'?[2,4,spellMax(S.p[1])]:[1,3,5]; // 라운드마다 갖추려는 주문의 수. 학회는 마나로 쓰므로 더 많이
@@ -147,11 +147,12 @@ function aiWeight(k,e,bought){
   const vow=k=='prayer'&&P.vows.includes('offering')&&S.round>1; // 공양의 맹세: 기도실 4개
   if(n>=(vow?4:3)||(bought[k]||0)>=(vow?4:1))return 0;
   if(vow)w=22;
-  if((b.income||b.bank||b.mana||b.faith||b.flock)&&S.round==1)w*=2; // 매 턴 얻는 것은 일찍 살수록 이득
+  if((b.income||b.bank||b.vault||b.mana||b.faith||b.flock)&&S.round==1)w*=2; // 매 턴 얻는 것은 일찍 살수록 이득
   if(P.quests.fortify&&!P.quests.fortify.done&&P.towers.length<4)w*=2.5; // 축성 명령: 구조물 4개
  }
  if(b?.guard&&(n||P.towers.length<3))return 0; // 행운의 목성: 겹치지 않으므로 1채만, 지킬 건물이 있을 때만
  if((b?.shift||b?.tide||b?.avenge)&&n)return 0; // 천왕성과 해왕성, 효과가 겹치지 않는 응보의 가시관은 1채만
+ if(STAR_PLANETS.includes(k)&&!n&&!P.quests.stars?.done&&planetCount(P,STAR_PLANETS)>=1)w*=2.5; // 별 헤는 밤: 서로 다른 행성 3종 채움
  if(ORBIT.includes(k)&&!n&&S.round>1&&!P.quests.align?.done&&planetCount(P,ORBIT)>=2)w*=3; // 행성 정렬: 모자란 행성을 채움
  if(k=='squire')w=!P.quests.squires?.done&&n<6?14:owned(P,'school')&&n<8?14:3;
  if(k=='sapper'&&(n>=2||!P.towers.some(t=>t.dir&&t.lane!==null)))return 0;
@@ -174,6 +175,7 @@ function aiTrade(){
 }
 function aiShop(){
  if(S.learn)return; // 튜토리얼의 상대는 스스로 움직이지 않음
+ for(const t of S.p[1].towers)if(canCash(1,t)&&(t.stock||0)>=3)cashWorkshop(1,t); // 준비 시간에는 쌓인 공방 골드를 꺼내 쇼핑에 씀
  if(S.round===1&&aiPrep())return; // 1라운드는 정해 둔 빌드대로 (aibuild.js)
  if(S.round===2&&aiRally())return; // 2라운드는 정해 둔 편성을 한 길에 모음
  const P=S.p[1],M=S.mind,can=k=>canBuy(1,k),bought={};M.rest=[0,0,0];M.next=0;M.volley=false;P.plan=null;choosePath(1,M.path);
@@ -261,9 +263,17 @@ function aiTrove(watch){
  pickTrove(1,h.cards.map(k=>[score[k](),k]).sort((a,b)=>b[0]-a[0])[0][1]);
 }
 // 전투 중 AI_THINK초마다: 보고, 전술과 주문을 씀
+function aiWorkshop(){
+ const P=S.p[1],v=BUILDINGS.workshop.vault;
+ for(const t of P.towers){
+  if(!canCash(1,t)||(t.stock||0)<3)continue;
+  if(t.hp<t.max*.6||(t.stock||0)+(remote(t)?OUTSKIRT.k:1)>v.max||S.round<3&&S.turn>=10)cashWorkshop(1,t);
+ }
+}
 function aiStep(){
  if(S.learn)return;
  const M=S.mind;if(clock()<M.next)return;M.next=clock()+AI_THINK;
+ aiWorkshop();
  const watch=eyes(1);aiWatch(watch);aiTrove(watch);const b=aiBuildNow(),h=b||aiPlanNow();if(b||h&&h.hold)aiHold(h);else aiTactics(watch);if(b&&b.weave)aiWeave(watch);else aiCast(watch);
 }
 // 마나로 쓰는 주문은 하나를 골라(P.plan) 그 마나를 남겨 둠. 싼 주문만 쓰다가 유성 낙하를 못 쓰는 것을 막음. 마나가 가득 차면 무엇이든 씀

@@ -67,26 +67,46 @@ function teamSpots(list,p){
 function towerAt(t,p){
  const wall=!!BUILDINGS[t.kind].wall,q=toSide(t.side,p),own=spotLane(t.kind,q,t.side);if(own===null)return null;
  const l=sideLane(t.side,own),at=wall?wallSpot(t.side,l,project(l,p)):{x:p.x,y:p.y};
- if(!laneOpen(l)||S.p[t.side].towers.some(o=>o!==t&&o.lane!==null&&!!o.dir==wall&&(!wall||o.lane==l)&&dist(homeOf(o),at)<(wall?30:TOWER_GAP)))return null;
+ if(!laneOpen(l)||S.p[t.side].towers.some(o=>o!==t&&o.lane!==null&&!!o.dir==wall&&(!wall||o.lane==l)&&dist(homeOf(o),at)<(wall?30:TOWER_GAP-.5)))return null; // .5: 딱 붙여 놓은 건물이 반올림 때문에 막히지 않게 함
  return{l,at}}
+// 건물이 서는 줄: 길가 줄과 그 바깥 줄. 가운데 길은 양쪽에 두 줄씩, 윗길은 안쪽에 두 줄, 바깥쪽에 한 줄. 두 줄의 간격이 건물 간격보다 넓어 어디서든 나란히 두 채가 들어감
+// rowSpots: 내 진영에서 줄 위의 자리 모두 [{l, k(길의 어느 쪽), off(길 가운데에서의 거리), s, x, y}]. 처음 부를 때 한 번만 계산
+const TOWER_ROWS=[TOWER_W[0]+2,TOWER_W[0]+TOWER_GAP+3],ROW_STEP=2,ROW_PULL=40; // ROW_PULL: 줄에서 이만큼 벗어난 곳까지는 줄로 끌어당김
+let rowList=null;
+function rowSpots(){
+ if(rowList)return rowList;rowList=[];
+ for(const l of[0,1,2])for(const k of[1,-1])for(const d of TOWER_ROWS){const off=d+laneMore(l);
+  for(let s=TOWER_S[0];s<=endOf(TOWER_S,l);s+=ROW_STEP){const o=onLane(l,point(l,s)),p={l,k,off,s,x:o.x-o.dir.y*off*k,y:o.y+o.dir.x*off*k};if(towerLane(p)===l&&Math.abs(near(l,p).d-off)<1)rowList.push(p)}}
+ return rowList}
+// 사람이 건물 t를 p에 놓으려 할 때 맞춰지는 줄 위의 자리. 다른 건물과 겹치면 그 옆에 딱 붙는 자리. 줄에서 멀거나 빈자리가 없으면 null
+function rowSpot(t,p){
+ const list=rowSpots().map(q=>[dist(q,p),q]).filter(a=>a[0]<=ROW_PULL+TOWER_GAP).sort((a,b)=>a[0]-b[0]);if(!list.length||list[0][0]>ROW_PULL)return null;
+ const own=S.p[t.side].towers.filter(o=>o!==t&&o.lane!==null&&!o.dir).map(homeOf),hit=list.find(([,q])=>own.every(o=>dist(o,q)>=TOWER_GAP-.5));
+ return hit?{x:hit[1].x,y:hit[1].y}:null}
 function placeTower(t,p){
  if(S.phase=='round'&&t.lane!==null)return false; // 라운드 중에는 새로 놓을 수만 있고 옮길 수 없음
  const spot=towerAt(t,p);if(!spot)return false;
  Object.assign(t,{lane:spot.l,ghost:false},spot.at);delete t.paid;if(S.phase=='round')startBuild(t);if(t.home)t.home=t.aim=null;if(BUILDINGS[t.kind].ward)setWard(t);checkPlans(t.side);return true}
-// 사람이 산 건물은 놓기 전까지 맵에 흐릿하게 보임(t.ghost. lane은 null이고 x, y만 있음). 끌어서 놓거나 두 번 눌러야 실제로 놓이고, 준비 시간이 끝나면 그 자리에 놓임
+// 사람이 산 건물은 놓기 전까지 맵에 흐릿하게 보임(t.ghost. lane은 null이고 x, y만 있음). 준비 시간에는 끌어서 놓거나 두 번 누르면 놓이고, 준비 시간이 끝나면 그 자리에 놓임. 라운드 중에는 자리만 옮겨지고(movePlan), '짓기' 버튼을 눌러야 놓임(input.js의 planUi)
 // planTower: 흐릿하게 보일 빈자리를 정함. 싸우는 건물은 앞쪽 길가, 지원 건물은 본부 가까운 안쪽 줄부터. 가운데 길이 차면 윗길. 빈자리가 없으면 대기 칸에만 남음
-const planClash=(t,at)=>S.p[t.side].towers.some(o=>o!==t&&o.ghost&&!!BUILDINGS[o.kind].wall===!!BUILDINGS[t.kind].wall&&dist(o,at)<(BUILDINGS[t.kind].wall?30:TOWER_GAP));
+const planClash=(t,at)=>S.p[t.side].towers.some(o=>o!==t&&o.ghost&&!!BUILDINGS[o.kind].wall===!!BUILDINGS[t.kind].wall&&dist(o,at)<(BUILDINGS[t.kind].wall?30:TOWER_GAP-.5));
 function planTower(t){
- const b=BUILDINGS[t.kind],guard=b.atk||b.wall||b.ward||b.knell||b.avenge||b.stun;t.ghost=false;
+ const b=BUILDINGS[t.kind],guard=b.atk||b.wall||b.ward||b.knell||b.avenge||b.stun||b.shove;t.ghost=false;
  for(const l of[1,0]){
-  const want=b.wall?230:guard?180:60,rows=[];for(let s=60;s<=endOf(TOWER_S,l);s+=10)rows.push(s);rows.sort((a,b)=>Math.abs(a-want)-Math.abs(b-want));
-  const d=TOWER_W[0]+laneMore(l)+2,offs=b.wall?[0]:guard?[d,d+TOWER_GAP+1]:[d+TOWER_GAP+1,d];
+  const want=b.wall?230:guard?180:60,rows=[];for(let s=60;s<=endOf(TOWER_S,l);s+=ROW_STEP)rows.push(s);rows.sort((a,b)=>Math.abs(a-want)-Math.abs(b-want));
+  const[d,far]=TOWER_ROWS.map(v=>v+laneMore(l)),offs=b.wall?[0]:guard?[d,far]:[far,d];
   const spots=guard?rows.flatMap(s=>b.wall?[[s,1]]:[[s,1],[s,-1]]):[1,-1].flatMap(k=>rows.map(s=>[s,k])); // 지원 건물은 성에 가려지지 않는 쪽(화면 아래쪽)을 먼저 채움
   for(const off of offs)for(const[s,sign]of spots){
    const q=onLane(l,point(l,t.side?len(l)-s:s)),spot=towerAt(t,{x:q.x-q.dir.y*off*sign,y:q.y+q.dir.x*off*sign});
    if(spot&&spot.l===l&&!planClash(t,spot.at)){Object.assign(t,{ghost:true},spot.at);return true}}}
  return false;
 }
+// 흐릿한 건물의 자리만 옮김. 놓을 수 없는 곳이면 false
+function movePlan(t,p){
+ if(S.over||S.phase!='round'||t.lane!==null||BUILDINGS[t.kind].summon)return false;
+ const spot=towerAt(t,p);if(!spot)return false;delete t.dir;Object.assign(t,{ghost:true},spot.at);
+ for(const o of S.p[t.side].towers)if(o!==t&&o.ghost&&!!BUILDINGS[o.kind].wall===!!BUILDINGS[t.kind].wall&&dist(o,t)<(BUILDINGS[t.kind].wall?30:TOWER_GAP-.5))planTower(o); // 겹친 다른 흐릿한 건물은 빈자리로 비켜남
+ return true}
 // 다른 건물이 놓여 자리를 빼앗긴 흐릿한 건물은 다른 빈자리로 옮김
 function checkPlans(side){for(const t of S.p[side].towers)if(t.ghost&&!towerAt(t,t))planTower(t)}
 // 준비 시간이 끝날 때까지 놓지 않은 흐릿한 건물은 보이던 자리에 놓음

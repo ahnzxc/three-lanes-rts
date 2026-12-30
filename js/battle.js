@@ -20,10 +20,10 @@ function blockWalls(towers){
 function marching(){
  if(!locked()||S.over||wiped(0)===wiped(1)||S.falls.length||S.stones.length||S.shells.length||S.hells.length||S.flights.length)return false;
  const left=S.units.filter(u=>u.hp>0&&!isOrb(u)),e=wiped(0)?0:1,D=woken();
- const guns=[...S.p[e].towers.filter(t=>built(t)&&BUILDINGS[t.kind].atk),...(disarmed(e)?[]:[S.p[e].base])];
+ const guns=[...S.p[e].towers.filter(t=>built(t)&&gunOf(t).atk),...(disarmed(e)?[]:[S.p[e].base])];
  return!left.some(u=>u.fighting||u.retreat||guns.some(b=>gunHits(b,u)&&(b.base||u.lane==b.lane)&&dist(homeOf(b),u)<rangeOf(b))||D&&dist(D,u)-D.r-u.r<=D.range||beasts().some(b=>dist(b.den,u)<=GNAWER.near||b.mad>0));
 }
-const gunOf=b=>b.base?BASE_GUN:BUILDINGS[b.kind];
+const gunOf=b=>b.base?BASE_GUN:b.kind=='mercury'&&b.as=='icespire'?BUILDINGS.icespire:b.kind=='mercury'&&b.as=='crystal'?{...BUILDINGS.crystal,atk:BUILDINGS.crystal.atk*BUILDINGS.mercury.mimic.crystal}:BUILDINGS[b.kind];
 const gunHits=(b,u)=>!(gunOf(b).ground&&airUnit(u)); // 대포와 전장 용광로는 공중 유닛을 공격하지 못함
 // 깨어난 수호상이 goal 쪽으로 최대 most만큼 걸음. 유닛과 같은 속도이고, 구조물이라 빙결에 느려지지 않음
 function stride(b,goal,most,dt){
@@ -63,7 +63,7 @@ function laserStep(b,st,dt){
  b.cd=st.cd*(b.shift&&st.orbit?BUILDINGS.uranus.shift.cd:1);
  if(shot(b,b.aim,st.atk*laserRate(b),b.aim.chill>0,'fire')){b.heat++;thaw(b.aim);kindle(b.aim)} // 빗나가면 공격력이 늘지 않고, 쌓인 것은 그대로
 }
-const laserRate=b=>{const{up,max}=BUILDINGS[b.kind].laser;return Math.min(max,1+up*(b.heat||0))};
+const laserRate=b=>{const l=gunOf(b)?.laser;return l?Math.min(l.max,1+l.up*(b.heat||0)):1};
 // 전장 용광로: 던진 용암 덩이(b.pour)가 처음 겨눈 적의 발밑을 따라가다가, 떨어진 자리에 작은 용암 웅덩이를 만듦. 그 적이 쓰러지면 마지막으로 있던 곳에 떨어짐. 피해는 faith.js의 hellStep
 function pourStep(b,st,dt){
  const p=b.pour,u=p.tg;if(p.t<=0||b.hp<=0)return;
@@ -83,8 +83,11 @@ function shoot(b,dt){
  if(b.base&&S.p[b.side].eye>0){ // 용의 눈: 범위 안의 모든 적(길은 상관없음)을 한꺼번에. 맞은 적마다 따로 굴림
   b.cd=st.cd;for(const u of foes)if(dist(b,u)<=range+u.r)shot(b,u,st.atk,false,'',b);S.fx.push({gaze:.7,x:b.x,y:b.y,r:range,life:.7,side:b.side});return}
  b.aim=tg;b.cd=st.cd*(b.shift&&st.orbit?BUILDINGS.uranus.shift.cd:1);
- if(st.nova){ // 사랑의 금성: 사방으로 퍼지는 얼음 파동. 길은 상관없고 맞은 적마다 따로 굴림
-  for(const u of foes)if(dist(b,u)<=range+u.r&&shot(b,u,st.atk,false,'ice',b))chillUp(u);
+ if(st.nova){ // 사랑의 금성(및 흉내 낸 수성): 사방으로 퍼지는 얼음 파동. 같은 적이 짧은 시간 안에 다른 금성에 또 맞으면 피해 30%('별 헤는 밤' 완료 시 해제)
+  const base=venusAtk(b),d=BUILDINGS.icespire.dup,free=starDone(b.side);
+  for(const u of foes)if(dist(b,u)<=range+u.r){
+   const V=u.vh,dup=!free&&V&&V.id!==b.id&&S.now-V.at<d.time;
+   if(shot(b,u,base*(dup?d.rate:1),false,'ice',b)){chillUp(u);if(!dup)u.vh={id:b.id,at:S.now}}}
   S.fx.push({nova:.6,x:b.x,y:b.y,r:range,life:.6,side:b.side});return}
  if(st.pool){b.pour={tg,t:st.pool.pour,x:tg.x,y:tg.y};return} // 전장 용광로
  if(st.splash){ // 대포: 맞은 적 주변의 다른 적에게도 피해
@@ -259,12 +262,48 @@ function trail(u,tg,far,dt){
  if(isFar(u)||u.phantom||u.stand||u.hp<=0||!UNITS[tg.kind]||tg.hp<=0||tg.fighting||!lowReach(u,tg)||gapTo(u,tg)<=far-6)return;
  u.trail=true;walk(u,tg,dt);
 }
+// 밀어당김의 달(및 달을 흉내 낸 수성): 에너지가 100이 되고 범위 안에 지상 적이 3명 이상 모이거나 100 안에 들어오면 밀어냄. 발동 후 1초 동안 보름달(t.full)
+function moonStep(towers,dt){
+ const v=BUILDINGS.moon.shove;
+ for(const t of towers){
+  if(t.full>0)t.full=Math.max(0,t.full-dt);
+  if(!built(t)||t.numb>0||t.kind!='moon'&&t.as!='moon')continue;
+  const P=S.p[t.side];
+  t.charge=Math.min(ENERGY.max,(t.charge??ENERGY.max)+(P.mana<=v.low?v.fast:v.rate)*dt);
+  if(t.charge<ENERGY.max-1e-6)continue;
+  const r=rangeOf(t),foes=S.units.filter(u=>u.side!==t.side&&u.hp>0&&u.lane===t.lane&&!airUnit(u)&&!isOrb(u)&&!(u.veil>0)&&!(u.shoved>S.now)&&dist(t,u)<=r);
+  if(!foes.length||foes.length<v.crowd&&!foes.some(u=>dist(t,u)<=v.near))continue;
+  t.charge=0;t.full=1;S.fx.push({moon:.55,x:t.x,y:t.y,r,life:.55,side:t.side});
+  for(const u of foes){u.shoved=S.now+v.rest;u.dash=null;u.sv=v.d*(BIG_SHOVE.includes(u.kind)?v.big:1)}
+ }
+ for(const u of S.units)if(u.sv>0&&u.hp>0){
+  const s=project(u.lane,u),n=Math.min(u.sv,v.speed*dt),e=Math.max(60,Math.min(len(u.lane)-60,s+(u.side?n:-n))),a=point(u.lane,s),b=point(u.lane,e);
+  u.sv-=n;u.x+=b.x-a.x;u.y+=b.y-a.y;
+ }
+}
+// 소행성 고리('별 헤는 밤' 보상): 모든 행성 건물 둘레를 소행성 3개가 돌며 닿는 적에게 피해
+function ringStep(towers,dt){
+ const{n,r,spin,hitR,dmg,rest}=ASTEROID;
+ for(const t of towers){
+  if(!built(t)||t.numb>0||!starDone(t.side)||!RING_PLANETS.includes(t.kind))continue;
+  t.ph=(t.ph||0)+dt;
+  for(let i=0;i<n;i++){
+   const a=(t.ph/spin+i/n)*Math.PI*2,x=t.x+Math.cos(a)*r,y=t.y+Math.sin(a)*r;
+   for(const u of S.units){
+    if(u.side===t.side||u.hp<=0||isOrb(u)||dist(u,{x,y})>hitR+u.r)continue;
+    const k=t.id+'_'+i;u.rk||(u.rk={});if(u.rk[k]>S.now)continue;
+    u.rk[k]=S.now+rest;scorch(u,dmg,false,'',{k:'rock',w:.7,soft:true,side:t.side});
+   }
+  }
+ }
+}
 function step(dt){
  if(S.over||S.waiting)return;
  autoQuest(0);autoQuest(1);if(paused)return; // 멈춘 동안에 배치해도 퀘스트는 바로 시작됨
  S.fx.forEach(f=>f.life-=dt);S.fx=S.fx.filter(f=>f.life>0);watchLit(dt);
- if(S.phase=='prep'){for(const P of S.p)for(const t of P.towers)if(t.home)goHome(t,dt);S.t-=dt;if(S.t<=0)startRound();return}
- spellStep(dt);chipStep(dt);
+ if(S.phase=='prep'){for(const P of S.p)for(const t of P.towers)if(t.home)goHome(t,dt);pickMercury(0);pickMercury(1);S.t-=dt;if(S.t<=0)startRound();return}
+ S.now+=dt;
+ spellStep(dt);chipStep(dt);undoStep();
  if(standOver()&&S.orders.length){for(const side of new Set(S.orders.map(o=>o.side)))tell(side,'마지막 턴이 길어져 위치 사수가 풀렸습니다. 모든 유닛이 전진합니다.');endStand(S.orders)}
  const towers=[...S.p[0].towers,...S.p[1].towers].filter(t=>t.lane!==null);
  veilStep(dt);crowdStep();standStep(dt);lowStep();fetchStep();
@@ -322,8 +361,10 @@ function step(dt){
   if(d<.1){dx=Math.random()-.5;dy=Math.random()-.5;d=Math.hypot(dx,dy)}
   const k=(18-d)/d*.15;if(!(a.root>0||stopped(a))){a.x-=dx*k;a.y-=dy*k}if(!(b.root>0||stopped(b))){b.x+=dx*k;b.y+=dy*k}
  }
+ moonStep(towers,dt);
  blockWalls(towers);lowGates();keepBehind();postStep();
- for(const b of [...towers.filter(t=>BUILDINGS[t.kind].atk&&!t.build),S.p[0].base,S.p[1].base])shoot(b,dt);
+ for(const b of [...towers.filter(t=>gunOf(t).atk&&!t.build),S.p[0].base,S.p[1].base])shoot(b,dt);
+ ringStep(towers,dt);
  if(!S.pvp)aiStep();
  faithStep(dt);genesisStep(dt);hellStep(dt);plagueStep(dt);bellStep(towers,dt);stoneStep(dt);bombStep(towers,dt);shellStep(dt);troveStep(towers,dt);igniteStep(towers,dt);mendStep(towers,dt);buildStep(towers,dt);for(const t of towers){if(t.rot>0)t.rot-=dt;if(t.chill>0)t.chill-=dt}
  enroll();spillCrew(towers);wagonStep();orbStep(dt);spyStep();

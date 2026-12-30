@@ -10,11 +10,12 @@ function statsOf(k){
  const u=UNITS[k],b=BUILDINGS[k],s=SPELLS[k],o=u||b,sec=n=>Math.round(n*100)/100+'초',list=[],add=(n,v)=>{if(v)list.push([n,v])};
  if(COST[k])add('가격',priceOf(0,k)+'G');
  if(o){
-  add('체력',o.hp);if(u&&u.blast)add('자폭 피해',o.atk);
-  else if(o.atk&&!o.pool&&!o.cycle)add('공격력',o.atk);
+  const ven=k=='icespire'&&starDone(0);
+  add('체력',o.hp+(ven?o.star.hp:0));if(u&&u.blast)add('자폭 피해',o.atk);
+  else if(o.atk&&!o.pool&&!o.cycle)add('공격력',ven?o.star.atk:o.atk);
   if(o.cd&&(o.atk||o.cycle)&&!o.blast)add('공격 간격',sec(o.cd));
   if(b&&b.bomb){add('공격력',b.bomb.dmg);add('공격 간격',sec(b.bomb.every))}
-  if(b||u.range>=30)add(b&&(b.knell||b.avenge||b.wake)?'범위':'사거리',b?.bomb?b.bomb.r:o.range);if(u?.grown)add('지금 추가 체력',Math.floor(S.p[0].grown*u.grown));if(u?.zeal||b?.flock)add('지금 영혼의 추가 체력',Math.floor(S.p[0].grace*UNITS.crusader.zeal))}
+  if(b||u.range>=30)add(b&&(b.knell||b.avenge||b.wake||b.shove)?'범위':'사거리',b?.bomb?b.bomb.r:o.range);if(u?.grown)add('지금 추가 체력',Math.floor(S.p[0].grown*u.grown));if(u?.zeal||b?.flock)add('지금 영혼의 추가 체력',Math.floor(S.p[0].grace*UNITS.crusader.zeal))}
  if(s){add('범위',s.r);if(s.mana)add('마나',manaCost(S.p[0],k,true));add('라운드당',s.uses&&!s.recharge&&s.uses+'회');add('재충전',s.recharge&&'신앙심 '+s.recharge);add('본부 체력',s.toll&&'-'+s.toll)}
  if(TACTICS[k]||MIRACLES[k])add('범위',(TACTICS[k]||MIRACLES[k]).r);if(MIRACLES[k])add('신앙심',MIRACLE_COST);
  return list;
@@ -58,7 +59,7 @@ addEventListener('click',e=>{
 // Esc: '자세히' 창, 구매 목록의 순서로 닫음. 1, 2, 3: 구매 목록을 열고 닫음 (넓은 화면은 종류를 고르고, 다시 누르면 다음 티어)
 addEventListener('keydown',e=>{
  if(e.target.closest?.('input')||e.ctrlKey||e.altKey||e.metaKey)return;
- if(e.key=='Escape'){if(info){closeInfo();e.stopImmediatePropagation()}else if(!WIDE&&!vowOpen&&shopTab!==null)shopTab=null;return}
+ if(e.key=='Escape'){if(info){closeInfo();e.stopImmediatePropagation()}else if(viewed)viewUnit(null);else if(!WIDE&&!vowOpen&&shopTab!==null)shopTab=null;return}
  if(S.waiting||S.over||vowOpen||e.repeat)return;
  if(/^[1-3]$/.test(e.key)){const b=$(`[data-cat="${e.key-1}"]`);if(b&&b.style.display!='none')pickCat(e.key-1,true);return}
  // 격자의 단축키. 한글 입력 상태에서도 되도록 글자가 아니라 자판의 자리(e.code)로 판정

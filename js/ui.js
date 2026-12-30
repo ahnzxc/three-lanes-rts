@@ -81,7 +81,7 @@ const prizeOf=(side,id)=>{const q=QUESTS[id];return(q.reward||(q.perk?q.perk+', 
 // 퀘스트의 목표마다 {ok:달성했는지, text, n:채운 수, of:목표}. 가진 수를 세는 목표는 턴이 시작되기 전에도 지금 가진 수를 보여 줌
 function myGoals(id){
  const P=S.p[0],on=P.quests[id];
- return QUESTS[id].goals.map((g,i)=>{const got=on?Math.floor(on.got[i]):0,ok=got>=g.n;return{ok,text:g.text+(g.type=='planets'&&!ok?` (지금 ${planetCount(P,g.kinds)}/${g.kinds.length}종)`:''),n:ok?g.n:g.type=='own'?Math.min(g.n,owned(P,g.kind)):g.type=='stack'?Math.min(g.n,P.stacks):g.type=='basehp'?Math.min(g.n,Math.floor(Math.max(0,P.base.hp))):g.type=='mana'?Math.min(g.n,P.mana):got,of:g.n}});
+ return QUESTS[id].goals.map((g,i)=>{const got=on?Math.floor(on.got[i]):0,ok=got>=g.n;return{ok,text:g.text+(g.type=='planets'&&!ok?` (지금 ${planetCount(P,g.kinds)}/${g.min||g.kinds.length}종)`:''),n:ok?g.n:g.type=='own'?Math.min(g.n,owned(P,g.kind)):g.type=='stack'?Math.min(g.n,P.stacks):g.type=='basehp'?Math.min(g.n,Math.floor(Math.max(0,P.base.hp))):g.type=='mana'?Math.min(g.n,P.mana):g.type=='wgold'?Math.min(g.n,Math.floor(P.alchGold||0)):got,of:g.n}});
 }
 // 상대의 것은 실제로 센 수만. 건물을 짐작할 수 있는 것은 수를 숨김(blur)
 function foeGoals(id){const on=foeView(S.p[1]).quests[id];return QUESTS[id].goals.map((g,i)=>{const n=on?Math.min(g.n,Math.floor(on.got[i])):0;return{ok:n>=g.n||!!on&&on.done,text:g.text,n,of:g.n,blur:foeBlurs(id)}})}
@@ -138,8 +138,17 @@ function castUi(){
   d.dataset.n=n;d.innerHTML=`${icon(c.k)}<span>적이 주문 사용<b>${nameOf(c.k,1)}${n>1?' ×'+n:''}</b>${c.left===null?'':`<small>${c.left?c.left+'회 남음':SPELLS[c.k].recharge?'재충전 필요':'이번 라운드에 모두 씀'}</small>`}</span>`;
   clearTimeout(d.timer);d.timer=setTimeout(()=>d.remove(),CAST_SHOW);playWide('cast')}
 }
+// 큰 판매 칸: 팔 수 있는 것을 끄는 동안 조작 창 전체(휴대폰은 화면 맨 아래)를 덮음. 팔 수 없으면 붉은색으로 까닭을 보여 줌
+const undoNext=()=>isGuest()?S.p[0].undoSeen||null:undoView(0);
+let sellKey='';
+function sellUi(on){
+ const d=$('#sellBig');if(d.hidden===on)d.hidden=!on;if(!on)return;
+ const list=drag.team?picks():[drag.item],levy=list.some(o=>UNITS[o.kind]?.levy),no=drag.team?'':noSell(0,drag.item)||(levy?'총동원령을 해제하면 돌아갑니다.':''),n=list.reduce((n,o)=>n+(sellPrice(o)||0),0);
+ const name=drag.team?list.length+'명':nameOf(drag.type),t=no?`<b>${name} 판매 불가</b><small>${no}</small>`:`<b>${name} 판매 <i>+${n}G</i></b><small>${drag.sell?'손을 떼면 팔립니다':'여기에 놓으면 팔립니다'}</small>`;
+ if(sellKey!==t){sellKey=t;d.innerHTML=t}d.classList.toggle('no',!!no);d.classList.toggle('over',!!drag.sell);
+}
 function ui(){
- questUi();vowUi();omenUi();castUi();troveUi();infoUi();if(aim&&aim.i===LOAN&&S.p[0].loan!==aim.k)aim=false; // 겨누던 1회용 주문이 사라짐
+ questUi();vowUi();omenUi();castUi();troveUi();infoUi();viewUi();if(aim&&aim.i===LOAN&&S.p[0].loan!==aim.k)aim=false; // 겨누던 1회용 주문이 사라짐
  const P=S.p[0],prep=S.phase=='prep';
  if(P.nation&&(shopIced!==iced(0)||shopWide!==WIDE)){const t=shopTab;buildShop();shopTab=t} // 냉기 주문의 이름, 티어, 설명이 바뀌거나, 화면의 넓이가 바뀜
  if(prep!=shopPrep){shopPrep=prep;if(!WIDE)shopTab=null} // 휴대폰: 라운드가 시작되거나 끝나면 목록을 닫음
@@ -153,9 +162,10 @@ function ui(){
   if(TACTICS[k].toggle){const on=P.muster,t=on?'해제':TACTICS[k].short,c=b.querySelector('.cost');setOff(b,!canMuster(0));b.classList.toggle('on',on);if(c.textContent!=t){c.textContent=t;b.setAttribute('aria-label','전술: '+TACTICS[k].name+(on?' 해제':''))}return} // 총동원령
   setOff(b,S.over||S.waiting||(k=='retreat'?!canRetreat(0):k=='stand'?standOver():prep&&!S.orders.some(o=>!o.side)));b.classList.toggle('on',!!aim&&aim.k==k)});
  document.querySelectorAll('[data-miracle]').forEach(b=>{setOff(b,!canMiracle(0,b.dataset.miracle));b.classList.toggle('on',!!aim&&aim.k==b.dataset.miracle)});
+ {const e=undoNext(),t=e?nameOf(e.kind)+(e.buy?' 구매 취소 +':' 판매 취소 -')+e.gold+'G':'되돌릴 것 없음',b=$('#undo'),s=b.lastElementChild;setOff(b,!e||!!e.no);if(s.textContent!=t){s.textContent=t;b.title=t+' (Ctrl+Z)'}}
  // 판매 칸: 끌고 있는 것의 판매 가격을 보여 줌
  const sold=drag&&(!drag.spell||drag.item)&&(!drag.gear||COST[drag.type])&&drag.moved?!drag.team&&noSell(0,drag.item)?'판매\n불가':'판매\n+'+(drag.team?picks():[drag.item]).reduce((n,o)=>n+sellPrice(o),0)+'G':'판매',box=$('#sell');
- if(box.textContent!=sold)box.textContent=sold;box.classList.toggle('ready',sold!='판매');box.classList.toggle('over',sold!='판매'&&!!drag.sell);
+ if(box.textContent!=sold)box.textContent=sold;box.classList.toggle('ready',sold!='판매');box.classList.toggle('over',sold!='판매'&&!!drag.sell);sellUi(sold!='판매'&&!!drag.out);
  document.querySelectorAll('[data-panel]').forEach(d=>d.style.display=+d.dataset.panel===shopTab?'':'none');padUi();
  // 오른쪽에 있는 버튼은 설명을 왼쪽으로 펼침. 넓은 화면은 창이 옮겨질 수 있어 panel.js가 정함 (버튼이 많으면 여러 줄이 되므로 위치로 정함)
  if(!WIDE&&shopTab!==tipTab){tipTab=shopTab;const d=shopTab===null?null:$(`[data-panel="${shopTab}"]`);if(d)d.querySelectorAll('button').forEach(b=>b.classList.toggle('right',b.offsetLeft-d.offsetLeft>d.clientWidth/2-30))}

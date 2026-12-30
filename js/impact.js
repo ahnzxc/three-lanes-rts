@@ -13,7 +13,7 @@ const MATTERS={metal:'heavyinf graveknight bell royal knight marshal king comman
  wood:'catapult siegetower wagon thornsprite wall engineer supply altar smithy',ward:'barrier runewall wardstone pluto orb crusader emberling'};
 const kindOf=(table,kind,other)=>Object.keys(table).find(k=>table[k].split(' ').includes(kind))||other;
 // el: 이번 공격의 속성. 대마법사는 마법에 따라 무기가 달라짐
-const weaponOf=(u,el)=>u.den||u.kind=='gnawer'?u.tail?'blunt':'claw':u.neutral?'fire':u.base?BASE_WEAPON[S.p[u.side].nation]||'arrow':UNITS[u.kind]?.cycle?el=='fire'?'fire':el=='ice'?'frost':'volt':kindOf(WEAPONS,u.kind,BUILDINGS[u.kind]?'arrow':UNITS[u.kind].range<50?'slash':'arcane');
+const weaponOf=(u,el)=>u.den||u.kind=='gnawer'?u.tail?'blunt':'claw':u.neutral?'fire':u.base?BASE_WEAPON[S.p[u.side].nation]||'arrow':UNITS[u.kind]?.cycle?el=='fire'?'fire':el=='ice'?'frost':'volt':kindOf(WEAPONS,mimicKind(u),BUILDINGS[u.kind]?'arrow':UNITS[u.kind].range<50?'slash':'arcane');
 const matterOf=t=>kindOf(MATTERS,t.kind,t.base||BUILDINGS[t.kind]?'stone':'soft');
 const GRADE={miss:.8,hit:1,hard:1.2,crit:1.35}; // 굴림 결과마다 이펙트의 크기
 

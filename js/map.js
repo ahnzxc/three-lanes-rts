@@ -105,6 +105,10 @@ const wallZones=[0,1,2].map(l=>{const zone=new T.Group();scene.add(zone);
   const a=point(l,s0),b=point(l,s1),A=W(a.x,a.y),d=W(b.x,b.y).sub(A);d.setLength(d.length()+more/50);
   const m=new T.Mesh(box(WALL_W*laneK(l)*2/50,.02,d.length()),cellMat);m.position.set(A.x+d.x/2,.15+l*.002,A.z+d.z/2);m.rotation.y=Math.atan2(d.x,d.z);zone.add(m)}
  return zone});
-const cells=[0,1,2].map(l=>{const cellPos=[];for(const c of TOWER_CELLS){if(c.l!==l)continue;const x=(c.x-HALF)/50,z=(c.y-HALF)/50,h=.095;cellPos.push(x-h,.08,z-h,x-h,.08,z+h,x+h,.08,z+h,x-h,.08,z-h,x+h,.08,z+h,x+h,.08,z-h)}
+// 건물의 범위: 건물이 서는 줄(rowSpots)마다 띠를 하나씩 그림. 띠 사이의 틈이 줄의 경계
+cellMat.side=T.DoubleSide;
+const cells=[0,1,2].map(l=>{const cellPos=[],half=24;let was=null;
+ for(const c of rowSpots()){if(c.l!==l)continue;const q=point(l,c.s),n={x:(c.x-q.x)/c.off*half,y:(c.y-q.y)/c.off*half},now={c,a:[(c.x-n.x-HALF)/50,.08,(c.y-n.y-HALF)/50],b:[(c.x+n.x-HALF)/50,.08,(c.y+n.y-HALF)/50]};
+  if(was&&was.c.k===c.k&&was.c.off===c.off&&c.s-was.c.s===ROW_STEP&&dist(was.c,c)<ROW_STEP*3)cellPos.push(...was.a,...was.b,...now.b,...was.a,...now.b,...now.a);was=now}
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(cellPos,3));
  const m=new T.Mesh(geo,cellMat);scene.add(m);return m});

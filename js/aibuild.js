@@ -16,7 +16,7 @@ const AI_BUILDS={
  grave:{nation:'holy',name:'묘지',path:'forbidden',start:{templar:3,necro:1,zealot:2},spells:['raise'],loop:['templar','necro']},
  blade:{nation:'academy',name:'비전 돌격',start:{spellblade:8},spells:['ignite','freeze'],loop:['spellblade'],weave:true},
  snipe:{nation:'academy',name:'빙결 저격',start:{golem:1,froster:2,adept:2},spells:['blizzard','fire'],loop:['golem','adept','froster'],scout:'spellblade'},
- mercury:{nation:'academy',name:'수성 확장',back:{mercury:1},guard:{icespire:1},start:{golem:2,adept:1},spells:['fire'],later:['blizzard'],loop:['golem','froster','adept']},
+ mercury:{nation:'academy',name:'공방 확장',back:{workshop:2},guard:{icespire:1},start:{golem:2,adept:1},spells:['fire'],later:['blizzard'],loop:['golem','froster','adept']},
  golem:{nation:'academy',name:'골렘 전선',start:{golem:4,adept:1},spells:['fire'],later:['blizzard','freeze'],loop:['golem','adept'],scout:'spellblade'},
  pots:{nation:'academy',name:'마나 포격',start:{golem:2,manapot:6},spells:['fire','blizzard'],later:['freeze'],loop:['golem','manapot']}
 };

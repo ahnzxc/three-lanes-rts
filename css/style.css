@@ -1,4 +1,8 @@
 *{box-sizing:border-box;margin:0;padding:0}
+/* 휴대폰: 버튼이나 유닛을 여러 번 눌러도 페이지가 커지지 않게 함 (확대는 지도만, input.js) */
+html,body{touch-action:pan-x pan-y;overscroll-behavior:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body,button{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+button,#shop,#info,#quests,#foeBook,#vows,#nation,#over,#unit{touch-action:pan-x pan-y}
 body{background:#14181f;color:#e8ecf2;font:14px/1.4 system-ui,sans-serif;display:flex;justify-content:center;user-select:none;-webkit-user-select:none}
 #app{width:min(100vw,600px);padding:6px}
 #top{display:flex;justify-content:space-between;font-weight:700}
@@ -100,7 +104,8 @@ button.on{border-color:#f2c14e}
 .tier .right .tip,#tray .right .tip{left:auto;right:-2px}
 /* 위쪽에 자리가 없으면 설명을 아래로 펼침 (panel.js) */
 button.down .tip,.tier .down .tip,#tray .down .tip{bottom:auto;top:calc(100% + 6px)}
-#tray button:hover .tip,.tier button:hover .tip,.tier button:focus-visible .tip{display:block}
+/* 손가락으로 누른 뒤에 설명이 남아 지도를 가리지 않게, 마우스일 때만. 휴대폰은 길게 누르면 '자세히' 창이 뜸 */
+@media (hover:hover){#tray button:hover .tip,.tier button:hover .tip,.tier button:focus-visible .tip{display:block}}
 #tray{min-height:42px;background:#1d222b;border-radius:8px;padding:2px 6px}
 #tray{gap:4px;flex:1;min-width:0;margin-top:0}
 /* 갈래: 색 줄과 이름 */
@@ -127,6 +132,19 @@ button.down .tip,.tier .down .tip,#tray .down .tip{bottom:auto;top:calc(100% + 6
 /* 유닛과 건물을 끌어다 놓으면 팔리는 칸 */
 #dock{flex-wrap:nowrap;align-items:stretch}
 #sell{flex:0 0 76px;display:grid;place-content:center;text-align:center;white-space:pre-line;font-size:13px;font-weight:700;line-height:1.25;border:2px dashed #4a5568;border-radius:8px;color:#aab4c3}
+#undo{flex:0 0 96px;display:grid;place-content:center;gap:1px;padding:2px 4px;line-height:1.2;word-break:keep-all}
+#undo b{font-size:13px;white-space:nowrap}
+#undo small{font-size:11px;color:#f2c14e}
+#undo[aria-disabled=true] small{color:#aab4c3}
+/* 팔 것을 끄는 동안 뜨는 큰 판매 칸. 휴대폰은 화면 맨 아래, 넓은 화면은 조작 창 전체 */
+#sellBig{position:fixed;left:0;right:0;bottom:0;z-index:6;min-height:calc(96px + env(safe-area-inset-bottom));display:grid;place-content:center;justify-items:center;gap:2px;padding:6px 14px;text-align:center;word-break:keep-all;border:3px dashed #f2c14e;border-radius:10px;background:#3b2f10f5;color:#ffe9b0}
+#sellBig[hidden]{display:none}
+#sellBig b{font-size:22px;line-height:1.2}
+#sellBig i{font-style:normal;color:#ffd24d}
+#sellBig small{font-size:13px}
+#sellBig.over{border-style:solid;border-color:#fff;background:#f2c14e;color:#14181f}
+#sellBig.over i{color:inherit}
+#sellBig.no,#sellBig.no.over{border-color:#ff6b6b;background:#4a1a1ef5;color:#ffd0c8}
 #sell.ready{border-color:#f2c14e;color:#f2c14e}
 #sell.over{background:#f2c14e;color:#14181f}
 #tray button{position:relative;touch-action:none;width:44px;padding:4px 0;line-height:1}
@@ -162,6 +180,11 @@ button.down .tip,.tier .down .tip,#tray .down .tip{bottom:auto;top:calc(100% + 6
 @keyframes omen{0%{opacity:0;transform:scale(1.35)}9%{opacity:1;transform:none}82%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-14px)}}
 #warn{position:absolute;right:6px;top:6px;padding:4px 10px;border:2px solid #ff6b6b;border-radius:8px;background:#3a1216e6;color:#ffd0c8;font-size:12px;font-weight:700;pointer-events:none}
 /* 상대의 주문 목록과, 상대가 주문을 썼을 때의 알림. 좁은 화면은 지도 오른쪽 아래에서 위로, 넓은 화면은 오른쪽 위에서 아래로 쌓임 */
+#plan{position:absolute;display:flex;gap:5px;transform:translateX(-50%);white-space:nowrap}
+#plan[hidden]{display:none}
+#plan button{padding:7px 11px;border:2px solid #0d1016;font-size:13px;font-weight:700;box-shadow:0 2px 8px #0009;touch-action:pan-x pan-y}
+#plan [data-build]{background:#3f9d55;color:#fff}
+#plan [data-undo]{background:#2b323e;color:#ffd0c8}
 #foeBox{position:absolute;right:6px;bottom:6px;z-index:1;width:190px;display:flex;flex-direction:column-reverse;align-items:flex-end;gap:5px;font-size:12px;pointer-events:none}
 #foeBtn{padding:4px 10px;border-color:#a8474a;background:#14181fe6;font-size:inherit;font-weight:700;pointer-events:auto}
 #foeBtn.on{border-color:#ff6b6b}
@@ -289,6 +312,45 @@ button.down .tip,.tier .down .tip,#tray .down .tip{bottom:auto;top:calc(100% + 6
 #nations svg{width:60px;height:60px}
 #nations .kinds{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;margin-top:auto}
 #nations .kinds svg{width:24px;height:24px}
+/* 유닛 정보 (inspect.js). 휴대폰은 지도 위쪽, 고른 유닛이 위쪽에 있으면 아래쪽. 넓은 화면은 조작 창 바로 위 */
+#unit{position:absolute;z-index:1;right:6px;top:6px;width:206px;display:grid;grid-template-columns:46px 1fr;gap:4px 7px;padding:6px;border:2px solid #4da3ff;border-radius:10px;background:#0d1016eb;font-size:11px;line-height:1.35;word-break:keep-all}
+#unit[hidden]{display:none}
+#unit.low{top:auto;bottom:6px;right:auto;left:6px}
+#unit.foe{border-color:#ff6b6b}
+#unit .face{width:46px;height:56px;border-radius:7px;overflow:hidden;background:radial-gradient(circle at 50% 35%,#5a7fb5,#1b2a44)}
+#unit.foe .face{background:radial-gradient(circle at 50% 35%,#b5665a,#441b1b)}
+#unit .face img{display:block;width:100%;height:100%;object-fit:cover}
+#unit .who{min-width:0}
+#unit .top{display:flex;align-items:center;gap:4px}
+#unit .top b{flex:1;min-width:0;line-height:1.2;font-size:14px;color:#fff}
+#unit .top button{padding:2px 6px;border:0;font-size:11px;white-space:nowrap}
+#unit .now{display:block;color:#aab4c3;white-space:nowrap}
+#unit .gauge{position:relative;display:flex;height:13px;margin-top:2px;border-radius:4px;background:#2b323e;overflow:hidden}
+#unit .gauge[hidden]{display:none}
+#unit .gauge i{background:#3f9d55}
+#unit.foe .hp i{background:#c24a48}
+#unit .gauge em{background:#e8ecf2}
+#unit .en i{background:#2f7fc4}
+#unit .gauge span{position:absolute;inset:0;text-align:center;font-size:10px;font-weight:700;line-height:13px;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000}
+#unit .nums,#unit .fxs{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:3px 8px;color:#aab4c3}
+#unit .nums:empty,#unit .fxs:empty{display:none}
+#unit .nums b{color:#fff}
+#unit .nums .up{color:#8df09a}
+#unit .nums .down{color:#ff9d96}
+#unit .fxs{gap:3px;max-height:75px;overflow:hidden auto;scrollbar-width:none}
+#unit .fxs span{padding:0 6px;border-radius:5px;background:#2b323e;color:#d3dae5}
+#unit .fxs .good{background:#1f4a2c;color:#a9f5b4}
+#unit .fxs .bad{background:#54262c;color:#ffc0ba}
+#unit .fxs .gear{background:#4a3a1c;color:#ffe08a}
+#unit .acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+#unit .acts:empty{display:none}
+#unit .acts .albl{flex-basis:100%;font-size:10px;color:#aab4c3}
+#unit .acts .act{padding:3px 7px;border:1px solid #3f4b61;border-radius:6px;background:#1e2636;color:#e8ecf2;font-size:11px;font-weight:700;cursor:pointer}
+#unit .acts .act.go{width:100%;border-color:#d8a83c;background:#4a3914;color:#ffe69b}
+#unit .acts .act.go:hover{background:#5f491a}
+#unit .acts .act.pick.on{border-color:#4da3ff;background:#244878;color:#fff}
+#unit .acts .act.pick.dim{opacity:.55}
+#unit .acts .act:disabled{opacity:.6;cursor:default}
 /* 컴퓨터처럼 넓은 화면: 지도가 화면을 꽉 채우고 나머지는 그 위에 겹침 (camera.js의 wideQuery와 같은 조건) */
 @media (min-width:900px) and (min-height:500px){
  body{overflow:hidden}
@@ -341,6 +403,7 @@ button.down .tip,.tier .down .tip,#tray .down .tip{bottom:auto;top:calc(100% + 6
  #tactics button,#miracles button{flex:none;width:46px}
  #dock{flex:1;min-width:0}
  #sell{flex-basis:58px}
+ #sellBig{position:absolute;min-height:84px}
  #pool{flex:0 1 250px;gap:6px;padding:2px 8px 2px 4px}
  #pool svg{flex-basis:28px;width:28px;height:28px}
  #pool .what{display:none}
@@ -354,6 +417,13 @@ button.down .tip,.tier .down .tip,#tray .down .tip{bottom:auto;top:calc(100% + 6
  #msg:empty{display:none}
  #msg.old{opacity:0}
  #panel.high #msg{bottom:auto;top:calc(100% + 6px)}
+ #unit,#unit.low{left:auto;right:0;top:auto;bottom:calc(100% + 6px);width:264px;grid-template-columns:62px 1fr;font-size:12px}
+ #unit .face{width:62px;height:70px}
+ #unit .top b{font-size:15px}
+ #unit .gauge{height:15px;margin-top:3px}
+ #unit .gauge span{font-size:11px;line-height:15px}
+ #panel.high #unit{bottom:auto;top:calc(100% + 6px)}
+ .viewing #msg{max-width:calc(100% - 274px)}
  #zooms{display:flex;gap:4px;position:fixed;right:10px;bottom:256px}
  #zooms button{padding:3px 10px;font-size:13px;background:#14181fd9}
  #pace{display:flex;gap:4px;top:10px;left:calc(50% + 226px);padding:5px}

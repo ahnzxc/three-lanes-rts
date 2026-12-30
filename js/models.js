@@ -539,7 +539,66 @@ const crystalParts=COL.map(c=>({
 // 사랑의 금성: 물을 상징하는 푸른 바다빛 행성에 밝은 구름 띠
 const icespireParts=COL.map(c=>sculpt([...planetTower(c),...planet('#3fb4de',[['#a5ecf2',.5,.72,.15,-.35],['#2a86c4',.95,1.15,.15,-.35],['#d9faf8',1.3,1.5,.15,-.35],['#7fdcea',1.5,1.68,.15,-.35],['#2a86c4',2.05,2.3,.15,-.35],['#ffffff',0,.13,.75,.45]])]));
 // 소통의 수성: 팔각형 전당 위에 떠 있는, 구덩이가 많은 은회색 행성
-const PLANETS=['crystal','icespire','mercury','jupiter','saturn','uranus','neptune']; // 행성이 떠 있어 키가 큰 건물 (체력 막대를 더 위에 그림)
+const PLANETS=['crystal','icespire','moon','mercury','jupiter','saturn','uranus','neptune']; // 행성이 떠 있어 키가 큰 건물 (체력 막대를 더 위에 그림)
+// 밀어당김의 달: 탑 위에 떠 있는 달. 에너지가 차면서 초승달→반달→볼록달로 차고, 발동하면 1초 동안 눈부신 보름달이 됨
+const moonTowerParts=COL.map(c=>sculpt(planetTower(c)));
+const moonRingGeo=new T.TorusGeometry(.64,.035,8,32).scale(1,1,.35).rotateX(Math.PI/2);
+const moonOrbGeo=new T.SphereGeometry(.52*.84,28,20);
+const moonHaloGeo=new T.SphereGeometry(.52*1.08,20,14);
+const moonMatNew=()=>new T.ShaderMaterial({
+ uniforms:{uPhase:{value:.86},uFull:{value:0}},
+ vertexShader:'varying vec3 vN,vP;void main(){vN=normalize(normalMatrix*normal);vP=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:`uniform float uPhase,uFull;varying vec3 vN,vP;
+  float pit(vec3 c,float r){return 1.-smoothstep(r*.65,r,length(vP-normalize(c)));}
+  void main(){
+   float ang=(1.-clamp(uPhase,0.,1.))*3.14159265;
+   vec3 sun=normalize(vec3(sin(ang),.12,cos(ang)));
+   float ndl=dot(normalize(vN),sun);
+   float lit=mix(smoothstep(-.08,.1,ndl),1.,uFull);
+   float cr=clamp(pit(vec3(.55,.45,.68),.34)+pit(vec3(-.52,-.2,.82),.28)+pit(vec3(.12,-.62,.76),.24)+pit(vec3(-.38,.58,.72),.26)+pit(vec3(.65,-.32,-.68),.32)+pit(vec3(-.6,.35,-.72),.28),0.,1.);
+   vec3 dark=mix(vec3(.17,.2,.32),vec3(.12,.14,.24),cr*.7);
+   vec3 bright=mix(vec3(.89,.92,.98),vec3(.68,.73,.84),cr*.85);
+   vec3 fullCol=mix(vec3(1.,.98,.88),vec3(.88,.87,.78),cr*.45);
+   vec3 col=mix(dark,mix(bright,fullCol,uFull),lit);
+   float rim=pow(1.-max(0.,normalize(vN).z),2.6);
+   col+=mix(vec3(.18,.24,.42),vec3(.45,.42,.22),uFull)*rim*(.35+.65*uFull);
+   gl_FragColor=vec4(col,1.);
+  }`
+});
+function makeMoon(side,ghost){
+ const g=new T.Group(),base=moonTowerParts[side].clone(),pivot=new T.Group();
+ pivot.position.y=2.22;
+ const mat=moonMatNew(),orb=new T.Mesh(moonOrbGeo,mat);
+ const out=new T.Mesh(moonOrbGeo,ink);out.scale.setScalar(1.06);orb.add(out);
+ const ring=new T.Mesh(moonRingGeo,toon.clone());ring.material.color.set('#cfe0ff');ring.rotation.set(.35,0,-.25);
+ const rOut=new T.Mesh(moonRingGeo,ink);rOut.scale.setScalar(1.04);ring.add(rOut);
+ const haloMat=new T.MeshBasicMaterial({color:0xfff3c4,transparent:true,opacity:0,depthWrite:false});
+ const halo=new T.Mesh(moonHaloGeo,haloMat);
+ pivot.add(orb,ring,halo);g.add(base,pivot);
+ if(ghost){asGhost(g);orb.material=ghostMat;ring.material=ghostMat;out.visible=rOut.visible=halo.visible=false}
+ blob(g,side,1.3);
+ g.userData={moonMat:mat,moonOrb:orb,moonRing:ring,moonHalo:halo,moonPivot:pivot,ghost};
+ return g;
+}
+// 달의 위상 모션: 에너지(0~100)가 차면서 초승달→반달→볼록달로 차고, 발동 시 full(1→0) 1초 동안 보름달
+function poseMoon(m,charge,full,now){
+ const d=m.userData;if(!d.moonMat||d.ghost)return;
+ const f=Math.max(0,Math.min(1,full||0)),ratio=Math.max(0,Math.min(1,(charge||0)/ENERGY.max));
+ const pulse=f>0?Math.sin(Math.min(1,(1-f)/.2)*Math.PI/2)*Math.min(1,f/.25):0; // 발동 직후 확 켜지고 1초 끝 무렵 부드럽게 가라앉음
+ d.moonMat.uniforms.uPhase.value=f>0?1:.12+.74*ratio;
+ d.moonMat.uniforms.uFull.value=pulse;
+ const s=1+.18*pulse+(ratio>=.99&&f<=0?.03*Math.sin(now*.35):0);
+ d.moonOrb.scale.setScalar(s);
+ d.moonOrb.rotation.y=now*.025;
+ d.moonPivot.position.y=2.22+Math.sin(now*.14)*.045+.08*pulse;
+ d.moonRing.rotation.y=now*(.08+.45*pulse);
+ d.moonRing.scale.setScalar(1+.16*pulse);
+ d.moonHalo.visible=pulse>.01;
+ d.moonHalo.scale.setScalar(1+.22*pulse);
+ d.moonHalo.material.opacity=.36*pulse;
+}
+// 연금술 공방: 진영 색 지붕의 작업실과 금빛 도가니, 플라스크, 굴뚝
+const workshopParts=COL.map(c=>sculpt([[box(1.5,.2,1.5),'#7a7589',0,.1],[box(1.16,.76,1.16),'#efe8d8',0,.56],[box(.32,.46,.08),'#5b4230',0,.4,.58],[box(.24,.22,.08),'#ffe9a0',-.4,.6,.58],[box(.24,.22,.08),'#ffe9a0',.4,.6,.58],[cone(.94,.52,4),c,0,1.2,0,0,0,Math.PI/4],[cyl(.14,.18,.6,8),'#645f75',-.42,1.28,-.26],[cyl(.18,.18,.08,8),GOLD_C,-.42,1.58,-.26],[cyl(.28,.24,.34,12),'#3f444f',.66,.35,.22],[cyl(.24,.24,.06,12),'#f2c14e',.66,.53,.22],[ball(.2),'#8fe3ff',.66,.78,.22],[cyl(.08,.08,.18,8),GOLD_C,.66,.96,.22],[box(1.24,.08,1.24),GOLD_C,0,.94]]));
 const mercuryParts=COL.map(c=>{const oct=(a,b,h)=>cyl(a,b,h,8).rotateY(Math.PI/8);return sculpt([[oct(.84,.9,.18),'#8b80aa',0,.09],[oct(.62,.66,.72),'#f4effc',0,.52],[box(.28,.44,.08),'#5b4a8a',0,.38,.6],...both(s=>[[box(.08,.3,.24),'#ffe9a0',s*.61,.55]]),[oct(.8,.8,.1),GOLD_C,0,.92],[oct(.4,.78,.28),c,0,1.1],[oct(.42,.42,.06),GOLD_C,0,1.27],
  ...planet('#b7b3b8',[['#d8d5d6',.8,1.05,.2,.25],['#8f8a94',0,.27,1.05,-.45],['#8f8a94',0,.17,1.45,.4],['#7d7884',0,.13,.6,.35],['#e6e3e2',0,.12,1.6,-.25],['#8f8a94',0,.24,-1.1,.4],['#9c97a0',1.9,2.15,.2,.25]])])});
 // 행성의 크기를 바꿈
@@ -673,10 +732,10 @@ const thorncrownParts=COL.map(c=>{
 const shepherdParts=COL.map(c=>sculpt([[cyl(.78,.9,.2,12),'#a9adb8',0,.1],[cyl(.52,.66,1.2,14),HOLY_W,0,.8],[cyl(.57,.6,.1,14),GOLD_C,0,.52],[cyl(.68,.54,.2,14),'#d9d3c0',0,1.46],...[...Array(8)].map((_,i)=>{const a=i*TAU/8;return[box(.17,.2,.17),HOLY_W,Math.sin(a)*.58,1.64,Math.cos(a)*.58]}),[cyl(.5,.5,.06,14),c,0,1.58],
   ...noInk([[cyl(.24,.24,.1,16).scale(1,1,1),'#9fd8ff',0,.62,.6,Math.PI/2],[box(.48,.6,.1),'#9fd8ff',0,.34,.63],[box(.26,.5,.12),'#ffffff',0,.36,.65]]),...both(s=>[plate(c,[[-.1,.4],[.1,.4],[.1,-.34],[0,-.22],[-.1,-.34]],.05,s*.44,1.06,.42,0,0,s*.75)]),
   limb('#b07a45',0,1.5,0,0,2.5,0,.075),[new T.TorusGeometry(.27,.075,8,18,Math.PI*1.35),'#c99253',.27,2.5,0,0,-Math.PI*.35],[ball(.12),'#fff3b0',.27,2.46],[cone(.1,.16,10),GOLD_C,.44,2.2]]));
-const plainParts={shepherd:shepherdParts,thorncrown:thorncrownParts,bell:bellParts,smithy:smithyParts,altar:altarParts,prayer:prayerParts,school:schoolParts,supply:supplyParts,engineer:engineerParts,wardstone:wardstoneParts,icespire:icespireParts,mercury:mercuryParts,jupiter:jupiterParts,saturn:saturnParts,uranus:uranusParts,neptune:neptuneParts,manawell:manawellParts};
+const plainParts={shepherd:shepherdParts,thorncrown:thorncrownParts,bell:bellParts,smithy:smithyParts,altar:altarParts,prayer:prayerParts,school:schoolParts,supply:supplyParts,engineer:engineerParts,wardstone:wardstoneParts,icespire:icespireParts,mercury:mercuryParts,workshop:workshopParts,jupiter:jupiterParts,saturn:saturnParts,uranus:uranusParts,neptune:neptuneParts,manawell:manawellParts};
 const makeSupply=(side,ghost,kind)=>{const g=new T.Group();g.add(plainParts[kind][side].clone());if(ghost)asGhost(g);blob(g,side,1.3);return g};
 const makeChest=()=>chestParts.clone();
-const make=(kind,side,ghost)=>kind=='gnawer'?makeGnawer(side,ghost):kind=='wyrm'?makeDragon(side,ghost):plainParts[kind]?makeSupply(side,ghost,kind):BUILDINGS[kind]&&BUILDINGS[kind].wall?makeWall(side,ghost,kind):BUILDINGS[kind]?makeTower(side,ghost,kind):makeSoldier(side,ghost,kind);
+const make=(kind,side,ghost)=>kind=='gnawer'?makeGnawer(side,ghost):kind=='wyrm'?makeDragon(side,ghost):kind=='moon'?makeMoon(side,ghost):plainParts[kind]?makeSupply(side,ghost,kind):BUILDINGS[kind]&&BUILDINGS[kind].wall?makeWall(side,ghost,kind):BUILDINGS[kind]?makeTower(side,ghost,kind):makeSoldier(side,ghost,kind);
 // 유닛 모형 크기. 지도를 가까이서 보는 넓은 화면에서는 줄임 (판정과 사거리에는 영향 없음)
 const UNIT_SCALE=.32,UNIT_SCALE_NARROW=.8,unitSize=()=>WIDE?UNIT_SCALE:UNIT_SCALE_NARROW;
 // 건물도 같은 이유로 줄임. 목책은 길을 막는 너비를 보여 줘야 하므로 그대로

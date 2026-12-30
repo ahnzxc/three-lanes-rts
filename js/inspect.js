@@ -1,0 +1,187 @@
+if(!window.THREE)throw new Error('three') // 3D 라이브러리가 없으면 여기서 멈춤 (안내 문구는 scene.js)
+// 정보 창(#unit): 지도에서 유닛, 건물, 설치물, 본부를 누르면 초상화, 체력, 능력치, 걸려 있는 효과를 보여 줌. 한 번에 하나만
+// 배치한 내 유닛, 전장의 내 유닛, 보이는 상대 유닛을 볼 수 있음. 보기만 하는 창이라 게임에는 영향이 없음
+// 상대 유닛은 환영인지 짐작할 수 없게 체력을 비율로만 보여 주고, 화면에서 알 수 없는 것(치명타 확률, 마차의 병사 등)은 적지 않음
+let viewed=null; // 보고 있는 것 (S.units나 내 roster의 유닛, 건물, 본부)
+const isSite=o=>!!o.base||!!BUILDINGS[o.kind]; // 건물, 설치물, 본부
+const waiting=u=>S.p[0].roster.includes(u); // 배치하고 출격을 기다리는 유닛
+const viewOk=u=>u.base?S.p[u.side].base===u:isSite(u)?S.p[u.side].towers.includes(u)&&u.hp>0&&(u.lane!==null?!u.side||seenBy(eyes(0),u):!u.side&&u.ghost):waiting(u)?u.lane!==null&&!u.ride:S.units.includes(u)&&u.hp>0&&(!u.side||seenBy(eyes(0),u));
+function viewUnit(u){viewed=u||null}
+// 화면 위치 q에서 가장 가까운 전장의 유닛 {u, d} (없으면 null)
+function unitAt(q){
+ const mine=eyes(0);let best=null,bd=20*Math.max(1,mk);
+ for(const u of S.units){
+  if(u.hp<=0||u.side&&!seenBy(mine,u))continue;
+  const a=scr(u.x,u.y),b=scr(u.x,u.y,headOf(u)),t=Math.max(0,Math.min(1,(a.y-q.y)/(a.y-b.y||1))),d=Math.hypot(q.x-a.x-(b.x-a.x)*t,q.y-a.y-(b.y-a.y)*t); // 발밑부터 머리까지의 선과의 거리
+  if(d<=bd){bd=d;best={u,d}}}
+ return best;
+}
+
+// 화면 위치 q에 있는 건물이나 본부 {u, d}. 모형의 바닥부터 꼭대기까지의 선과의 거리로 고름. 본부는 다른 것이 없을 때만
+function siteAt(q){
+ const mine=eyes(0);let best=null,bd=1e9;
+ const test=(t,from,to,w)=>{const a=scr(t.x,t.y,from),b=scr(t.x,t.y,to),k=Math.max(0,Math.min(1,(a.y-q.y)/(a.y-b.y||1))),d=Math.hypot(q.x-a.x-(b.x-a.x)*k,q.y-a.y-(b.y-a.y)*k);if(d<=Math.max(10,scr(t.x+w,t.y).x-scr(t.x,t.y).x)&&d<bd){bd=d;best={u:t,d}}};
+ for(const P of S.p)for(const t of P.towers){
+  if(t.lane===null||t.hp<=0||t.side&&!seenBy(mine,t))continue;
+  if(t.dir){ // 설치물은 길을 가로지르는 막대
+   const w=WALL_W*laneK(t.lane),a=scr(t.x-t.dir.y*w,t.y+t.dir.x*w,.4),b=scr(t.x+t.dir.y*w,t.y-t.dir.x*w,.4),dx=b.x-a.x,dy=b.y-a.y,k=Math.max(0,Math.min(1,((q.x-a.x)*dx+(q.y-a.y)*dy)/(dx*dx+dy*dy||1))),d=Math.hypot(q.x-a.x-dx*k,q.y-a.y-dy*k);
+   if(d<=Math.max(10,14*mk)&&d<bd){bd=d;best={u:t,d}}
+  }else test(t,0,(PLANETS.includes(t.kind)?2.6:1.8)*buildingSize(t.kind),26)}
+ if(!best)for(const P of S.p){test(P.base,0,2.6,62);if(best){best.d=1e9;break}}
+ return best;
+}
+// 화면 위치 q에서 정보를 볼 것. 겹치면 유닛을 먼저 고르되, 건물의 한가운데를 눌렀으면 건물
+function lookAt(q){const u=unitAt(q),t=siteAt(q);return u&&(!t||u.d<=t.d+6)?u:t}
+
+// 초상화: 유닛의 모형을 따로 한 번 그려 그림으로 저장해 둠
+const FACE=224,faces={},studio=new T.Scene(),shotCam=new T.PerspectiveCamera(24,1,.1,100);let faceRT=null;
+studio.add(new T.HemisphereLight(0xffffff,0x556677,.72));{const l=new T.DirectionalLight(0xffffff,.45);l.position.set(-3,6,6);studio.add(l)}
+function faceOf(u){
+ if(isSite(u))return faceOfSite(u);
+ const side=u.side||0,key=[u.kind,side,UNITS[u.kind].stack?S.p[side].rank:0,gearOf(u,'air')>0?1:0].join();if(faces[key])return faces[key];
+ const m=make(u.kind,side);sizeUnit(m,u.kind,side,u);m.scale.setScalar(1);m.rotation.y=-.35;studio.add(m);m.updateMatrixWorld(true);
+ // 몸통을 기준으로, 큰 무기나 날개가 있어도 얼굴이 작아지지 않게 위쪽 몸을 크게 담음
+ const box=new T.Box3(),seen=o=>{if(!o.visible)return;if(o.isMesh)box.union(new T.Box3().setFromBufferAttribute(o.geometry.attributes.position).applyMatrix4(o.matrixWorld));o.children.forEach(seen)};seen(m.userData.body||m); // 보이지 않는 장식(진화하기 전 용사의 빛)은 뺌
+ const h=box.max.y-box.min.y,w=Math.max(box.max.x-box.min.x,.8),size=Math.max(h*.78,Math.min(w,h*1.15)),y=box.max.y-size*.44,x=(box.max.x+box.min.x)/2,far=size/2/Math.tan(Math.PI*12/180)*1.12+(box.max.z-box.min.z)/2;
+ shotCam.position.set(x,y+far*.2,far);shotCam.lookAt(x,y,0);
+ return faces[key]=develop(m);
+}
+// 건물과 본부: 전체가 다 보이게 담음
+const HALLS={kingdom:castle,holy:cathedral,academy:magetower,union:hornhall};
+function faceOfSite(t){
+ const side=t.side,kind=t.base?S.p[side].nation||'kingdom':t.kind,key=['site',kind,side].join();if(faces[key])return faces[key];
+ const m=t.base?HALLS[kind](COL[side]):make(kind,side);m.rotation.y=t.base?0:-.35;studio.add(m);m.updateMatrixWorld(true);
+ const box=new T.Box3(),seen=o=>{if(!o.visible)return;if(o.isMesh&&o.geometry!==blobG)box.union(new T.Box3().setFromBufferAttribute(o.geometry.attributes.position).applyMatrix4(o.matrixWorld));o.children.forEach(seen)};seen(m); // 바닥의 진영 표시는 뺌
+ const c=box.getCenter(new T.Vector3()),s=box.getSize(new T.Vector3()),far=Math.max(s.y*1.08,s.x*.92,s.z*.7)/2/Math.tan(Math.PI*12/180)*1.08+s.z/2;
+ shotCam.position.set(c.x,c.y+far*.32,c.z+far);shotCam.lookAt(c);
+ return faces[key]=develop(m);
+}
+// studio에 넣은 모형 m을 shotCam으로 찍어 그림으로 바꾸고, 모형을 치움
+function develop(m){
+ faceRT=faceRT||new T.WebGLRenderTarget(FACE,FACE);
+ const col=R.getClearColor(new T.Color()).clone(),alpha=R.getClearAlpha(),px=new Uint8Array(FACE*FACE*4);
+ R.setRenderTarget(faceRT);R.setClearColor(0,0);R.clear();R.render(studio,shotCam);R.readRenderTargetPixels(faceRT,0,0,FACE,FACE,px);R.setRenderTarget(null);R.setClearColor(col,alpha);studio.remove(m);
+ const c=document.createElement('canvas'),x2=c.getContext('2d'),img=x2.createImageData(FACE,FACE);c.width=c.height=FACE;
+ for(let r=0;r<FACE;r++)img.data.set(px.subarray((FACE-1-r)*FACE*4,(FACE-r)*FACE*4),r*FACE*4); // 위아래가 뒤집혀 있음
+ x2.putImageData(img,0,0);return c.toDataURL();
+}
+
+const near1=n=>Math.round(n*10)/10,pct=n=>Math.round(n*100)+'%';
+// 지금의 능력치: [이름, 값, 평소보다 좋으면 1, 나쁘면 -1]
+function viewStats(u){
+ const st=UNITS[u.kind],P=S.p[u.side||0],wait=waiting(u),list=[],vs=(v,base)=>Math.abs(v-base)<.05?0:v>base?1:-1;
+ if(st.atk&&!st.cycle){const n=wait?atkOf(u):atkOf(u)*bloodOf(u)*(u.cowed>0?TROVE.cards.dFear.weak:1)*(u.wither>0?SPELLS.wither.weak:1)*power();list.push([st.blast?'자폭':'공격',near1(n),vs(n,st.atk)])}
+ if(st.cd&&(st.atk||st.cycle)&&!st.blast){const q=wait?1:viewTempo(u);list.push(['간격',Math.round(st.cd/q*100)/100+'초',vs(q*10,10)])}
+ if(st.range>=30)list.push(['사거리',Math.round(st.range),0]);
+ if(!u.side&&st.atk&&!st.blast){const c=CRIT+(traitOf(u,'crit')||0)+(u.edge||0)+gearOf(u,'crit')+BOON.crit*boon(0,'justice')+(st.race=='undead'?BOON.undead*boon(0,'forbidden'):0);list.push(['치명타',pct(c),vs(c*100,CRIT*100)])}
+ return list;
+}
+// 상대의 것은 보이지 않는 지휘관이나, 상대가 차지한 줄 모르는 거점의 효과를 빼고 셈
+const auraOn=u=>S.units.some(c=>c.aura>0&&c.side==u.side&&c.hp>0&&(!c.side||seenBy(eyes(0),c))&&dist(c,u)<=UNITS[c.kind].skill.aura.r);
+const hillOn=u=>hillTempo(u)>1&&(!u.side||POSTS.some((q,i)=>S.posts[i].known[0]===1&&dist(q,u)<=QUESTS.hillking.rally.r));
+const viewTempo=u=>(u.chill>0?CHILL.slow:1)*(u.haste>0?SPELLS.haste.rate:1)*(auraOn(u)?1+UNITS.commander.skill.aura.haste:1)*(hillOn(u)?hillTempo(u):1);
+// 걸려 있는 효과: [이름, 종류(good, bad, 그 밖은 빈 글), 남은 시간]. 새 효과를 만들면 여기에도 추가할 것
+// PvP의 참가자는 걸렸는지만 받으므로(값이 1) 남은 시간을 적지 않음
+const VIEW_FX=[
+ ['bound','깨어나는 중',''],['span','남은 시간',''],['miracle','불멸','good'],['shield','방어막','good',u=>Math.ceil(u.shield)],['charge','돌격 진형','good'],['whirl','휠윈드','good',()=>''],['breath','불 뿜기','good'],['haste','시간 가속','good'],['rush','전력 질주','good'],['ignite','점화','good'],['regen','치유','good'],['recover','회복','good'],['veil','은신','good'],
+ ['stun','기절','bad'],['sleep','수면','bad'],['net','그물','bad'],['root','속박','bad'],['dread','공포','bad'],['cowed','위축','bad'],['chill','빙결','bad'],['flame','화상','bad'],['wither','노쇠','bad'],['hush','침묵','bad'],['silence','에너지 봉인','bad'],['plague','역병','bad'],['siphon','마나 표식','bad'],['prey','사냥감','bad']];
+function viewFx(u){
+ const list=[],add=(on,name,type,more='')=>{if(on)list.push([name,type,more])},P=S.p[u.side||0],st=UNITS[u.kind];
+ if(waiting(u)){(u.items||[]).forEach(o=>add(true,nameOf(o.kind),'gear'));return list}
+ add(st.stack&&P.stacks>0,'스택','good',P.stacks);add(u.rage>0,'공격력','good','+'+u.rage);add(u.edge>0,'강화','good',st.skill?.empower&&Math.round(u.edge/st.skill.empower.crit));add(u.count>0,'합친 골렘','good',u.count);
+ (u.items||[]).forEach(o=>add(true,nameOf(o.kind),'gear'));
+ add(u.solo,'일당백','good',lone(u)?'':'쉬는 중');add(auraOn(u),'지휘 오라','good');add(hillOn(u),'언덕의 왕','good');add(P.blood>0,'용의 피','good');add(u.runed,'룬 충전','good');
+ for(const[k,name,type,more]of VIEW_FX)add(u[k]>0,name,type,more?more(u):!isGuest()&&u[k]<600?Math.ceil(u[k])+'초':'');
+ return list;
+}
+function viewState(u){
+ if(waiting(u))return'출격 대기 · '+NAMES[u.lane];
+ return u.phantom&&!u.side?'환영':u.egg?'알 운반 중':u.chest?'보물 상자 운반 중':u.retreat?'후퇴 중':stopped(u)?'움직일 수 없음':u.fix&&u.halt?'수리 중':u.fighting?'전투 중':u.halt?'멈춤':NAMES[u.lane]+' 이동 중';
+}
+// 배치한 유닛은 출격할 때의 체력 (game.js의 sortie와 같은 식)
+const bornHp=u=>{const{hp,stack,grown,zeal}=UNITS[u.kind],P=S.p[0];return(hp+(grown?P.grown*grown:0)+(zeal?P.grace*zeal:0)+(stack?stack.hp*P.stacks:0))*(1+BOON.hp*boon(0,'devotion'))*(1+gearOf(u,'hp'))};
+// 건물과 본부의 능력치. 상대의 것은 화면에서 알 수 있는 것만: 수입의 증가, 안에 있는 사람, 중첩(토성 제외)은 적지 않음
+function siteStats(t){
+ const list=[],add=(n,v,g=0)=>list.push([n,v,g]),sec=n=>Math.round(n*100)/100+'초';
+ if(t.base){add('공격',BASE_GUN.atk);add('간격',sec(BASE_GUN.cd));add('사거리',Math.round(rangeOf(t)),S.p[t.side].eye>0?1:0);return list}
+ const b=BUILDINGS[t.kind],g=gunOf(t),mine=!t.side,far=mine&&t.lane!==null&&remote(t),y=n=>mine&&t.lane!==null?yieldOf(t,n):n,up=far?1:0,fast=t.shift&&g.orbit;
+ if(b.mimic)add('흉내',t.as?nameOf(t.as):'없음',t.as?1:0);
+ if(g.pool){add('떨어질 때',g.pool.hit);add('용암',g.atk)}
+ else if(g.laser){const k=laserRate(t);add('공격',near1(g.atk*k),k>1?1:0)}
+ else if(g.nova)add('공격',venusAtk(t),starDone(t.side)?1:0);
+ else if(g.atk)add('공격',g.atk);
+ if(g.cd)add('간격',sec(g.cd*(fast?BUILDINGS.uranus.shift.cd:1)),fast?1:0);
+ if(b.bomb){add('공격',b.bomb.dmg);add('간격',sec(b.bomb.every))}
+ if(g.range||b.bomb||t.as=='moon')add(b.knell||b.avenge||b.wake||b.shove||t.as=='moon'?'범위':'사거리',Math.round(rangeOf(t)));
+ if(b.shove||t.as=='moon')add('밀어내기',BUILDINGS.moon.shove.d);
+ if(b.avenge)add('되돌리는 피해',b.avenge);if(b.knell)add('기절',sec(b.stun));if(b.pulse)add('반격',b.pulse.dmg);if(b.armor)add('피해 감소',b.armor);
+ if(b.income)add('턴마다',y(b.income)+'골드',up);if(b.baseHp)add('턴마다','본부 체력 +'+b.baseHp);
+ if(b.faith){const n=y(b.faith+(mine?BOON.faith*boon(0,'offering'):0));add('턴마다','신앙심 '+n,n>b.faith?1:0)}
+ if(b.mana)add('턴마다','마나 '+b.mana.map(y).join('~'),up);
+ if(b.bank&&mine)add('중첩',near1(t.stock||0)+'/'+b.bank.n);if(b.bank)add('보상',b.bank.gold+'골드');
+ if(b.vault&&mine){add('중첩',near1(t.stock||0)+'/'+b.vault.max);add('꺼내기',vaultPayOf(t)+'G',S.p[0].quests.alchgold?.done?1:0);add('턴마다','+'+(far?OUTSKIRT.k:1),up)}
+ if(b.guard||t.as=='jupiter'){const k=(t.shift?BUILDINGS.uranus.shift.guard:1)*(t.as=='jupiter'?BUILDINGS.mercury.mimic.jupiter:1);add('보호막',Math.round(BUILDINGS.jupiter.guard.hp*k),t.shift?1:0)}
+ if(doomOf(t)){add('운석 피해',Math.round(stoneDmg(t)),t.stock||t.shift?1:0);add('중첩',t.stock||0)}
+ if(b.tide)add('마력 폭주',pct(b.tide));if(b.flock)add('턴마다',nameOf(b.flock)+' 1기');
+ if(b.drill&&mine)add('종자',(t.pupils||0)+'명');if(b.work){add('아이템 확률',pct(b.work.rate));if(mine)add('장인',t.pupils?'있음':'없음')}
+ return list;
+}
+function siteFx(t){
+ const list=[],P=S.p[t.side],open=!t.side||seenBy(eyes(0),t),add=(on,name,type,more='')=>{if(on)list.push([name,type,more])},left=n=>isGuest()?'':Math.ceil(n)+'초';
+ if(t.base){
+  add(baseGuard()<1,'피해 감소','good',guardText());if(aegisOn())add(true,P.wall>=AEGIS.cap?'방벽 발동':'방벽',P.wall>=AEGIS.cap?'good':'',P.wall>=AEGIS.cap?'-'+pct(1-AEGIS.left):Math.floor(P.wall)+'/'+AEGIS.cap);
+  add(P.eye>0,'용의 눈','good',Math.ceil(P.eye)+'초');add(open&&P.genesis>0,'만물 창조','good',Math.ceil(P.genesis)+'초');
+  add(disarmed(t.side),'공격 불가','bad');add(open&&t.flame>0,'화상','bad',left(t.flame));return list}
+ add(!t.side&&t.lane!==null&&remote(t),'외곽 수입','good','+'+pct(OUTSKIRT.k-1));add(t.shield>0,'보호막','good',Math.ceil(t.shield));add(t.shift,'천왕성 강화','good');
+ add(starDone(t.side)&&RING_PLANETS.includes(t.kind)&&built(t),'소행성 고리','good');add(t.kind=='icespire'&&starDone(t.side),'별 헤는 밤 강화','good');
+ add(!t.side&&t.order,'꺼내기 예약','gear','턴 종료 시');
+ add(t.rot>0,'부패','bad',left(t.rot));add(t.numb>0,'작동 불가','bad',left(t.numb));add(t.chill>0,'빙결','bad',left(t.chill));add(t.flame>0,'화상','bad',left(t.flame));
+ add(t.side&&spyHit(t)>1,'적진 정찰','bad','피해 +'+pct(QUESTS.recon.mark));
+ return list;
+}
+function siteState(t){
+ if(t.base)return NATIONS[S.p[t.side].nation||'kingdom'].name;if(t.lane===null)return'배치 전';
+ return NAMES[t.lane]+' · '+(t.build?'건설 '+(t.struck>0?'멈춤':'중'):t.home?t.fighting?'전투 중':'제자리로 돌아가는 중':BUILDINGS[t.kind].wake?'굳어 있음':t.aim&&t.aim.hp>0?'공격 중':setOf(t.kind));
+}
+function siteActs(t){
+ if(t.side||t.base||t.lane===null)return'';
+ if(t.kind=='workshop'&&built(t)){
+  const g=vaultPayOf(t);
+  if(t.order)return`<button class="act" disabled>꺼내기 예약됨 (턴 종료 시 +${g}G)</button>`;
+  if(g>0)return`<button class="act go" data-cash="${t.id}">${S.phase=='prep'?'지금 ':'턴 끝에 '}골드 꺼내기 (+${g}G)</button>`;
+  return`<button class="act" disabled>중첩이 쌓이면 꺼낼 수 있음</button>`;
+ }
+ if(t.kind=='mercury'){
+  const have=new Set(S.p[0].towers.filter(built).map(o=>o.kind)),short={icespire:'금성',moon:'달',crystal:'화성',jupiter:'목성',saturn:'토성'};
+  const btn=(k,label)=>`<button class="act pick${(t.want||null)===k?' on':''}${k&&!have.has(k)?' dim':''}" data-mimic="${t.id}:${k||''}">${label}</button>`;
+  return`<span class="albl">흉내 낼 행성${S.phase=='round'?' (다음 턴)':''}</span>`+btn(null,'자동')+MIMIC_LIST.map(k=>btn(k,short[k])).join('');
+ }
+ return'';
+}
+let viewKey=null,viewWide=null;
+const setHtml=(o,html)=>{if(o.was!==html){o.was=html;o.innerHTML=html}};
+function viewUi(){
+ const d=$('#unit');if(viewed&&(S.over||S.waiting||!viewOk(viewed)))viewed=null;
+ const u=viewed;d.hidden=!u;document.body.classList.toggle('viewing',!!u);if(!u){viewKey=null;return}
+ if(viewWide!==WIDE){viewWide=WIDE;$(WIDE?'#panel':'#view').append(d)} // 넓은 화면은 조작 창 위, 휴대폰은 지도 안
+ const site=isSite(u),st=u.base?{}:UNITS[u.kind]||BUILDINGS[u.kind],power=site?!!(st.knell||st.pulse||st.shove||u.as=='moon')&&u.lane!==null:!!st.skill&&!waiting(u); // power: 에너지 막대가 있음
+ const wait=!site&&waiting(u),name=u.base?'본부':nameOf(u.kind,u.side||0),key=[u.base?'base'+u.side+S.p[u.side].nation:u.id,u.kind,name,!site&&gearOf(u,'air')>0,wait,power].join();
+ if(viewKey!==key){ // 버튼이 눌리는 도중에 바뀌지 않도록, 틀은 유닛이 바뀔 때만 새로 만듦
+  viewKey=key;d.className=u.side?'foe':'';if(GUIDE[u.kind])d.dataset.info=u.kind;else delete d.dataset.info;
+  d.innerHTML=`<div class="face"><img alt="" src="${faceOf(u)}"></div><div class="who"><div class="top"><b>${name}</b>${GUIDE[u.kind]?'<button data-more="1">자세히</button>':''}<button data-shut="1" aria-label="닫기">✕</button></div><small class="now"></small><div class="gauge hp"><i></i><em></em><span></span></div><div class="gauge en"${power?'':' hidden'}><i></i><span></span></div></div><div class="nums"></div><div class="fxs"></div><div class="acts"></div>`;
+  if(!WIDE){const p=scr(u.x,u.y);d.classList.toggle('low',p.y-(u.base?60*mk:0)<VH*.5)} // 고른 유닛을 가리지 않는 쪽에 띄움
+ }
+ const q=s=>d.querySelector(s),max=wait?bornHp(u):u.max,hp=wait?max:Math.max(0,u.hp),sh=wait?0:u.shield||0,all=Math.max(max,hp+sh);
+ setHtml(q('.now'),(u.side?'적 · ':'')+(site?siteState(u):viewState(u)));
+ q('.hp i').style.width=hp/all*100+'%';q('.hp em').style.width=sh/all*100+'%';setHtml(q('.hp span'),u.side&&!site?'체력 '+Math.max(1,Math.round(hp/max*100))+'%':Math.ceil(hp)+' / '+Math.round(max));
+ if(power){const e=site?u.charge||0:energyOf(u);q('.en i').style.width=e/ENERGY.max*100+'%';setHtml(q('.en span'),'에너지 '+Math.floor(e))}
+ setHtml(q('.nums'),(site?siteStats:viewStats)(u).map(([n,v,g])=>`<span>${n} <b${g?` class="${g>0?'up':'down'}"`:''}>${v}</b></span>`).join(''));
+ setHtml(q('.fxs'),(site?siteFx:viewFx)(u).map(([n,t,m])=>`<span class="${t}">${n}${m===''||m===undefined?'':` <b>${m}</b>`}</span>`).join(''));
+ setHtml(q('.acts'),site?siteActs(u):'');
+}
+$('#unit').addEventListener('pointerdown',e=>e.stopPropagation()); // 조작 창이 끌리거나 지도가 눌리지 않게
+$('#unit').addEventListener('click',e=>{
+ if(e.target.closest('[data-shut]')){viewUnit(null);return}
+ const c=e.target.closest('[data-cash]');if(c&&viewed&&viewed.id==+c.dataset.cash){act.cash(viewed);return}
+ const m=e.target.closest('[data-mimic]');if(m&&viewed){const[id,k]=m.dataset.mimic.split(':');if(viewed.id==+id)act.mimic(viewed,k||null)}
+});

@@ -18,11 +18,11 @@ const canStudy=side=>S.phase=='prep'&&S.round===1&&!S.over&&!S.waiting&&S.p[side
 // 시작 버튼을 누를 수 있는지: 제약이 생기는 퀘스트(manual)만
 const canQuest=(side,id)=>!S.over&&!S.waiting&&!S.p[side].quests[id]&&questShown(side,id)&&!!QUESTS[id].manual&&!questRival(side,id);
 const openQuest=(side,id)=>{S.p[side].quests[id]={done:false,got:QUESTS[id].goals.map(()=>0)}};
-const questNow=side=>{questStacks(side);questBase(side);questMana(side)}; // 시작할 때 이미 채워져 있는 목표를 셈
+const questNow=side=>{questStacks(side);questBase(side);questMana(side);questAlchGold(side)}; // 시작할 때 이미 채워져 있는 목표를 셈
 // 한 게임에서 처음 고른 연구는 그 속성의 첫 주문을 무료로 줌. 이미 사 둔 주문이면 그 가격을 돌려받음. 그만두고 다른 연구를 골라도 다시 받지 못함
 function giveSpell(side,id){
  const P=S.p[side],k=QUESTS[id].spell;if(!k||P.studied)return'';P.studied=true;
- const back=P.spells[k].length?sellPrice({kind:k},side):0;if(P.spells[k].length)sell(side,{kind:k});
+ const back=P.spells[k].length?sellPrice({kind:k},side):0;if(P.spells[k].length)sell(side,{kind:k});undoDrop(P,k);
  P.spells[k].push(P.rest[k]||0);delete P.rest[k];P.gift=k;
  return` '${nameOf(k,side)}' 주문을 무료로 받았습니다.${back?` 사 둔 가격 ${back}골드는 돌려받았습니다.`:''}`;
 }
@@ -57,6 +57,8 @@ function finishQuest(side,id){
  const P=S.p[side],{name,gold,next,gift,perk,reward,evolve}=QUESTS[id];P.quests[id].done=true;
  // 시골 용사의 진화: 이미 출격한 용사도 바로 바뀜
  if(evolve){P.rank=evolve;for(const h of S.units)if(h.side==side&&h.kind=='hero'&&h.hp>0){note(h,nameOf('hero',side)+'!','#ffe08a');S.fx.push({side,x:h.x,y:h.y,r:60,life:.6,line:'#ffe08a',fill:'#ffe08a55'})}}
+ if(id=='stars')starBuff(side);
+ if(id=='pension')wardWorkshops(side);
  let m=`'${name}' ${questWord(side)} 완료!`;
  if(reward||perk)m+=` ${reward||perk}.`;
  if(gold){P.gold+=gold;m+=` ${gold}골드를 받았습니다.`}
@@ -64,23 +66,20 @@ function finishQuest(side,id){
  for(const unlock of unlocksOf(id))m+=` '${nameOf(unlock)}' 해금${tierOpen(unlock,side)?'':` (${tierOf(unlock,side)}티어라서 ${tierOf(unlock,side)-1}라운드가 끝난 뒤부터 구매 가능)`}.`;
  if(next){openQuest(side,next);m+=` 이어서 '${QUESTS[next].name}' ${josa(questWord(side),'이','가')} 시작됩니다.`}
  tell(side,m);
+ if(next)questNow(side);
 }
 // 턴이 시작될 때(골드를 받기 전): 가지고 있는 수(own), 거점 점령(posts), 가진 골드(save), 놓아 둔 건물(keep)을 셈. save와 keep은 조건이 맞지 않은 턴에도 센 수가 남음
-const questTurn=side=>{autoQuest(side);questStep(side,(g,n,id)=>g.type=='planets'?planetTurn(side,g,n,id):g.type=='own'?(owned(S.p[side],g.kind)>=g.n?g.n:0):g.type=='posts'?(S.posts.every((p,i)=>p.owner===side||g.post!==undefined&&g.post!==i)?n+1:0)
+const questTurn=side=>{autoQuest(side);questStep(side,(g,n,id)=>g.type=='planets'?planetTurn(side,g,n):g.type=='own'?(owned(S.p[side],g.kind)>=g.n?g.n:0):g.type=='posts'?(S.posts.every((p,i)=>p.owner===side||g.post!==undefined&&g.post!==i)?n+1:0)
  :g.type=='hold'?n+S.posts.filter(p=>p.owner===side).length:g.type=='save'?n+(S.p[side].gold>=g.gold[S.round-1]):g.type=='keep'?n+(S.p[side].towers.filter(t=>(!g.kind||t.kind==g.kind)&&built(t)).length>=g.min):n)};
 // 상대에게 보여 줄 퀘스트. 상대가 지은 건물을 짐작할 수 있는 것은 PvP에서 보내지도 않음
 // foeHides: 건물을 놓아야 나타나는 것과 그 연계는 나타난 것만으로 건물이 드러나므로 통째로 숨김
 // foeBlurs: 누구에게나 나타나지만 채운 수로 건물이 드러나는 것(공양의 맹세의 기도실, 마나 압축의 마나 샘)과 상대의 신앙심이 드러나는 것(절대선의 맹세)은 이름만 보여 줌
 const foeHides=id=>{const q=QUESTS[id];return(q.needs||[]).some(k=>BUILDINGS[k])||!!q.after&&foeHides(q.after)};
-const foeBlurs=id=>QUESTS[id].goals.some(g=>['keep','planets','mana','well','basehp','mend','offer','faith'].includes(g.type));
+const foeBlurs=id=>QUESTS[id].goals.some(g=>['keep','planets','mana','well','basehp','mend','offer','faith','wstock','wgold'].includes(g.type));
 const foeView=P=>({quests:Object.fromEntries(Object.entries(P.quests).filter(([id])=>!foeHides(id)).map(([id,q])=>[id,foeBlurs(id)?{done:q.done,got:q.got.map(()=>0)}:q])),
  boons:Object.fromEntries(Object.entries(P.boons).filter(([id])=>!foeHides(id)&&!foeBlurs(id)))});
 const planetCount=(P,kinds)=>kinds.filter(k=>P.towers.some(t=>t.kind==k&&built(t))).length; // 놓아 둔 행성의 종류 수
-function planetTurn(side,g,n,id){
- if(g.round&&(S.round!==g.round||S.turn!==1))return n;
- if(planetCount(S.p[side],g.kinds)===g.kinds.length)return n+1;
- if(g.round)tell(side,`행성이 모자란 채로 ${g.round}라운드가 시작되어 '${QUESTS[id].name}'을 완료하지 못했습니다.`);return n;
-}
+const planetTurn=(side,g,n)=>planetCount(S.p[side],g.kinds)>=(g.min||g.kinds.length)?n+1:n;
 // fort: 상대의 구조물(본부 제외) 근처였으면 1 (누가 처치했든, 여러 채가 겹쳐도 1)
 // 방금 죽은 유닛마다: 살아 있는 상대 종자의 바로 근처였으면 1 (누가 처치했든, 종자가 여러 명이어도 1). 환영과 자폭, 희생은 세지 않음
 function questNear(){for(const d of S.units)if(d.hp<=0&&!d.phantom&&!d.suicide)questStep(1-d.side,(g,n)=>g.type=='near'&&S.units.some(u=>u.side!=d.side&&u.kind==g.kind&&u.hp>0&&dist(u,d)<=g.r)||g.type=='fort'&&S.p[1-d.side].towers.some(t=>built(t)&&dist(t,d)<=g.r+reachMore(t))?n+1:n)}
@@ -90,6 +89,9 @@ const questStacks=side=>questStep(side,(g,n)=>g.type=='stack'?S.p[side].stacks:n
 const questWell=(side,got)=>questStep(side,(g,n)=>g.type=='well'?n+got:n);
 // 지금 가진 마나 (마나를 얻을 때와 퀘스트를 시작할 때). 마나를 쓰면 줄어든 값이 화면에 보임
 const questMana=side=>questStep(side,(g,n)=>g.type=='mana'?S.p[side].mana:n);
+// 연금술 공방: 쌓은 중첩 합('연금 보장')과 꺼낸 골드 합('황금 연성', 1단계 중 꺼낸 골드도 포함)
+const questWStock=(side,add)=>questStep(side,(g,n)=>g.type=='wstock'?n+add:n);
+const questAlchGold=side=>questStep(side,(g,n)=>g.type=='wgold'?S.p[side].alchGold:n);
 // 이번 턴에 출격한 유닛들(list): 딱 1기만 출격한 길이 있으면 1 (그런 길이 여러 개여도 1)
 // '고독한 전사'를 완료했으면(방금 완료한 턴부터) 그렇게 혼자 출격한 유닛마다 일당백이 발동해 쓰러질 때까지 이어짐
 function questLone(side,list){

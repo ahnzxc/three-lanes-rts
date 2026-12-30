@@ -1,5 +1,4 @@
 const COL=['#4da3ff','#ff6b6b'];
-const TOWER_CELLS=[];for(let x=20;x<MAP;x+=10)for(let y=20;y<MAP;y+=10){const l=towerLane({x,y});if(l!==null)TOWER_CELLS.push({x,y,l})}
 if(!window.THREE){$('#msg').textContent='3D 라이브러리를 불러오지 못했습니다. 새로고침해 주세요.';throw new Error('three')}
 const T=THREE,R=new T.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));$('#view').prepend(R.domElement);
 const scene=new T.Scene();scene.background=new T.Color(0x1d2b3a);
