@@ -23,11 +23,11 @@ function reset(){
  // grown: 본부가 이번 게임에서 얻은 체력. 공성탑의 체력에 더해짐 (siege.js)
  // grace: 이번 게임에서 얻은 신앙심의 합 (써도 줄지 않음). verdict: '심판'을 쓴 뒤 얻은 신앙심
  // nation: 고른 세력 (고르기 전에는 null). mana: 학회가 주문에 쓰는 진영의 마나 (유닛의 에너지 u.energy와는 별개). last: 마지막으로 쓴 주문의 속성 (과부하 판정용, 라운드가 끝나면 지워짐)
- const side=(n)=>({undo:[],nation:null,gold:GOLD[0],alchGold:0,roster:[],towers:[],stacks:0,rank:0,mana:0,last:null,heat:0,quests:{},faith:0,path:null,vows:[],reroll:0,grace:0,verdict:0,boons:{},muster:false,disarm:false,fell:false,wall:0,owed:0,went:false,genesis:0,gates:[],used:[],recent:null,loan:null,surge:false,free:null,log:[],tried:[],casts:{},rest:{},spellPaid:{},studied:false,gift:null,items:[],hoard:null,spied:[],grown:0,eye:0,blood:0,fallen:[],spells:Object.fromEntries(Object.keys(SPELLS).map(k=>[k,[]])),base:{side:n,hp:1500,max:1500,r:50,x:n?HI:LO,y:n?LO:HI,cd:0,base:true}});
+ const side=(n)=>({undo:[],nation:null,gold:GOLD[0],alchGold:0,roster:[],towers:[],stacks:0,rank:0,mana:0,last:null,heat:0,quests:{},faith:0,path:null,vows:[],reroll:0,grace:0,verdict:0,boons:{},muster:false,disarm:false,fell:false,wall:0,owed:0,went:false,genesis:0,gates:[],used:[],recent:null,loan:null,surge:false,sun:false,free:null,log:[],tried:[],casts:{},rest:{},spellPaid:{},studied:false,gift:null,items:[],hoard:null,spied:[],grown:0,eye:0,blood:0,fallen:[],spells:Object.fromEntries(Object.keys(SPELLS).map(k=>[k,[]])),base:{side:n,hp:1500,max:1500,r:50,x:n?HI:LO,y:n?LO:HI,cd:0,base:true}});
  // waiting: 세력을 고르는 중. graves: 성국 유닛이 죽은 자리의 무덤
  // pvp: 다른 플레이어와 대전 중. ready: PvP에서 준비 완료를 누른 진영. lose: 본부가 파괴된 진영
  // posts: 거점(POSTS)마다 차지한 진영(owner)과 각 진영이 알고 있는 주인(known). 없으면 null. paid: 마지막으로 골드를 받은 진영, run: 그 진영이 이어서 받은 횟수, looted: 진영마다 마지막으로 탈환 보상을 받은 턴
- S={posts:POSTS.map(()=>({owner:null,known:[null,null],paid:null,run:0,looted:[0,0]})),pvp:false,ready:[false,false],lose:[false,false],waiting:true,graves:[],p:[side(0),side(1)],phase:'prep',round:1,turn:0,t:PREP,now:0,units:[],fx:[],orders:[],falls:[],stones:[],shells:[],sanctums:[],sights:[],hells:[],chips:[],bushes:[],nulls:[],lit:[[],[]],litWait:0,over:false,scout:[false,false],dragon:null,chest:null,dens:newDens(),eggs:[],nest:null,flights:[],mind:newMind()};
+ S={posts:POSTS.map(()=>({owner:null,known:[null,null],paid:null,run:0,looted:[0,0]})),pvp:false,ready:[false,false],lose:[false,false],waiting:true,graves:[],p:[side(0),side(1)],phase:'prep',round:1,turn:0,t:PREP,now:0,units:[],fx:[],orders:[],falls:[],stones:[],shells:[],tides:[],sanctums:[],sights:[],hells:[],chips:[],bushes:[],nulls:[],lit:[[],[]],litWait:0,over:false,scout:[false,false],dragon:null,chest:null,dens:newDens(),eggs:[],nest:null,flights:[],mind:newMind()};
  sel=drag=null;aim=false;$('#over').style.display='none';say('');ui();showMenu('mode');
 }
 // 양쪽 세력이 정해지면 준비 시간이 시작됨
@@ -167,7 +167,7 @@ function startTurn(){
   spellRest(side,Infinity); // 기다리던 주문은 턴이 시작되면 모두 다시 쓸 수 있음
   if((S.turn-1)%SPELL_REFILL==0){const left=keepCasts(P);if(Object.keys(P.casts).length>Object.keys(left).length)tell(side,'주문의 사용 횟수가 모두 회복되었습니다.');P.casts=left}
   for(const t of works){const n=yieldOf(t,BUILDINGS[t.kind].income||0);if(n){P.gold+=n;note(t,'+'+n+'G','#f2c14e')}}
-  for(const t of works){const b=BUILDINGS[t.kind].bank;if(!b)continue;t.stock=(t.stock||0)+(t.shift?BUILDINGS.uranus.shift.stock:1)*(remote(t)?OUTSKIRT.k:1);if(t.stock>=b.n){t.stock-=b.n;P.gold+=b.gold;note(t,'+'+b.gold+'G','#f2c14e')}}
+  for(const t of works){const b=BUILDINGS[t.kind].bank;if(!b)continue;t.stock=(t.stock||0)+(remote(t)?OUTSKIRT.k:1);if(t.stock>=b.n){t.stock-=b.n;P.gold+=b.gold;note(t,'+'+b.gold+'G','#f2c14e')}}
   for(const t of works){const v=BUILDINGS[t.kind].vault;if(!v)continue;const prev=t.stock||0,next=Math.min(v.max,prev+(remote(t)?OUTSKIRT.k:1)),add=Math.max(0,next-prev);t.stock=next;if(add>0)questWStock(side,add)} // 연금술 공방 중첩
   wardWorkshops(side); // '연금 보장' 보호막
   for(const t of works)if(doomOf(t))callStone(t);
@@ -176,7 +176,6 @@ function startTurn(){
   for(const t of works){const n=BUILDINGS[t.kind].faith;if(n)gainFaith(side,yieldOf(t,n+BOON.faith*boon(side,'offering')),t)}
   gainPool(side,turnMana(side));
   for(const t of works){const m=BUILDINGS[t.kind].mana;if(!m)continue;const got=gainPool(side,yieldOf(t,m[0]+rand(m[1]-m[0]+1)));if(got){note(t,'마나 +'+got,'#8fc8ff');questWell(side,got)}}
-  for(const t of works){const n=BUILDINGS[t.kind].tide;if(!n||P.surge||Math.random()>=n)continue;P.surge=true;note(t,'마력 폭주!','#9fb8ff');tell(side,`초월의 해왕성이 1회용 주문 '${SPELLS.surge.name}'를 만들었습니다. 쓸 때까지 대기 칸에 남습니다.`)}
   const gates=openGates(side);
   for(const r of P.roster){
    if(r.lane===null||soleOut(side,r.kind)||!goesOut(P,r))continue;
@@ -195,6 +194,7 @@ function startTurn(){
   altarTurn(side);
   questLone(side,S.units.slice(before));hillGuard(side); // 거점에서 나온 유닛은 내가 출격시킨 것이 아니므로 '고독한 전사'와 일당백에 세지 않음
  }
+ for(const side of[0,1])tideTurn(side); // 양쪽 유닛이 출격한 뒤에 지상 적이 가장 많이 모인 길로 심해의 조수를 보냄
 }
 // 연금술 공방: 꺼내기, '연금 보장' 보호막
 const vaultRate=side=>S.p[side]?.quests.alchgold?.done?BUILDINGS.workshop.vault.gold:BUILDINGS.workshop.vault.rate;
@@ -235,21 +235,49 @@ function setMercury(side,t,kind){
 function guardTurn(side){
  const list=S.p[side].towers.filter(t=>t.lane!==null&&t.hp>0),jupiters=list.filter(t=>BUILDINGS[t.kind].guard&&!t.build);
  const mimic=list.find(t=>t.kind=='mercury'&&!t.build&&t.as=='jupiter');
- const bonus=mimic?Math.round(BUILDINGS.jupiter.guard.hp*BUILDINGS.mercury.mimic.jupiter*(mimic.shift?BUILDINGS.uranus.shift.guard:1)):0;
+ const bonus=mimic?Math.round(BUILDINGS.jupiter.guard.hp*BUILDINGS.mercury.mimic.jupiter):0;
  for(const t of list){
-  let sh=Math.max(0,...jupiters.filter(j=>dist(j,t)<=BUILDINGS[j.kind].guard.r).map(j=>BUILDINGS[j.kind].guard.hp*(j.shift?BUILDINGS.uranus.shift.guard:1)));
-  if(bonus&&dist(mimic,t)<=BUILDINGS.jupiter.guard.r)sh+=bonus;
+  let sh=Math.max(0,...jupiters.filter(j=>dist(j,t)<=BUILDINGS[j.kind].guard.r).map(j=>BUILDINGS[j.kind].guard.hp));
+  if(bonus&&dist(mimic,t)<=BUILDINGS[j.kind].guard.r)sh+=bonus;
   t.shield=sh;
  }
 }
-// 변화의 천왕성: 이번 턴 동안 행성 건물(ORBIT)을 강화. 그사이 천왕성이 부서져도 턴이 끝날 때까지 이어짐
+// 변화의 천왕성: 이번 턴 동안 내 본부(학회의 별탑)를 각성시킴(P.sun). 그사이 천왕성이 부서지거나 팔려도 그 턴 끝까지 유지
 function shiftTurn(side){
- const list=S.p[side].towers.filter(built),from=list.find(t=>BUILDINGS[t.kind].shift);
- for(const t of list){t.shift=!!from&&ORBIT.includes(t.kind);if(t.shift)S.fx.push({side,x:from.x,y:from.y,tx:t.x,ty:t.y,life:.6,col:'#8df0e6',w:4})}
+ const P=S.p[side],list=P.towers.filter(built),from=list.find(t=>BUILDINGS[t.kind].sun);
+ P.sun=!!from;for(const t of list)t.shift=false;
+ if(from){S.fx.push({side,x:from.x,y:from.y,tx:P.base.x,ty:P.base.y,life:.8,col:'#8df0e6',w:5});note(P.base,'태양 각성!','#8df0e6')}
+}
+// 초월의 해왕성: 매 턴 시작에 지상 적이 가장 많이 모인 길로 거대한 해일(심해의 조수)을 보냄. 여러 채여도 한 턴에 한 번만 발동
+function tideTurn(side){
+ const from=S.p[side].towers.find(t=>built(t)&&BUILDINGS[t.kind].tide);if(!from)return;
+ let lane=-1,best=0;
+ for(let l=0;l<3;l++){
+  const n=S.units.filter(u=>u.side!==side&&u.hp>0&&u.lane===l&&!airUnit(u)&&!isOrb(u)).length;
+  if(n>best){best=n;lane=l}
+ }
+ if(lane<0)return;
+ const s=side?len(lane)-80:80,q=point(lane,s);
+ S.tides.push({id:newId(),side,lane,s,hit:[]});
+ note(from,'심해의 조수!','#5fc8ff');S.fx.push({side,x:from.x,y:from.y,tx:q.x,ty:q.y,life:.6,col:'#5fc8ff',w:4});
+}
+function tideStep(dt){
+ const v=BUILDINGS.neptune.tide,big=BUILDINGS.moon.shove.big;
+ for(const f of S.tides){
+  const L=len(f.lane),step=v.speed*dt;f.s+=f.side?-step:step;
+  for(const u of S.units){
+   if(u.side===f.side||u.hp<=0||u.lane!==f.lane||airUnit(u)||isOrb(u)||f.hit.includes(u.id))continue;
+   if(Math.abs(project(f.lane,u)-f.s)>v.depth+u.r)continue;
+   f.hit.push(u.id);
+   scorch(u,v.dmg,false,'frost',{k:'frost',w:1.2});
+   if(u.hp>0){chillUp(u);u.dash=null;u.sv=Math.max(u.sv||0,v.push*(BIG_SHOVE.includes(u.kind)?big:1))}
+  }
+ }
+ S.tides=S.tides.filter(f=>f.s>=60&&f.s<=len(f.lane)-60);
 }
 // 시련의 토성(및 토성을 흉내 낸 수성): 적 본부에 떨어지는 운석(S.stones). 떨어지는 동안 토성이 부서져도 운석은 떨어지지만 중첩은 쌓이지 않음
 const doomOf=t=>{const d=BUILDINGS[t.kind].doom;if(d)return d;if(t.kind=='mercury'&&t.as=='saturn'){const s=BUILDINGS.saturn.doom,k=BUILDINGS.mercury.mimic.saturn;return{dmg:s.dmg*k,up:s.up*k,rise:s.rise,fall:s.fall}}return null};
-const stoneDmg=t=>{const d=doomOf(t);return d?(d.dmg+d.up*(t.stock||0))*(t.shift?BUILDINGS.uranus.shift.doom:1):0};
+const stoneDmg=t=>{const d=doomOf(t);return d?d.dmg+d.up*(t.stock||0):0};
 // 이펙트는 발사(rise) → 낙하(stone) → 충돌(crash) 순서. 발사는 안개 속이어도 상대에게 보임
 function callStone(t){const{rise,fall}=doomOf(t);S.stones.push({from:t,dmg:stoneDmg(t),t:rise+fall,fall});S.fx.push({side:t.side,x:t.x,y:t.y,rise,life:rise})}
 function stoneStep(dt){
@@ -337,9 +365,9 @@ function gainStacks(){
 function endRound(){
  payWorkshops(S.p[0],false);payWorkshops(S.p[1],false); // 마지막 턴에 꺼내기를 누른 공방 정산. 누르지 않은 공방의 중첩은 다음 라운드로 이어짐
  S.units=[]; // 아랫길에서 기다리던 유닛은 돌아감
- sel=drag=null;S.phase='prep';S.round++;S.t=PREP;S.turn=0;aim=false;S.hells=[];S.chips=[];S.bushes=[];S.orders=[];S.falls=[];S.stones=[];S.shells=[];S.nulls=[];S.sights=[];S.flights=[];
+ sel=drag=null;S.phase='prep';S.round++;S.t=PREP;S.turn=0;aim=false;S.hells=[];S.chips=[];S.bushes=[];S.orders=[];S.falls=[];S.stones=[];S.shells=[];S.tides=[];S.nulls=[];S.sights=[];S.flights=[];
  S.posts.forEach(p=>{p.paid=null;p.run=0}); // 윗길 거점의 골드는 다시 처음부터
- const spoils=S.p.map(P=>P.owed);S.p.forEach(P=>{P.undo=[];P.gold+=GOLD[S.round-1]+P.owed;P.owed=P.wall=0;P.went=false;P.last=null;P.heat=0;P.disarm=P.fell=false;P.gates=[];P.used=[];P.casts=keepCasts(P);P.loan=null;P.hoard=null;P.fallen=[];P.spied=[];P.towers.forEach(t=>{t.numb=0;t.shift=false;t.aim=t.pour=null;t.heat=t.struck=t.full=0;if(t.build)finishBuild(t)})});spellRest(0,Infinity);spellRest(1,Infinity);vowPrep(0);vowPrep(1); // 건물의 체력은 회복되지 않고 그대로 이어짐. 짓던 것은 준비 시간에 마저 지은 것으로 보고 완성됨
+ const spoils=S.p.map(P=>P.owed);S.p.forEach(P=>{P.undo=[];P.gold+=GOLD[S.round-1]+P.owed;P.owed=P.wall=0;P.went=false;P.last=null;P.heat=0;P.disarm=P.fell=false;P.sun=false;P.gates=[];P.used=[];P.casts=keepCasts(P);P.loan=null;P.hoard=null;P.fallen=[];P.spied=[];P.towers.forEach(t=>{t.numb=0;t.shift=false;t.aim=t.pour=null;t.heat=t.struck=t.full=0;if(t.build)finishBuild(t)})});spellRest(0,Infinity);spellRest(1,Infinity);vowPrep(0);vowPrep(1); // 건물의 체력은 회복되지 않고 그대로 이어짐. 짓던 것은 준비 시간에 마저 지은 것으로 보고 완성됨
  if(!S.pvp)aiShop();
  for(let side=0;side<2;side++)tell(side,S.round+'라운드 준비 시간입니다. 골드가 지급되었습니다.'+(spoils[side]?` 방벽 보상 ${spoils[side]}골드도 받았습니다.`:'')+(S.round==2?' 이제 아랫길에도 유닛을 보낼 수 있습니다.':'')+(guardText()?` 이번 라운드에는 양쪽 본부가 받는 피해가 ${guardText()} 줄어듭니다.`:'')+(NATIONS[S.p[side].nation].tiers[S.round-1]?' '+S.round+'티어가 해금되었습니다.':''));
 }

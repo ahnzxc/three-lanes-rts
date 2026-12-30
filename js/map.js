@@ -75,13 +75,19 @@ const cathedral=c=>{const GLASS='#5f8fd8',SLATE='#66708a',parts=[
 // 별탑: 가운데 높은 마탑 위의 태양과 그 둘레를 도는 행성들, 양옆의 작은 탑과 수정, 뒤쪽의 둥근 천문대
 const magetower=c=>{const STONE_W='#f4effc',parts=[
   [cyl(1.35,1.42,.14,16),'#a99fc4',0,.07],[cyl(1.15,1.2,.12,16),'#d9d0ec',0,.18],
-  [cyl(.52,.68,2,12),STONE_W,0,1.2,-.1],[cyl(.64,.66,.16,12),c,0,.75,-.1],[cyl(.72,.56,.2,12),GOLD_C,0,2.25,-.1],[cyl(.5,.5,.35,12),'#ffe9a0',0,2.5,-.1],[cyl(.2,.8,.5,12),c,0,2.92,-.1],[ball(.4),'#ffc93c',0,3.5,-.1],...[...Array(10)].map((_,i)=>{const a=i*TAU/10;return[cone(.09,.24,5),'#ff9d2e',Math.sin(a)*.56,3.5+Math.cos(a)*.56,-.1,0,-a]}),
+  [cyl(.52,.68,2,12),STONE_W,0,1.2,-.1],[cyl(.64,.66,.16,12),c,0,.75,-.1],[cyl(.72,.56,.2,12),GOLD_C,0,2.25,-.1],[cyl(.5,.5,.35,12),'#ffe9a0',0,2.5,-.1],[cyl(.2,.8,.5,12),c,0,2.92,-.1],
   [new T.TorusGeometry(1.02,.05,8,32).rotateX(Math.PI/2),GOLD_C,0,3.5,-.1,.18,.14],[ball(.15),'#3fb4de',-1,3.34,.05],[ball(.15),'#e2382f',.95,3.58,.2],[ball(.12),'#dfe5f2',-.35,3.25,.86],[ball(.16),'#ecd094',.45,3.75,-1],
   [box(.44,.62,.1),'#5b4a8a',0,.5,.58],[cyl(.22,.22,.1,16),'#5b4a8a',0,.82,.57,Math.PI/2],[box(.2,.34,.08),'#ffe9a0',0,1.6,.47],[box(.8,.1,.4),'#d9d0ec',0,.2,.95],
   [cyl(.42,.42,.6,14),STONE_W,-.62,.5,-.85],[new T.SphereGeometry(.44,14,8,0,7,0,1.57),c,-.62,.8,-.85],[cyl(.08,.1,.55,8),GOLD_C,-.62,1.25,-.68,.7]];
  for(const s of[-1,1])parts.push([cyl(.3,.36,1.15,10),STONE_W,s*.98,.7,.35],[cyl(.38,.32,.12,10),GOLD_C,s*.98,1.3,.35],[cone(.46,.85,10),c,s*.98,1.78,.35],[box(.14,.26,.08),'#ffe9a0',s*.98,.85,.68],
   [cone(.13,.5,6),'#b48cff',s*.55,.48,1],[cone(.09,.32,6),ICE,s*.72,.4,1.05]);
- return build(parts)};
+ const m=build(parts);
+ // 꼭대기 태양: 변화의 천왕성으로 각성(P.sun)하면 커지고 청록빛 고리가 나타남
+ const sun=new T.Group();sun.position.set(0,3.5,-.1);
+ sun.add(build([[ball(.4),'#ffc93c',0,0,0],...[...Array(10)].map((_,i)=>{const a=i*TAU/10;return[cone(.09,.24,5),'#ff9d2e',Math.sin(a)*.56,Math.cos(a)*.56,0,0,-a]})]));
+ const halo=new T.Mesh(new T.TorusGeometry(.95,.055,8,28),new T.MeshBasicMaterial({color:'#8df0e6'}));halo.rotation.x=Math.PI/2;halo.visible=false;sun.add(halo);
+ m.add(sun);m.userData.tick=(t,on)=>{sun.scale.setScalar(on?1.45+.08*Math.sin(t*3):1);sun.rotation.z=on?t*1.2:0;halo.visible=!!on;if(on)halo.rotation.y=t*2};
+ return m};
 const HQ=[[LO,HI,0],[HI,LO,1]].map(([x,y,s])=>{const p=W(x,y),o={};for(const[n,f]of Object.entries({kingdom:castle,holy:cathedral,academy:magetower,union:hornhall})){const m=o[n]=add(f(COL[s]),p.x,0,p.z);m.scale.setScalar(.82);m.visible=n=='kingdom'}return o});
 // 길목 거점의 깃발: 유닛을 가리지 않게 길 옆(위쪽)에 세움. 주인 없음, 내 진영, 상대 진영 순서로 만들어 두고 draw.js가 하나만 보이게 함
 const postFlags=POSTS.map(q=>{const p=W(flagSpot(q).x,flagSpot(q).y);return['#c9ced8',...COL].map(c=>{const m=add(build([

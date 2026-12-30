@@ -214,6 +214,22 @@ function drawMoon(f){
  ring(f.x,f.y,f.r*q,'#e6efff','#9fc4ff2e');ring(f.x,f.y,f.r*q*.78,'#cfe0ffaa');
  g.globalAlpha=1;
 }
+// 심해의 조수(초월의 해왕성): 길을 따라 밀려가는 거대한 파도
+function drawTide(f,now){
+ const v=BUILDINGS.neptune.tide,k=f.side?-1:1,q=point(f.lane,f.s),n=point(f.lane,f.s+k*10);
+ const d=dist(q,n)||1,dx=(n.x-q.x)/d,dy=(n.y-q.y)/d,px=-dy,py=dx,hw=v.half*laneK(f.lane),dp=v.depth*.9;
+ const p=scr(q.x,q.y,.1),poly=(off,w,col,h=0)=>{
+  const c=[scr(q.x+dx*off-px*w,q.y+dy*off-py*w,h),scr(q.x+dx*off+px*w,q.y+dy*off+py*w,h),scr(q.x+(off-dp*.9)*dx+px*w*.92,q.y+(off-dp*.9)*dy+py*w*.92,.05),scr(q.x+(off-dp*.9)*dx-px*w*.92,q.y+(off-dp*.9)*dy-py*w*.92,.05)];
+  g.fillStyle=col;g.beginPath();c.forEach((pt,i)=>i?g.lineTo(pt.x,pt.y):g.moveTo(pt.x,pt.y));g.closePath();g.fill();
+ };
+ poly(-dp*.25,hw*1.04,'#1a5c9e88',.25);
+ poly(dp*.2,hw,'#2da8e6cc',.65);
+ poly(dp*.55,hw*.96,'#c8f2ffee',.85);
+ // 파도 머리 위 하얀 물거품
+ g.fillStyle='#ffffffdd';
+ for(let i=-3;i<=3;i++){const t=i/3.4,w=hw*t,bob=.12*Math.sin(now*1.5+i*1.7),fp=scr(q.x+dx*dp*.6+px*w,q.y+dy*dp*.6+py*w,.75+bob);g.beginPath();g.arc(fp.x,fp.y,(WIDE?7:4)+(i%2?2:0),0,TAU);g.fill()}
+ glow(p,(WIDE?42:22)*laneK(f.lane),'110,210,255',.28);
+}
 // 소행성 고리('별 헤는 밤' 보상): 행성 건물 둘레를 도는 소행성 3개
 function drawRing(t,now){
  const{n,r,spin}=ASTEROID,ph=S.phase=='round'&&!isGuest()?t.ph||0:now/15,s=(WIDE?1:.6)*Math.max(.6,Math.min(1.5,mk));
@@ -289,7 +305,8 @@ function draw(){
  const nets=[],waits=[],lights=[],showers=[],bars=[],powers=[],marks=[],tags=[],tag=(u,side)=>{if(u.kind=='hero')tags.push([u,side])};
  for(let side=0;side<2;side++){
   const P=S.p[side];for(const n in HQ[side])HQ[side][n].visible=n==(P.nation||'kingdom');
-  HQ[side][P.nation]?.userData.tick?.(paused?0:now*.09); // 연합 본부의 흔들리는 등불
+  HQ[side][P.nation]?.userData.tick?.(paused?0:now*.09,!!P.sun); // 연합 본부의 흔들리는 등불 / 학회 별탑의 태양 각성
+  if(P.sun)ring(P.base.x,P.base.y,P.base.r+18+3*Math.sin(now*.35),'#8df0e6','#ffbe3c26');
   // 출격을 기다리는 유닛은 내 것만 그림. 상대의 것은 시야 안이어도 보이지 않음
   if(!side&&!(S.phase=='round'&&S.round<3&&S.turn>=10))for(const u of P.roster){if(u.lane===null||wagonOf(P,u)||soleOut(side,u.kind))continue;
    const solid=S.phase=='prep';let k=ghosts.get(u);if(!k)ghosts.set(u,k=[{},{}]);
@@ -452,6 +469,7 @@ function draw(){
  if(D&&vis(D))drawScales(D,paused?0:now);
  for(const f of S.flights)if(!f.side||vis(f))drawFlight(f,paused?0:now);
  for(const P of S.p)if(P.eye>0)drawEye(P.base,paused?0:now,P.eye);
+ for(const f of S.tides){const q=point(f.lane,f.s);if(!f.side||vis(q))drawTide(f,paused?0:now)}
  for(const u of nets)drawNetted(u);
  for(const f of shots)drawNet(f);
  for(const u of showers)drawStars(u,paused?0:now);

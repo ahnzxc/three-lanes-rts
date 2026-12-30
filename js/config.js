@@ -264,9 +264,10 @@ const BUILDINGS={
  workshop:{name:'연금술 공방',hp:250,limit:3,vault:{max:8,rate:1.5,gold:3,shield:25,shieldMax:200}},
  jupiter:{name:'행운의 목성',hp:300,guard:{r:1200,hp:125}}, // guard: 매 턴 시작에 r 안의 아군 건물과 설치물(자신 포함)의 보호막(t.shield)을 hp로 채움. 겹치지 않음
  saturn:{name:'시련의 토성',hp:300,doom:{dmg:24,up:24,rise:.5,fall:.5}}, // doom: 매 턴 시작에 적 본부에 운석을 떨어뜨림. 피해는 dmg+up*중첩(t.stock)이고, 피해를 입힐 때마다 중첩 1. rise: 하늘로 쏘아 올리는 시간(초), fall: 본부에 떨어지는 시간(초)
- // shift: 매 턴 시작에 한 턴 동안 다른 행성을 강화(t.shift). 겹치지 않음. stock: 수성이 얻는 중첩, cd: 화성과 금성의 공격 간격 배수, guard: 목성의 보호막 배수, doom: 토성의 피해 배수
- uranus:{name:'변화의 천왕성',hp:300,shift:{stock:2,cd:.7,guard:1.5,doom:1.25}},
- neptune:{name:'초월의 해왕성',hp:300,tide:.25}, // tide: 매 턴 시작에 1회용 주문 '마력 폭주'를 얻을 확률
+ // sun: 매 턴 시작에 내 본부(학회의 별탑)를 한 턴 동안 각성시킴(P.sun). 도중에 부서지거나 팔려도 그 턴 끝까지 유지. targets: 동시 타격 수, range: 추가 사거리, burn: 화상 부여
+ uranus:{name:'변화의 천왕성',hp:300,sun:{targets:3,range:50,burn:true}},
+ // tide: 매 턴 시작에 지상 적이 가장 많이 모인 길로 거대한 해일을 보냄(S.tides). dmg: 피해(저항 굴림), push: 밀어내는 거리, speed: 이동 속도, half: 파도 반폭(옆길 기준), depth: 진행 방향 판정 거리
+ neptune:{name:'초월의 해왕성',hp:300,tide:{dmg:90,push:120,speed:520,half:48,depth:36}},
  runewall:{name:'룬 장벽',hp:500,wall:true,low:true,pulse:{dmg:60,deep:32,hit:6,cast:15},regrow:50,tap:1}, // pulse: 에너지(t.charge, 처음에는 가득 참)가 100이면, 공격한 적을 가운데로 길을 가로지르는 띠(길 방향으로 앞뒤 deep) 안의 적 유닛 모두에게 dmg를 주고 0이 됨. hit: 그 뒤 적에게 공격받을 때마다, cast: 이 진영이 주문을 쓸 때마다 차는 에너지 (game.js의 runePulse). regrow: 이 진영이 주문을 쓸 때마다 회복하는 체력(평균). tap: 적 유닛의 공격에 맞을 때마다 이 진영이 얻는 마나
 };
 // single: 범위 안에서 가장 가까운 아군 1명에게만 쓰는 주문
@@ -364,7 +365,7 @@ const MID_K=1.75,laneK=l=>l===1?MID_K:1,laneMore=l=>ROAD_W*(laneK(l)-1);
 // 가운데 길 옆의 건물은 길에서 더 떨어져 서므로, 사거리와 시야, 유닛이 드나들거나 수리하거나 노리는 거리도 그만큼 늘어남(PACE와 관계없는 실제 값). 설치물(dir)과 본부는 제외
 // 건물의 사거리는 BUILDINGS의 range를 바로 쓰지 말고 rangeOf로 구할 것.
 const MID_REACH=22,reachMore=t=>t&&t.lane===1&&!t.dir&&!t.base?MID_REACH:0,mimicKind=b=>b&&b.kind=='mercury'&&b.as||b?.kind;
-const rangeOf=b=>{if(b.base)return S.p[b.side].eye>0?TROVE.cards.dEye.r:BASE_GUN.range;const st=BUILDINGS[mimicKind(b)];return st.bomb?.r||(st.range?st.range+reachMore(b):0)};
+const rangeOf=b=>{if(b.base){const r=BASE_GUN.range+(S.p[b.side].sun?BUILDINGS.uranus.sun.range:0);return S.p[b.side].eye>0?Math.max(r,TROVE.cards.dEye.r):r}const st=BUILDINGS[mimicKind(b)];return st.bomb?.r||(st.range?st.range+reachMore(b):0)};
 const flagSpot=q=>{const k=44+laneMore(q.lane)/2;return{x:q.x-k,y:q.y-k}}; // 길목 거점의 깃발이 서는 곳. 넓은 가운데 길을 가리지 않게 더 떨어짐
 const WALL_W=46,WALL_T=8; // 설치물 너비와 두께의 절반. 너비는 laneK를 곱하고, 두께는 wallT로 구할 것
 const wallT=t=>BUILDINGS[t.kind].thick||WALL_T;

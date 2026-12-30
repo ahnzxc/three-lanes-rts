@@ -103,14 +103,14 @@ const bornHp=u=>{const{hp,stack,grown,zeal}=UNITS[u.kind],P=S.p[0];return(hp+(gr
 // 건물과 본부의 능력치. 상대의 것은 화면에서 알 수 있는 것만: 수입의 증가, 안에 있는 사람, 중첩(토성 제외)은 적지 않음
 function siteStats(t){
  const list=[],add=(n,v,g=0)=>list.push([n,v,g]),sec=n=>Math.round(n*100)/100+'초';
- if(t.base){add('공격',BASE_GUN.atk);add('간격',sec(BASE_GUN.cd));add('사거리',Math.round(rangeOf(t)),S.p[t.side].eye>0?1:0);return list}
- const b=BUILDINGS[t.kind],g=gunOf(t),mine=!t.side,far=mine&&t.lane!==null&&remote(t),y=n=>mine&&t.lane!==null?yieldOf(t,n):n,up=far?1:0,fast=t.shift&&g.orbit;
+ if(t.base){const sun=S.p[t.side].sun;add('공격',BASE_GUN.atk);if(sun)add('동시 타격',BUILDINGS.uranus.sun.targets+'명',1);add('간격',sec(BASE_GUN.cd));add('사거리',Math.round(rangeOf(t)),S.p[t.side].eye>0||sun?1:0);return list}
+ const b=BUILDINGS[t.kind],g=gunOf(t),mine=!t.side,far=mine&&t.lane!==null&&remote(t),y=n=>mine&&t.lane!==null?yieldOf(t,n):n,up=far?1:0;
  if(b.mimic)add('흉내',t.as?nameOf(t.as):'없음',t.as?1:0);
  if(g.pool){add('떨어질 때',g.pool.hit);add('용암',g.atk)}
  else if(g.laser){const k=laserRate(t);add('공격',near1(g.atk*k),k>1?1:0)}
  else if(g.nova)add('공격',venusAtk(t),starDone(t.side)?1:0);
  else if(g.atk)add('공격',g.atk);
- if(g.cd)add('간격',sec(g.cd*(fast?BUILDINGS.uranus.shift.cd:1)),fast?1:0);
+ if(g.cd)add('간격',sec(g.cd));
  if(b.bomb){add('공격',b.bomb.dmg);add('간격',sec(b.bomb.every))}
  if(g.range||b.bomb||t.as=='moon')add(b.knell||b.avenge||b.wake||b.shove||t.as=='moon'?'범위':'사거리',Math.round(rangeOf(t)));
  if(b.shove||t.as=='moon')add('밀어내기',BUILDINGS.moon.shove.d);
@@ -120,9 +120,10 @@ function siteStats(t){
  if(b.mana)add('턴마다','마나 '+b.mana.map(y).join('~'),up);
  if(b.bank&&mine)add('중첩',near1(t.stock||0)+'/'+b.bank.n);if(b.bank)add('보상',b.bank.gold+'골드');
  if(b.vault&&mine){add('중첩',near1(t.stock||0)+'/'+b.vault.max);add('꺼내기',vaultPayOf(t)+'G',S.p[0].quests.alchgold?.done?1:0);add('턴마다','+'+(far?OUTSKIRT.k:1),up)}
- if(b.guard||t.as=='jupiter'){const k=(t.shift?BUILDINGS.uranus.shift.guard:1)*(t.as=='jupiter'?BUILDINGS.mercury.mimic.jupiter:1);add('보호막',Math.round(BUILDINGS.jupiter.guard.hp*k),t.shift?1:0)}
- if(doomOf(t)){add('운석 피해',Math.round(stoneDmg(t)),t.stock||t.shift?1:0);add('중첩',t.stock||0)}
- if(b.tide)add('마력 폭주',pct(b.tide));if(b.flock)add('턴마다',nameOf(b.flock)+' 1기');
+ if(b.guard||t.as=='jupiter'){const k=t.as=='jupiter'?BUILDINGS.mercury.mimic.jupiter:1;add('보호막',Math.round(BUILDINGS.jupiter.guard.hp*k))}
+ if(doomOf(t)){add('운석 피해',Math.round(stoneDmg(t)),t.stock?1:0);add('중첩',t.stock||0)}
+ if(b.sun){add('본부 동시 타격',b.sun.targets+'명');add('본부 사거리','+'+b.sun.range)}
+ if(b.tide){add('해일 피해',b.tide.dmg);add('밀어냄',b.tide.push)}if(b.flock)add('턴마다',nameOf(b.flock)+' 1기');
  if(b.drill&&mine)add('종자',(t.pupils||0)+'명');if(b.work){add('아이템 확률',pct(b.work.rate));if(mine)add('장인',t.pupils?'있음':'없음')}
  return list;
 }
@@ -130,9 +131,10 @@ function siteFx(t){
  const list=[],P=S.p[t.side],open=!t.side||seenBy(eyes(0),t),add=(on,name,type,more='')=>{if(on)list.push([name,type,more])},left=n=>isGuest()?'':Math.ceil(n)+'초';
  if(t.base){
   add(baseGuard()<1,'피해 감소','good',guardText());if(aegisOn())add(true,P.wall>=AEGIS.cap?'방벽 발동':'방벽',P.wall>=AEGIS.cap?'good':'',P.wall>=AEGIS.cap?'-'+pct(1-AEGIS.left):Math.floor(P.wall)+'/'+AEGIS.cap);
+  add(P.sun,'태양 각성','good','동시 '+BUILDINGS.uranus.sun.targets+'명 · 화상');
   add(P.eye>0,'용의 눈','good',Math.ceil(P.eye)+'초');add(open&&P.genesis>0,'만물 창조','good',Math.ceil(P.genesis)+'초');
   add(disarmed(t.side),'공격 불가','bad');add(open&&t.flame>0,'화상','bad',left(t.flame));return list}
- add(!t.side&&t.lane!==null&&remote(t),'외곽 수입','good','+'+pct(OUTSKIRT.k-1));add(t.shield>0,'보호막','good',Math.ceil(t.shield));add(t.shift,'천왕성 강화','good');
+ add(!t.side&&t.lane!==null&&remote(t),'외곽 수입','good','+'+pct(OUTSKIRT.k-1));add(t.shield>0,'보호막','good',Math.ceil(t.shield));
  add(starDone(t.side)&&RING_PLANETS.includes(t.kind)&&built(t),'소행성 고리','good');add(t.kind=='icespire'&&starDone(t.side),'별 헤는 밤 강화','good');
  add(!t.side&&t.order,'꺼내기 예약','gear','턴 종료 시');
  add(t.rot>0,'부패','bad',left(t.rot));add(t.numb>0,'작동 불가','bad',left(t.numb));add(t.chill>0,'빙결','bad',left(t.chill));add(t.flame>0,'화상','bad',left(t.flame));

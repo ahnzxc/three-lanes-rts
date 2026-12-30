@@ -60,7 +60,7 @@ function laserStep(b,st,dt){
  if(b.aim&&!(S.units.includes(b.aim)&&ok(b.aim))){b.aim=null;b.heat=0;b.cd=shift} // 쉬고 있었다면 이 시간이 이미 지나서 바로 쏨
  if(b.cd>1e-6)return;
  if(!b.aim){b.heat=0;let best=1e9;for(const u of S.units)if(ok(u)&&dist(b,u)<best){best=dist(b,u);b.aim=u}if(!b.aim)return}
- b.cd=st.cd*(b.shift&&st.orbit?BUILDINGS.uranus.shift.cd:1);
+ b.cd=st.cd;
  if(shot(b,b.aim,st.atk*laserRate(b),b.aim.chill>0,'fire')){b.heat++;thaw(b.aim);kindle(b.aim)} // 빗나가면 공격력이 늘지 않고, 쌓인 것은 그대로
 }
 const laserRate=b=>{const l=gunOf(b)?.laser;return l?Math.min(l.max,1+l.up*(b.heat||0)):1};
@@ -81,8 +81,15 @@ function shoot(b,dt){
  for(const u of foes){if(!b.base&&u.lane!=b.lane||u.veil>0)continue;const d=dist(b,u);if(d<best){best=d;tg=u}}
  if(!tg)return;
  if(b.base&&S.p[b.side].eye>0){ // 용의 눈: 범위 안의 모든 적(길은 상관없음)을 한꺼번에. 맞은 적마다 따로 굴림
-  b.cd=st.cd;for(const u of foes)if(dist(b,u)<=range+u.r)shot(b,u,st.atk,false,'',b);S.fx.push({gaze:.7,x:b.x,y:b.y,r:range,life:.7,side:b.side});return}
- b.aim=tg;b.cd=st.cd*(b.shift&&st.orbit?BUILDINGS.uranus.shift.cd:1);
+  b.cd=st.cd;const sun=S.p[b.side].sun?BUILDINGS.uranus.sun:null;
+  for(const u of foes)if(dist(b,u)<=range+u.r)if(shot(b,u,st.atk,false,sun&&'fire',b)&&sun?.burn)kindle(u);
+  S.fx.push({gaze:.7,x:b.x,y:b.y,r:range,life:.7,side:b.side});return}
+ if(b.base&&S.p[b.side].sun){ // 변화의 천왕성(태양 각성): 사거리 안의 가까운 적 최대 3명을 동시에 공격 + 화상
+  const sun=BUILDINGS.uranus.sun;b.cd=st.cd;b.aim=tg;
+  const picks=foes.filter(u=>!(u.veil>0)&&dist(b,u)<range).sort((a,c)=>dist(b,a)-dist(b,c)).slice(0,sun.targets);
+  for(const u of picks)if(shot(b,u,st.atk,false,'fire',b)&&sun.burn)kindle(u);
+  S.fx.push({side:b.side,x:b.x,y:b.y,r:b.r+24,life:.35,line:'#8df0e6',fill:'#ffbe3c44'});return}
+ b.aim=tg;b.cd=st.cd;
  if(st.nova){ // 사랑의 금성(및 흉내 낸 수성): 사방으로 퍼지는 얼음 파동. 같은 적이 짧은 시간 안에 다른 금성에 또 맞으면 피해 30%('별 헤는 밤' 완료 시 해제)
   const base=venusAtk(b),d=BUILDINGS.icespire.dup,free=starDone(b.side);
   for(const u of foes)if(dist(b,u)<=range+u.r){
@@ -366,7 +373,7 @@ function step(dt){
  for(const b of [...towers.filter(t=>gunOf(t).atk&&!t.build),S.p[0].base,S.p[1].base])shoot(b,dt);
  ringStep(towers,dt);
  if(!S.pvp)aiStep();
- faithStep(dt);genesisStep(dt);hellStep(dt);plagueStep(dt);bellStep(towers,dt);stoneStep(dt);bombStep(towers,dt);shellStep(dt);troveStep(towers,dt);igniteStep(towers,dt);mendStep(towers,dt);buildStep(towers,dt);for(const t of towers){if(t.rot>0)t.rot-=dt;if(t.chill>0)t.chill-=dt}
+ faithStep(dt);genesisStep(dt);hellStep(dt);plagueStep(dt);bellStep(towers,dt);stoneStep(dt);tideStep(dt);bombStep(towers,dt);shellStep(dt);troveStep(towers,dt);igniteStep(towers,dt);mendStep(towers,dt);buildStep(towers,dt);for(const t of towers){if(t.rot>0)t.rot-=dt;if(t.chill>0)t.chill-=dt}
  enroll();spillCrew(towers);wagonStep();orbStep(dt);spyStep();
  dropChests();
  gainStacks();questNear();starMana();siphonMana();plagueSpread();bellMourn(towers);leaveGraves();mourn();splitGolems();emberRise();thornsLeft();relicStep();unsealStep();razed(towers);
