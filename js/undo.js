@@ -17,7 +17,7 @@ const unsafe=t=>t.flame>0||t.rot>0||S.units.some(u=>u.side!==t.side&&u.hp>0&&!(u
 function tradeSell(side,o){
  const P=S.p[side],k=o.kind,spell=!!SPELLS[k],gold=P.gold,e={kind:k,o:spell?null:o,paid:P.spellPaid[k],gift:P.gift===k};
  if(!spell)Object.assign(e,{i:P[tradeList(P,o)].indexOf(o),was:{lane:o.lane,x:o.x,y:o.y,...(BUILDINGS[k]?{hp:o.hp}:{ride:o.ride||0})},ward:o.ward,wardHp:o.ward?.hp,gear:[...(o.items||[])],riders:UNITS[k]?.cargo?ridersOf(P,o):[]});
- const live=!!BUILDINGS[k]&&o.lane!==null&&S.phase=='round',risky=live&&(o.pupils>0||unsafe(o)); // 안에 있던 종자나 장인은 이미 전장으로 나옴
+ const live=!!BUILDINGS[k]&&o.lane!==null&&S.phase=='round',risky=!!BUILDINGS[k]?.outpost||live&&(o.pupils>0||unsafe(o)); // 안에 있던 종자나 장인은 이미 전장으로 나옴. 전진 토대 건물은 되돌리기 제외
  if(!sell(side,o))return false;
  if(!risky)logTrade(P,{...e,live,gold:P.gold-gold});return true;
 }

@@ -7,13 +7,25 @@ const troveSets=[...new Set(Object.values(TROVE.cards).map(c=>c.set))];
 const dealTrove=()=>troveSets.map(s=>{const l=Object.keys(TROVE.cards).filter(k=>TROVE.cards[k].set==s);return l[rand(l.length)]});
 // 도착할 때까지는 다른 카드로 바꿀 수 있음
 function pickTrove(side,id){const h=S.p[side].hoard;if(!h||S.over||!h.cards.includes(id))return false;h.pick=id;return true}
-// 상자가 본부에 도착함
+// 상자가 본부에 도착함: 고른 카드를 대기 칸(P.rewards)에 넣어 원할 때 쓸 수 있게 함
 function openTrove(side){
- const P=S.p[side],h=P.hoard||{cards:dealTrove(),pick:null},lucky=!h.pick,id=h.pick||h.cards[rand(h.cards.length)],c=TROVE.cards[id],b=P.base;P.hoard=null;
- const got=TROVE_FX[id](side,c),life=TROVE.show*(S.pvp?1:speed||1);
- S.fx.push({id:newId(),trove:id,side,x:b.x,y:b.y,life,full:life});S.nest=TROVE.wait;
- tell(side,(lucky?'카드를 고르지 않아 무작위로 정해졌습니다. ':'')+`'${c.name}' 발동! ${got}`);
+ const P=S.p[side],h=P.hoard||{cards:dealTrove(),pick:null},lucky=!h.pick,id=h.pick||h.cards[rand(h.cards.length)],c=TROVE.cards[id];P.hoard=null;
+ P.rewards.push({id:newId(),k:id});S.nest=TROVE.wait;
+ tell(side,(lucky?'카드를 고르지 않아 무작위로 정해졌습니다. ':'')+`용의 보물 '${c.name}'${josa(c.name,'이','가')} 대기 칸에 들어왔습니다. 라운드 중에 원할 때 누르세요!`);
+ tell(1-side,'상대가 용의 보물을 본부로 가져갔습니다!');
+}
+// 대기 칸에 보관한 드래곤/비늘갉이 보상을 사용함
+function useReward(side,rid){
+ if(S.over||S.phase!='round')return false;
+ const P=S.p[side],idx=P.rewards.findIndex(o=>o.id===rid);if(idx<0)return false;
+ const [{k}]=P.rewards.splice(idx,1);
+ if(k=='gnawer'){hatchNow(side);return true}
+ const c=TROVE.cards[k],b=P.base;if(!c)return false;
+ const got=TROVE_FX[k](side,c),life=TROVE.show*(S.pvp?1:speed||1);
+ S.fx.push({id:newId(),trove:k,side,x:b.x,y:b.y,life,full:life});
+ tell(side,`'${c.name}' 발동! ${got}`);
  tell(1-side,`상대가 용의 보물 '${c.name}'${josa(c.name,'을','를').slice(-1)} 발동했습니다!`);
+ return true;
 }
 // 적이 우리 본부에 가장 가까이 온 길 (윗길과 가운데 길만. 적이 없으면 가운데)
 const troveDeep=(side,o)=>{const s=project(o.lane,o);return side?len(o.lane)-s:s}; // 우리 본부에서 길을 따라 잰 거리
@@ -31,7 +43,7 @@ const moltList=side=>[...S.p[side].fallen].sort((a,b)=>COST[b.kind]-COST[a.kind]
 const TROVE_FX={
  dEye(side,c){S.p[side].eye=c.time;return'본부의 공격이 넓은 범위의 적을 한꺼번에 맞힙니다.'},
  dFear(side,c){
-  let n=0;for(const u of S.units)if(u.side!==side&&u.hp>0){n++;if(u.stand)leavePost(u);u.dread=c.flee;u.cowed=c.flee+c.time;u.whirl=u.spun=u.breath=0;reveal(u)}
+  let n=0;const mul=mercyMul(side);for(const u of S.units)if(u.side!==side&&u.hp>0&&!(u.miracle>0)){n++;if(u.stand)leavePost(u);u.dread=c.flee*mul;u.cowed=(c.flee+c.time)*mul;u.whirl=u.spun=u.breath=0;reveal(u)}
   return n?'모든 적이 겁에 질려 달아납니다.':'전장에 적이 없어 효과가 없습니다.'},
  dMolt(side,c){
   const list=moltList(side);for(const o of list)revive(side,o,c.hp); // siege.js

@@ -95,6 +95,17 @@ const RITE_FX={
    const e=up(f.x+Math.sin(q*8)*6,f.y,25+140*q);glow(e,24,'255,226,130',1);dot(e,6,'#fffbe0')}
   fade((1-k*1.7)*2.2);path([{x:p.x,y:p.y},{x:p.x-6*s,y:p.y-12*s},{x:p.x-6*s,y:p.y-46*s},{x:p.x+6*s,y:p.y-46*s},{x:p.x+6*s,y:p.y-12*s}],'#f0f3f8','#6a1420',1.6);path([{x:p.x-15*s,y:p.y-46*s},{x:p.x+15*s,y:p.y-46*s},{x:p.x+15*s,y:p.y-51*s},{x:p.x-15*s,y:p.y-51*s}],'#f2c14e');path([{x:p.x-3*s,y:p.y-51*s},{x:p.x+3*s,y:p.y-51*s},{x:p.x+3*s,y:p.y-67*s},{x:p.x-3*s,y:p.y-67*s}],'#8e1f2a');
  },
+ // 영혼 수확 발동: 핏빛 마법진이 펼쳐지며 어두운 영혼 불꽃이 솟음
+ reap(f,k){
+  const o=easeOut(k*2.6);fade((1-k)*2);ring(f.x,f.y,f.r*o,'#ff7a98','#4a0d2288');ring(f.x,f.y,f.r*1.12*easeOut(k*2-.15),'#e05a7a');sigil(f.x,f.y,f.r*.95*o,5,2,-k*1.6,'#ff8aa5',3);pillar(f.x,f.y,f.r*.42*(1-k*.5),130*o,'210,45,90',.65);
+  for(let i=0;i<16;i++){const a=i*2.4-k*1.8,d=f.r*Math.sqrt((i+.5)/16)*o;glow(up(f.x+Math.cos(a)*d,f.y+Math.sin(a)*d,10+k*42),14*(1-k*.4),i%2?'235,75,115':'145,65,195',.85)}
+ },
+ // 수확된 영혼: 쓰러진 자리에서 붉은 영혼 구슬이 솟아 사라짐
+ reaped(f,k){
+  const p=up(f.x+Math.sin(k*9)*5,f.y,10+115*k*k);fade((1-k)*2.2);ring(f.x,f.y,26*easeOut(k*3),'#ff7a98','#5a0f2666');
+  for(let i=1;i<5;i++)glow(up(f.x+Math.sin(k*9-i*.4)*5,f.y,Math.max(4,10+115*k*k-i*9)),10-i*1.6,'235,85,125',.75-i*.14);
+  glow(p,18,'255,140,170',1);dot(p,5,'#ffe8ef');
+ },
  // 계시몽: 밤안개가 깔리고 초승달이 떠올라, 별이 천천히 내려앉음
  dream(f,k){
   const o=easeOut(k*2.5),p=up(f.x,f.y,105+12*Math.sin(k*4)),m=27*easeOut(k*4)*fxPx;fade((1-k)*2.2);ring(f.x,f.y,f.r*o,'#9fd0ff','#26346e88');sigil(f.x,f.y,f.r*.92*o,7,3,k*.9,'#c9dcff',2);
@@ -186,6 +197,8 @@ RITE_FX.oil=(f,k)=>{const o=easeOut(k*3);fade((1-k)*2);ring(f.x,f.y,f.r*o,'#c9a8
 RITE_FX.plague=(f,k)=>{const o=easeOut(k*2.5);fade((1-k)*2);ring(f.x,f.y,34*o,'#c5ea5a','#3f521c44');sigil(f.x,f.y,33*o,6,2,-k*2,'#c5ea5a',2);pillar(f.x,f.y,13,90*o,'140,190,50',.55);for(let i=0;i<14;i++){const a=i*2.4+k*3,t=(k*1.3+i*.137)%1,p=up(f.x+Math.cos(a)*26,f.y+Math.sin(a)*26,t*85);i%3?glow(p,15*(1-t*.4),'120,165,45',.8):dot(p,4,'#c5ea5a')}};
 // 쓰러진 유닛에게서 (tx,ty)의 유닛으로 옮아가는 독 안개
 RITE_FX.plagued=(f,k)=>{const h=easeOut(k*2.2);fade((1-k)*2.2);ring(f.x,f.y,24*h,'#c5ea5a','#3f521c33');for(let i=0;i<9;i++){const t=clamp01(h*1.15-i*.05),p=up(f.x+(f.tx-f.x)*t,f.y+(f.ty-f.y)*t,12+Math.sin(t*Math.PI)*22);glow(p,15-i,'150,200,55',.9-i*.07)}if(k>.35)ring(f.tx,f.ty,26*easeOut((k-.35)*3),'#c5ea5a')};
+// 역병 연쇄 폭발: 독 파동과 사방으로 튀는 독 방울
+RITE_FX.plaguePop=(f,k)=>{const o=easeOut(k*2.8);fade((1-k)*2);ring(f.x,f.y,f.r*o,'#c5ea5a','#5a7a2a44');ring(f.x,f.y,f.r*easeOut(k*2.8-.25),'#8ab838');glow(up(f.x,f.y,14),f.r*.65*(1-k*.5),'150,205,55',.85);for(let i=0;i<14;i++){const a=i*.448+k,d=f.r*o*(.35+.65*(i%3/2));dot(up(f.x+Math.cos(a)*d,f.y+Math.sin(a)*d,6+Math.sin(clamp01(k*1.5)*Math.PI)*(22+i%4*8)),(4.5+i%3)*(1-k*.6),i%2?'#c5ea5a':'#6f9928')}};
 RITE_FX.decoy=(f,k)=>{const o=easeOut(k*2.5);fade((1-k)*2);ring(f.x,f.y,f.r*o,'#e4d8ff','#7a5fd055');sigil(f.x,f.y,f.r*.9*o,8,3,k*2,'#c9b0ff',2.4);for(let i=0;i<4;i++){const a=i*1.571+.8,x=f.x+Math.cos(a)*f.r*.5,y=f.y+Math.sin(a)*f.r*.5;pillar(x,y,13*(1-k*.5),85*o,'190,160,255',.7);chip(up(x,y,30+k*50),7*(1-k),k*8,'#ffffff')}};
 // 천체 관측: 구체를 띄우는 작은 별자리판 / 터지며 r 끝까지 퍼지는 별빛과 별자리
 RITE_FX.stargaze=(f,k)=>{const o=easeOut(k*2.5);fade((1-k)*2);ring(f.x,f.y,f.r*o,'#cfe0ff','#5f8fe844');sigil(f.x,f.y,f.r*.92*o,12,5,k*2,'#9fc4ff',2);pillar(f.x,f.y,12*(1-k*.6),80*o,'150,190,255',.7);for(let i=0;i<8;i++){const a=i*.785+k*3,d=f.r*(1-.6*o);chip(up(f.x+Math.cos(a)*d,f.y+Math.sin(a)*d,10+k*55),5*(1-k),k*6+i,i%2?'#fff3b0':'#ffffff')}};
@@ -249,10 +262,10 @@ function drawRite(f,vis){
  if(!has(RITE_FX,f.rite))return;const o=f.on&&S.units.find(u=>u.id===f.on);if(o&&(!o.side||vis(o)))f={...f,x:o.x,y:o.y};
  playSkill(f,f.rite,RITE_SOUNDS);setFxPx(f);g.save();RITE_FX[f.rite](f,clamp01(1-f.life/f.full));g.restore();
 }
-// 발동을 기다리는 치유, 성역, 되살리기: 도는 문양과 모여드는 빛. 발동이 가까울수록 밝고 빨라짐
-const WAIT_RGB={heal:'120,240,140',sanctum:'255,224,138',raise:'165,105,250'};
+// 발동을 기다리는 치유, 성역, 되살리기, 영혼 수확: 도는 문양과 모여드는 빛. 발동이 가까울수록 밝고 빨라짐
+const WAIT_RGB={heal:'120,240,140',sanctum:'255,224,138',raise:'165,105,250',reap:'224,90,122',revive:'190,220,255'};
 function drawWait(f,sp,now){
- const rgb=WAIT_RGB[f.k];if(!rgb)return;const k=clamp01(1-f.t/sp.delay),dark=f.k=='raise';setFxPx(f);g.save();
+ const rgb=WAIT_RGB[f.k];if(!rgb)return;const k=clamp01(1-f.t/sp.delay),dark=f.k=='raise'||f.k=='reap';setFxPx(f);g.save();
  fade(.45+k*.5);sigil(f.x,f.y,sp.r*.92,dark?5:8,dark?2:3,(dark?-1:1)*now*.02*(1+k),sp.line,1.6+k*2);pillar(f.x,f.y,sp.r*(.1+.2*k),40+90*k,rgb,.35+.5*k);
  for(let i=0;i<14;i++){const t=(now*(.03+.03*k)+i/14)%1,a=i*2.4+t*2,d=sp.r*(1-t);fade(Math.sin(t*Math.PI));glow(up(f.x+Math.cos(a)*d,f.y+Math.sin(a)*d,6+t*45),8+k*5,rgb,1)}
  if(f.t<1){fade((1-f.t)*.8);glow(up(f.x,f.y,10),sp.r*.7*(1-f.t),rgb,.9)}g.restore();
@@ -262,6 +275,23 @@ function drawSanctum(z,now){
  setFxPx(z);g.save();fade(.75);sigil(z.x,z.y,z.r*.95,8,3,now*.012,'#ffe9a0',2);
  for(let i=0;i<16;i++){const t=(now*.03+i*.381)%1,a=i*2.4,d=z.r*Math.sqrt((i+.5)/16),p=up(z.x+Math.cos(a)*d,z.y+Math.sin(a)*d,t*62);fade(Math.sin(t*Math.PI));if(i%4)glow(p,7,'255,232,150',1);else crossMark(p,12,'#fffbe8')}g.restore();
 }
+// 남아 있는 영혼 수확: 거꾸로 도는 핏빛 마법진과 떠오르는 붉은 영혼 불꽃
+function drawReap(z,now){
+ ring(z.x,z.y,z.r,z.side?'#ff9aa8':SPELLS.reap.line,'#5a0f2638');
+ setFxPx(z);g.save();fade(.78);sigil(z.x,z.y,z.r*.93,5,2,-now*.015,z.side?'#ff9aa8':'#ff7a98',2);
+ for(let i=0;i<14;i++){const t=(now*.034+i*.381)%1,a=i*2.4-t*1.5,d=z.r*Math.sqrt((i+.5)/14),p=up(z.x+Math.cos(a)*d,z.y+Math.sin(a)*d,t*56);fade(Math.sin(t*Math.PI));glow(p,8,i%3?'235,85,125':'165,85,220',.95);if(!(i%3))dot(p,2.6,'#ffe8ef')}g.restore();
+}
+// 종말의 짐승: 피바다 장판 (검붉게 끓어오르는 피의 웅덩이와 거품)
+function drawBloodSea(z,now){
+ const k=Math.max(.1,Math.min(1,z.t/.5));
+ ring(z.x,z.y,z.r*k,z.side?'#ff5a6e':'#c91e3c','#4a081878');
+ setFxPx(z);g.save();fade(.75*k);sigil(z.x,z.y,z.r*.78*k,7,3,-now*.018,'#ff3b5288',1.6);
+ for(let i=0;i<10;i++){const t=(now*.045+i*.37)%1,a=i*2.4,d=z.r*.82*k*Math.sqrt((i+.5)/10),p=up(z.x+Math.cos(a)*d,z.y+Math.sin(a)*d,2+t*18);fade(Math.sin(t*Math.PI)*k);dot(p,(2.5+i%3)*(.5+t*.7),i%2?'#ff3b52':'#7a0a20')}
+ g.restore();
+}
+// 종말의 짐승 치명상 치유 시작 · 각성 폭발
+RITE_FX.beastWound=(f,k)=>{const o=easeOut(k*3);fade((1-k)*2);ring(f.x,f.y,f.r*(1.3-.3*o),'#ff3b52','#4a081888');sigil(f.x,f.y,f.r*.9*o,7,3,-k*4,'#ff5a6e',2.6);pillar(f.x,f.y,18*(1-k*.5),110*o,'220,30,60',.75)};
+RITE_FX.beastReborn=(f,k)=>{const o=easeOut(k*2.4);fade((1-k)*2);for(let i=0;i<3;i++)ring(f.x,f.y,f.r*easeOut(k*2.2-i*.2),i%2?'#ffd26a':'#ff3b52',i?null:'#8a0f2644');sigil(f.x,f.y,f.r*.95*o,7,3,k*2,'#ff4a60',3);skyBeam(f.x,f.y,30*(1-k),'235,40,70',.85);glow(up(f.x,f.y,45),f.r*.9*(1-k),'255,60,80',.95)};
 // 걸려 있는 동안 몸 둘레에 보이는 것: 회복은 떠오르는 십자가, 노쇠는 가라앉는 보랏빛 기운, 부패는 거품과 연기
 function drawMend(u,now){setFxPx(u);g.save();for(let i=0;i<4;i++){const t=(now*.075+i/4)%1,a=i*2.4;fade(Math.sin(t*Math.PI)*1.3);crossMark(up(u.x+Math.cos(a)*17,u.y+Math.sin(a)*13,8+t*62),11,i%2?'#ffffff':'#7dff96')}g.restore()}
 function drawWither(u,now){setFxPx(u);g.save();for(let i=0;i<6;i++){const t=(now*.06+i/6)%1,a=i*2.4+t*4;fade(Math.sin(t*Math.PI));glow(up(u.x+Math.cos(a)*19,u.y+Math.sin(a)*19,64*(1-t)),9,i%2?'150,90,220':'70,35,120',.95)}g.restore()}
@@ -281,6 +311,7 @@ const RITE_SOUNDS={
  wither({tone,noise},r){[622,466,349,262].forEach((f,i)=>tone({f,to:f*.88,at:i*.12*r,dur:.6,vol:.12,wobble:[7,8]}));noise({f:2600,to:700,pass:'bandpass',q:4,dur:1*r,vol:.13,rise:.2})},
  rot({tone,noise},r){for(let i=0;i<7;i++)tone({f:130+(i*67)%170,to:320+(i*91)%200,at:i*.1*r,dur:.11,vol:.24});noise({f:420,to:150,dur:1.1,vol:.32,rise:.2});tone({f:87,to:62,type:'sawtooth',dur:1,vol:.13,rise:.1,cut:420})},
  sacrifice({tone,noise},r){noise({f:5200,to:2200,pass:'bandpass',q:4,dur:.3*r,vol:.2,rise:.15});const at=.4*r;noise({f:900,to:180,at,dur:.25,vol:.5});tone({f:120,to:36,at,dur:.8,vol:.55});[110,116.5].forEach(f=>tone({f,type:'sawtooth',at,dur:1,vol:.1,cut:600}));[784,1175].forEach((f,i)=>tone({f,at:at+.3+i*.12,dur:.7,vol:.08}))},
+ reap({tone,noise},r){[98,116.5,147].forEach(f=>tone({f,to:f*1.12,type:'sawtooth',dur:1.3,vol:.11,rise:.25,cut:580,wobble:[6,6]}));noise({f:600,to:2400,pass:'bandpass',q:2.5,dur:.9*r,vol:.2,rise:.25});[440,523,659].forEach((f,i)=>tone({f,at:(.18+i*.1)*r,dur:.75,vol:.08,wobble:[8,5]}))},
  dream({tone},r){[1047,880,784,659,523].forEach((f,i)=>{tone({f,at:i*.19*r,dur:1,vol:.11,rise:.02});tone({f:f*2,at:i*.19*r,dur:.5,vol:.025})});[175,262].forEach(f=>tone({f,type:'triangle',dur:1.7,vol:.09,rise:.5,wobble:[3,3]}))},
  purge({tone,noise},r){noise({f:600,to:6000,pass:'bandpass',q:1.5,dur:.6*r,vol:.26,rise:.3});[988,1480,1976].forEach((f,i)=>tone({f,at:.1*r,dur:.9-i*.15,vol:.1}));tone({f:900,to:140,at:.25*r,dur:.55,vol:.15})},
  charge({tone,noise}){noise({f:900,pass:'bandpass',q:2,dur:.18,vol:.25});[294,392,587].forEach((f,i)=>tone({f,type:'sawtooth',at:i*.09,dur:.4,vol:.07,rise:.02}))}, // 짧은 나팔
@@ -291,12 +322,15 @@ Object.assign(RITE_SOUNDS,{
  netted({tone,noise}){noise({f:1400,to:300,dur:.22,vol:.35});for(let i=0;i<4;i++)tone({f:900+i*170,at:.03+i*.035,dur:.08,vol:.07});tone({f:110,to:55,dur:.25,vol:.3})},
  oil({tone,noise},r){noise({f:500,to:160,dur:.7,vol:.4,rise:.08});for(let i=0;i<6;i++)tone({f:150+(i*53)%120,to:290+(i*71)%160,at:(.08+i*.09)*r,dur:.1,vol:.18})},
  plague({tone,noise},r){[92,97.5].forEach(f=>tone({f,to:f*.85,type:'sawtooth',dur:1.1,vol:.12,rise:.15,cut:520,wobble:[6,6]}));for(let i=0;i<5;i++)tone({f:240+(i*83)%200,to:430+(i*61)%150,at:i*.12*r,dur:.1,vol:.14});noise({f:1800,to:500,pass:'bandpass',q:3,dur:.8,vol:.16,rise:.2})},
+ plaguePop({tone,noise}){tone({f:160,to:42,dur:.32,vol:.44});noise({f:1400,to:240,pass:'bandpass',q:2,dur:.3,vol:.3});for(let i=0;i<3;i++)tone({f:320+i*110,to:180,at:i*.04,dur:.12,vol:.12})},
  decoy({tone},r){[523,622,784,1047].forEach((f,i)=>{tone({f,at:i*.07*r,dur:.7,vol:.09,wobble:[8,6]});tone({f:f*1.01,at:(i*.07+.12)*r,dur:.5,vol:.05})})},
  aegis({tone,noise},r){tone({f:150,to:62,dur:.7*r,vol:.42});noise({f:900,to:4200,pass:'bandpass',q:2,dur:.4*r,vol:.22,rise:.05});[330,494,659,988].forEach((f,i)=>tone({f,at:i*.05*r,dur:.9-i*.12,vol:.12,wobble:[6,5]}))},
  stargaze({tone},r){[392,587,880,1175].forEach((f,i)=>tone({f,to:f*1.06,at:i*.09*r,dur:.8,vol:.08,wobble:[5,5]}))},
  stargazed({tone,noise},r){noise({f:1500,to:7000,pass:'bandpass',q:2,dur:.5,vol:.18,rise:.02});[1175,1568,1976,2349,3136].forEach((f,i)=>tone({f,at:i*.06*r,dur:1-i*.1,vol:.08}))},
  vanish({tone,noise},r){noise({f:3200,to:500,pass:'bandpass',q:2,dur:.8,vol:.2,rise:.15});[1047,784,587,440].forEach((f,i)=>tone({f,at:i*.08*r,dur:.5,vol:.08,wobble:[7,8]}))},
  vanished({tone}){tone({f:1568,to:880,dur:.35,vol:.04})},
+ beastWound({tone,noise}){tone({f:130,to:48,type:'sawtooth',dur:1.1,vol:.38,cut:420});noise({f:600,to:160,dur:.8,vol:.3})},
+ beastReborn({tone,noise}){tone({f:82,to:164,type:'sawtooth',dur:1.2,vol:.42,cut:900,wobble:[7,5]});tone({f:110,to:42,dur:.8,vol:.55});noise({f:2600,to:280,dur:.7,vol:.4});[220,277,330,440].forEach((f,i)=>tone({f,at:.1+i*.06,dur:.9,vol:.11}))},
  hush({tone,noise},r){noise({f:3200,to:260,dur:.55*r,vol:.26,rise:.03});tone({f:620,to:120,dur:.6*r,vol:.16,wobble:[9,20]});tone({f:98,at:.45*r,dur:.5,vol:.3});noise({f:500,to:200,at:.45*r,dur:.18,vol:.3})},
  judgment({tone,noise},r){noise({f:700,to:5200,pass:'bandpass',q:1.5,dur:.16*r,vol:.2,rise:.1});const at=.12*r;tone({f:140,to:34,at,dur:.95,vol:.62});noise({f:3000,to:180,at,dur:.7,vol:.42});[392,523,659,784,1047].forEach((f,i)=>tone({f,type:'triangle',at:at+i*.02,dur:1.5-i*.12,vol:.11,rise:.02}));[1568,2093].forEach((f,i)=>tone({f,at:at+.18+i*.1,dur:.9,vol:.06}))},
  unseal({tone,noise},r){noise({f:300,to:2600,dur:.35*r,vol:.4,rise:.2});tone({f:70,to:32,at:.25*r,dur:1.3,vol:.62});[110,117,165].forEach(f=>tone({f,to:f*.7,type:'sawtooth',at:.25*r,dur:1.2*r,vol:.13,cut:700,wobble:[7,9]}));for(let i=0;i<5;i++)tone({f:1500+i*330,to:900,type:'triangle',at:(.25+i*.06)*r,dur:.16,vol:.08});noise({f:900,to:120,at:.25*r,dur:.9,vol:.4})},

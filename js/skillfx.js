@@ -53,9 +53,10 @@ const SKILL_FX={
   pillar(f.tx,f.ty,14,85,'110,235,130',.75);ring(f.tx,f.ty,30*easeOut(t*1.6),'#c9ffd0','#6df08a44');
   for(let i=0;i<7;i++){const a=i*2.4;crossMark(up(f.tx+Math.cos(a)*17,f.ty+Math.sin(a)*12,8+t*(38+i%3*16)),9+i%3*3,i%2?'#ffffff':'#7dff96')}
  },
- // 성기사: 몸을 감싸는 커다란 빛의 방패
+ // 성기사: 몸을 감싸는 커다란 빛의 방패와 주변 아군에게 퍼지는 방어막 파동
  self(f,k){
   const pop=1.25-.25*easeOut(k*4),s=26*easeOut(k*6)*pop*fxPx,p=up(f.x,f.y,24);fade((1-k)*2);
+  if(f.r)ring(f.x,f.y,f.r*easeOut(k*1.8),'#bfeaff','#ffe08a22');
   ring(f.x,f.y,14+24*easeOut(k),'#ffe08a','#ffe08a44');glow(p,42,'255,224,138',.65);
   g.beginPath();g.moveTo(p.x,p.y-s);g.quadraticCurveTo(p.x+s*.45,p.y-s*.72,p.x+s*.85,p.y-s*.75);g.quadraticCurveTo(p.x+s*.95,p.y+s*.45,p.x,p.y+s*1.1);g.quadraticCurveTo(p.x-s*.95,p.y+s*.45,p.x-s*.85,p.y-s*.75);g.quadraticCurveTo(p.x-s*.45,p.y-s*.72,p.x,p.y-s);
   g.closePath();g.fillStyle='#fff3b066';g.fill();g.strokeStyle='#ffd65a';g.lineWidth=Math.max(1.5,3*fxPx);g.stroke();crossMark(p,s*1.05/fxPx,'#ffffffdd');
@@ -163,6 +164,15 @@ const SKILL_FX={
   if(k<.5){glow(p,20,'200,255,122',.9);const r=(x,y)=>({x:p.x+(Math.cos(c)*x-Math.sin(c)*y)*s,y:p.y+(Math.sin(c)*x+Math.cos(c)*y)*s});path([r(16,0),r(-6,-8),r(-1,0),r(-6,8)],'#f4ffe6','#3f7a3c',1.6)}
   for(let i=0;i<14;i++){const e=(i+.5)/14;if(e>h)continue;const m=at(e),w=i*2.4+k*9,d=(5+k*24)*s;chip({x:m.x+Math.cos(w)*d,y:m.y+Math.sin(w)*d*.6},3.4*(1-k*.6),w,i%3?'#7fc24a':'#e8b04a')}
   g.lineCap='butt';
+ },
+ // 종말의 짐승: 묵시록 3인장 (1 전쟁: 붉은 화염 인장, 2 기근: 보랏빛 핏빛 흡혈 소용돌이, 3 죽음: 독록·검붉은 처형 마법진)
+ seal(f,k){
+  const ph=f.phase||1,col=ph===1?'#ff6b4a':ph===2?'#d4a6ff':'#a6e86b',rgb=ph===1?'255,90,50':ph===2?'190,80,235':'140,220,75',fill=ph===1?'#8a181044':ph===2?'#4a146844':'#284a1444';
+  const o=easeOut(k*2.4);fade((1-k)*2);
+  ring(f.x,f.y,f.r*o,col,fill);ring(f.x,f.y,f.r*easeOut(k*2.2-.22),'#ffd26a');
+  sigil(f.x,f.y,f.r*.95*o,7,3,(ph===2?-1:1)*k*2.5,col,3);sigil(f.x,f.y,f.r*.55*o,7,2,-k*3,'#ff3b52',2);
+  pillar(f.x,f.y,22*(1-k*.5),170*o*(1-k*.3),rgb,.85);glow(up(f.x,f.y,36),f.r*.7*(1-k*.5),rgb,.9);
+  for(let i=0;i<18;i++){const a=i*TAU/18+k*2,d=f.r*(ph===2?1-.7*o:.2+.8*o),p=up(f.x+Math.cos(a)*d,f.y+Math.sin(a)*d,14+Math.sin(clamp01(k*1.3)*Math.PI)*42);chip(p,6*(1-k*.5),a+k*7,i%3?col:'#ffd26a')}
  }
 };
 // 스킬을 쓰는 몸놀림. 방패 밀기: 방패를 당겼다가 온몸으로 밀쳐 냄. 돌파: 몸을 숙이고 검을 앞으로 뻗은 채 달림. 모양일 뿐 판정에는 영향이 없음

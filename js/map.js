@@ -7,8 +7,101 @@ const road=new T.MeshToonMaterial({color:0xcdae78,gradientMap:grad});
 LANES.forEach((l,k)=>{const p=l.map(q=>W(...q));for(let i=1;i<p.length;i++){const a=p[i-1],d=p[i].clone().sub(a);
  add(new T.Mesh(box(ROAD_W*laneK(k)/25,.1,d.length()),road),a.x+d.x/2,.04+k*.003,a.z+d.z/2).rotation.y=Math.atan2(d.x,d.z)}
  p.forEach(q=>add(new T.Mesh(cyl(ROAD_W*laneK(k)/50,ROAD_W*laneK(k)/50,.1,24),road),q.x,.045+k*.003,q.z))});
-for(const[x,y]of[[528,528],[416,688],[672,400],[1072,1072],[1200,928],[944,1200],[528,848],[1056,736],[360,480],[420,960],[620,680],[800,340],[960,460],[330,860],[1240,1120],[1180,640],[980,980],[800,1260],[640,1140],[1270,740]]){const p=W(x*MAP/1600,y*MAP/1600);
+for(const[x,y]of[[1072,1072],[1200,928],[944,1200],[1056,736],[1240,1120],[1180,640],[1015,1015],[800,1260],[640,1140],[1270,740]]){const p=W(x*MAP/1600,y*MAP/1600);
+ if(dist(p,{x:0,y:0})<-1)continue;
  add(build([[cyl(.15,.2,.6,8),'#7a5232',0,.3],[cone(.75,1.3,8),'#2f6b3c',0,1.1],[cone(.55,1,8),'#3c8049',0,1.8]]),p.x,0,p.z)}
+// 가운데 길 작은 공터(MID_CLEARING): 길 교차부를 깔끔한 흙바닥 광장으로 표시
+{const c=W(MID_CLEARING.x,MID_CLEARING.y),R=MID_CLEARING.r/50;
+ add(new T.Mesh(cyl(R,R,.1,48),road),c.x,.044,c.z)}
+// 좌상단(윗길↔가운데 사이) 숲: 교역소 공터, 전진 토대, 윗길↔토대 룬 길, 건물 배치 구역을 피해 울창하게 배치
+{const parts=[],roll=(i,j,n)=>{const v=Math.sin(i*193.7+j*263.3+n*91.1)*43758.5;return v-Math.floor(v)},GREEN=['#255c35','#2f6b3c','#3a7f48','#4a9456'];
+ const open=p=>[[0,0],[30,0],[-30,0],[0,26],[0,-30],[25,-65],[-25,-65],[0,-100],[0,-130]].some(([a,b])=>{const q={x:p.x+a,y:p.y+b};return[0,1].some(side=>towerLane(toSide(side,q),side)!==null)});
+ for(let i=0;i*54<MAP;i++)for(let j=0;j*54<MAP;j++){
+  const p={x:i*54+roll(i,j,1)*32,y:j*54+roll(i,j,2)*32};
+  if(p.x<EDGE+70||p.y<EDGE+70||p.x+p.y>MAP-120)continue;
+  if(near(0,p).d<112||near(1,p).d<142||[[LO,HI],[HI,LO]].some(([x,y])=>Math.hypot(p.x-x,p.y-y)<170)||open(p))continue;
+  if(dist(p,MARKET_AT)<142||dist(p,OUTPOST)<92||Math.abs(p.x-p.y)<42)continue;
+  if(roll(i,j,3)<.28)continue;
+  const k=.68+roll(i,j,4)*.4,q=W(p.x,p.y),c=GREEN[Math.floor(roll(i,j,5)*3)],g2=GREEN[Math.min(3,GREEN.indexOf(c)+1)];
+  if(roll(i,j,6)<.16)parts.push([ball(.26*k),'#8b919c',q.x,.14*k,q.z],[ball(.18*k),'#a3a9b3',q.x+.24*k,.1*k,q.z+.12]); // 바위
+  else if(roll(i,j,6)<.34)parts.push([ball(.44*k),c,q.x,.26*k,q.z],[ball(.3*k),g2,q.x+.28*k,.2*k,q.z+.14]); // 덤불
+  else parts.push([cyl(.13*k,.18*k,.6*k,6),'#6a4629',q.x,.3*k,q.z],[cone(.78*k,1.35*k,7),c,q.x,1.08*k,q.z],[cone(.54*k,1.05*k,7),g2,q.x,1.8*k,q.z]);
+ }
+ add(build(parts),0,0,0)}
+// 윗길 거점 ↔ 숲속 교역소 ↔ 고대 감시탑(무적 포탑)을 잇는 마력 연결선과 고대 룬 돌 표식
+const runeMats=['#9aa3b1',...COL].map(c=>new T.MeshBasicMaterial({color:c}));
+const outpostRunes=[],TURRET_LINK=[[EDGE,EDGE],[200,200],[360,360],[MARKET_AT.x,MARKET_AT.y],[640,640],[780,780],[920,920],[OUTPOST.x,OUTPOST.y]];
+{for(const v of[210,300,660,770]){
+  const p=W(v,v),g3=new T.Group();
+  g3.add(build([[cyl(.38,.44,.12,6),'#8d95a3',0,.06]]));
+  const gem=new T.Mesh(cyl(.18,.18,.04,6),runeMats[0]);gem.position.y=.13;g3.add(gem);
+  add(g3,p.x,0,p.z);outpostRunes.push(gem);
+ }
+ // 바닥에 깔린 얇은 마력 도관(연결선)
+ for(let i=1;i<TURRET_LINK.length;i++){
+  const a=W(...TURRET_LINK[i-1]),b=W(...TURRET_LINK[i]),d=b.clone().sub(a);
+  const seg=new T.Mesh(box(.14,.05,d.length()),runeMats[0]);
+  seg.position.set(a.x+d.x/2,.085,a.z+d.z/2);seg.rotation.y=Math.atan2(d.x,d.z);
+  scene.add(seg);outpostRunes.push(seg);
+ }}
+// 고대 감시탑(무적 포탑) 3D 모형 (OUTPOST): 계단식 팔각 석단, 아치형 4기둥, 금테 첨탑, 이중 룬 고리와 부유 수정핵·호위 파편
+const turret3d=(()=>{
+ const g3=new T.Group(),p=W(OUTPOST.x,OUTPOST.y),DARK='#5f687a',STONE='#9aa3b4',LIGHT='#dde3ec',GOLD='#e3b857';
+ const base=[
+  [cyl(1.42,1.58,.18,8),DARK,0,.09],[cyl(1.22,1.34,.18,8),STONE,0,.27],[cyl(1.06,1.12,.06,8),GOLD,0,.38],
+  [cyl(.72,.92,.58,8),STONE,0,.67],[cyl(.58,.68,.95,8),LIGHT,0,1.42],[cyl(.76,.64,.16,8),DARK,0,1.94],[cyl(.82,.82,.07,8),GOLD,0,2.04]
+ ];
+ for(let i=0;i<4;i++){
+  const a=i*Math.PI/2+Math.PI/4,cx=Math.cos(a),cz=Math.sin(a);
+  base.push(
+   [box(.28,.36,.28),DARK,cx*1.08,.56,cz*1.08,0,0,a],
+   [box(.2,.1,.48),GOLD,cx*.95,.76,cz*.95,0,0,a],
+   [cyl(.11,.15,1.62,6),STONE,cx*.88,1.36,cz*.88,0,0,a],
+   [cone(.16,.38,4),LIGHT,cx*.88,2.32,cz*.88],
+   [box(.1,.42,.1),GOLD,cx*.54,1.32,cz*.54,0,0,a],
+   [box(.12,.08,.56),LIGHT,cx*.68,2.04,cz*.68,0,0,a]
+  );
+ }
+ // 하단 바닥 룬 고리 + 상단 왕관 장식
+ g3.add(build(base));
+ const ring3d=new T.Mesh(new T.RingGeometry(.66,.88,32).rotateX(-Math.PI/2),runeMats[0]);ring3d.position.y=2.09;g3.add(ring3d);
+ const baseRing=new T.Mesh(new T.RingGeometry(1.48,1.64,32).rotateX(-Math.PI/2),runeMats[0]);baseRing.position.y=.05;g3.add(baseRing);
+ // 부유 수정핵 + 이중 회전 고리 + 공전 수정 파편 4개
+ const core=new T.Group();core.position.y=2.85;
+ const orb=new T.Mesh(new T.OctahedronGeometry(.48,0),runeMats[0]);orb.scale.set(.78,1.38,.78);core.add(orb);
+ const haloA=new T.Mesh(new T.TorusGeometry(.78,.05,8,28),runeMats[0]);haloA.rotation.x=Math.PI/2+.28;core.add(haloA);
+ const haloB=new T.Mesh(new T.TorusGeometry(.64,.035,6,24),new T.MeshBasicMaterial({color:0xf2c14e}));haloB.rotation.set(Math.PI/2-.45,.35,0);core.add(haloB);
+ const shards=new T.Group();
+ for(let i=0;i<4;i++){const a=i*Math.PI/2,sh=new T.Mesh(new T.OctahedronGeometry(.14,0),runeMats[0]);sh.position.set(Math.cos(a)*.92,0,Math.sin(a)*.92);sh.scale.set(.65,1.4,.65);shards.add(sh)}
+ core.add(shards);g3.add(core);
+ g3.userData={ring:ring3d,baseRing,orb,halo:haloA,haloB,core,shards};
+ return add(g3,p.x,0,p.z);
+})();
+// 숲속 교역소 3D 랜드마크 (MARKET_AT): 둥근 흙바닥 공터, 줄무늬 천막, 나무 수레, 상자, 모닥불
+const market3d=(()=>{
+ const g3=new T.Group(),p=W(MARKET_AT.x,MARKET_AT.y);
+ add(new T.Mesh(cyl(2.45,2.45,.08,36),road),p.x,.04,p.z);
+ const parts=[];
+ for(let i=0;i<16;i++){const a=i*TAU/16;if(Math.abs(Math.sin(a-Math.PI/4))<.35)continue;const k=.16+(i*5%4)*.04;parts.push([ball(k),i%2?'#8b919c':'#a3a9b3',Math.cos(a)*2.45,k*.45,Math.sin(a)*2.45])}
+ // 천막 (북서쪽)
+ parts.push([box(1.5,.08,1.1),'#7a5232',-.7,.08,-.65]);
+ for(const[x,z]of[[-1.35,-1.1],[0,-1.1],[-1.35,-.2],[0,-.2]])parts.push([cyl(.05,.06,.95,6),'#6b4529',x,.5,z]);
+ parts.push([box(1.55,.16,1.25),'#e07a32',-.68,1.02,-.65,.12],[box(.38,.18,1.27),'#f5ebd6',-.95,1.03,-.65,.12],[box(.38,.18,1.27),'#f5ebd6',-.4,1.03,-.65,.12],[box(1.2,.44,.42),'#a9713f',-.68,.3,-.8]);
+ // 나무 수레 (동쪽)
+ parts.push([box(.95,.34,1.35),'#a9713f',1.1,.45,-.2],[box(.88,.1,1.28),'#7a5232',1.1,.26,-.2],[box(.46,.32,.46),'#d6b078',1,.76,-.4],[box(.38,.28,.38),'#c29256',1.18,.74,.08],
+  [cyl(.32,.32,.08,14),'#5a3d2b',.56,.34,-.2,0,Math.PI/2],[cyl(.32,.32,.08,14),'#5a3d2b',1.64,.34,-.2,0,Math.PI/2]);
+ // 상자와 술통 (남서쪽)
+ parts.push([box(.46,.42,.46),'#b07a45',-.9,.25,.85],[box(.36,.32,.36),'#c9965c',-.45,.2,1.05],[cyl(.2,.2,.42,10),'#7a4a2a',-1.3,.25,.6],[cyl(.21,.21,.05,10),'#4a5160',-1.3,.34,.6]);
+ // 모닥불 화덕 돌 (가운데 앞쪽)
+ for(let i=0;i<7;i++){const a=i*TAU/7;parts.push([ball(.12),'#7d8694',.1+Math.cos(a)*.34,.1,.75+Math.sin(a)*.34])}
+ parts.push([cyl(.05,.05,.46,6),'#5a3d2b',.1,.12,.75,.2,1.2],[cyl(.05,.05,.46,6),'#5a3d2b',.1,.12,.75,-.2,-1.1]);
+ g3.add(build(parts));
+ const fire=new T.Group();fire.position.set(.1,.16,.75);
+ fire.add(build([[cone(.24,.55,7),'#ff6a1e',0,.26],[cone(.15,.38,6),'#ffd65a',0,.22]]));
+ g3.add(fire);
+ g3.userData.tick=t=>{fire.scale.set(1+.12*Math.sin(t*7),1+.22*Math.sin(t*9+1),1+.12*Math.cos(t*7));fire.rotation.y=t*2};
+ return add(g3,p.x,0,p.z);
+})();
 // 아랫길 둘레의 울창한 숲: 건물을 지을 수 없는 곳임을 보여 줌. 길, 본부, 건물을 놓을 수 있는 곳은 비워 둠
 {const parts=[],roll=(i,j,n)=>{const v=Math.sin(i*127.1+j*311.7+n*74.7)*43758.5;return v-Math.floor(v)},GREEN=['#1f4f2e','#275c36','#2f6b3c','#3c8049']; // 열 때마다 같은 숲이 되게 정해진 난수를 씀
  const open=p=>[[0,0],[30,0],[-30,0],[0,26],[0,-30],[25,-65],[-25,-65],[0,-100],[0,-130]].some(([a,b])=>{const q={x:p.x+a,y:p.y+b};return[0,1].some(side=>towerLane(toSide(side,q),side)!==null)}); // 화면 위쪽(-y)에 있는 건물을 가리지 않게 그쪽은 더 멀리까지 비움

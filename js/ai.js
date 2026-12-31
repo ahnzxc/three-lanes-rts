@@ -30,7 +30,7 @@ const AI_SPELL_FIT={
  fire:e=>1.2+e.swarm+Math.min(1,e.forts*.3),firewall:e=>1+e.swarm,blizzard:e=>1+e.swarm,chain:e=>1+e.swarm,meteor:e=>2+e.swarm,whirl:e=>1+e.swarm,dream:e=>1+e.swarm*.5,
  ignite:()=>1.1,freeze:e=>.8+1.4*e.heavy,bolt:e=>.8+e.heavy,wither:e=>.6+1.4*e.heavy,purge:e=>.2+2.5*e.skill,hush:e=>.3+1.2*e.skill+e.armor+e.immune+.4*e.heavy,judgment:()=>S.p[1].faith>=60?1.6:.3,banish:e=>S.p[0].nation=='holy'?.2+4*e.race:0,
  rot:e=>e.forts?1.3:.4,nullify:()=>S.mind.fields?1.6:.4,rush:e=>.8+.6*e.ranged,charge:()=>1.1,
- net:e=>.7+.6*e.heavy+1.5*e.air,oil:()=>owned(S.p[1],'furnace')?1.8:.5,plague:e=>.8+e.swarm,decoy:()=>.8,stargaze:()=>S.mind.main===LOW.lane||Object.keys(S.mind.towers).length?.3:.6,vanish:()=>.8,
+ net:e=>.7+.6*e.heavy+1.5*e.air,oil:()=>owned(S.p[1],'furnace')?1.8:.5,plague:e=>.8+e.swarm,reap:e=>S.p[1].base.hp<S.p[1].base.max*.85?1.1+e.swarm:.5,decoy:()=>.8,stargaze:()=>S.mind.main===LOW.lane||Object.keys(S.mind.towers).length?.3:.6,vanish:()=>.8,
  forge:()=>S.p[1].roster.filter(u=>UNITS[u.kind].golem).length>=4?2.5:.2,push:()=>.8,sanctum:()=>.7};
 // k가 지금까지 본 상대에게 얼마나 잘 맞는지. 1이 보통, 클수록 좋음
 function aiFit(k,e=aiRead()){
@@ -144,11 +144,11 @@ const aiSpellPick=(most=1e9)=>{const e=aiRead();return aiPick(aiGoods().filter(k
 function aiWeight(k,e,bought){
  const P=S.p[1],n=owned(P,k),b=BUILDINGS[k];let w=AI_WEIGHT[k]||0;if(!w)return 0;
  if(b){
-  const vow=k=='prayer'&&P.vows.includes('offering')&&S.round>1; // 공양의 맹세: 기도실 4개
-  if(n>=(vow?4:3)||(bought[k]||0)>=(vow?4:1))return 0;
-  if(vow)w=22;
+  const cheap=k=='prayer'||k=='manawell';
+  if(n>=(cheap?4:3)||(bought[k]||0)>=(cheap?2:1))return 0;
   if((b.income||b.bank||b.vault||b.mana||b.faith||b.flock)&&S.round==1)w*=2; // 매 턴 얻는 것은 일찍 살수록 이득
   if(P.quests.fortify&&!P.quests.fortify.done&&P.towers.length<4)w*=2.5; // 축성 명령: 구조물 4개
+  if(P.vows.includes('offering')&&!b.wall&&P.towers.filter(t=>!BUILDINGS[t.kind].wall).length<4)w*=2.5; // 공양의 맹세: 성국 건물 4채
  }
  if(b?.guard&&(n||P.towers.length<3))return 0; // 행운의 목성: 겹치지 않으므로 1채만, 지킬 건물이 있을 때만
  if((b?.sun||b?.tide||b?.avenge)&&n)return 0; // 천왕성과 해왕성, 효과가 겹치지 않는 응보의 가시관은 1채만
@@ -165,7 +165,7 @@ function aiWeight(k,e,bought){
  if(k=='scout'&&n)return 0; // 전투력이 거의 없으므로 1명만
  if(k=='manapot'&&n>=6)return 0; // 너무 많으면 마나가 넘치고 전투력이 모자람
  if(k=='golem'&&!P.quests.golemry?.done)w*=1.4;
- if(k=='necro'&&aiDark())w*=2;
+ if((k=='necro'||k=='graveknight')&&aiDark())w*=2;
  return w*aiFit(k,e);
 }
 // 상대에게 맞지 않는 유닛은 팔아서 다른 유닛으로 바꿈 (유닛은 산 가격을 모두 돌려받음). 퀘스트에 필요한 유닛은 남김
@@ -205,8 +205,7 @@ function aiShop(){
 }
 // ---- 퀘스트 ----
 // 대부분은 저절로 시작되므로, 직접 시작해야 하는 것(manual)만 고름. 하지 않을 맹세는 바꿀 기회가 있을 때 바꿈
-const AI_VOWS=['devotion','justice','mercy','mission','offering'];
-const saveGoal=()=>QUESTS.temperance.goals[0].gold[S.round-1];
+const AI_VOWS=['devotion','justice','mercy','temperance','mission','offering'];
 // 처음 고르는 연구는 그 속성의 주문을 무료로 주므로 언제나 고를 만함
 function aiReady(id){
  const P=S.p[1];if(QUESTS[id].spell&&!P.studied)return true;
@@ -240,15 +239,31 @@ function aiTurn(){
  // 총동원령: 본부가 안전할 때만 켜 둠
  if(P.muster?danger||P.base.hp<500:!danger&&P.base.hp>600)muster(1);
  aiGift();aiArrange();aiQuest();aiGear();
- // 턴마다 모인 골드로 상대에게 맞는 유닛과 주문을 더 삼. 위험하면 있는 대로 유닛을 삼. 절제의 맹세가 있고 이미 큰돈이 모였으면(보물 상자 등) 그만큼 남김
- const e=aiRead(),save=P.quests.temperance&&!danger&&P.gold>=saveGoal(),spare=()=>save?P.gold-saveGoal():P.gold;
+ // 턴마다 모인 골드로 상대에게 맞는 유닛과 주문을 더 삼. 위험하면 있는 대로 유닛을 삼. 절제의 맹세가 있고 안전할 때는 일부 골드를 남겨 둠
+ const e=aiRead(),save=P.quests.temperance&&!danger&&P.gold>=120,spare=()=>save?P.gold-100:P.gold;
  if(!danger&&spellCount(P)<Math.min(spellMax(P),AI_SPELLS(P.nation)[S.round-1]+1)&&Math.random()<.4){const k=aiSpellPick(spare()*.9);if(k)buy(1,k)}
  // 새 건물은 다 짓는 데 시간이 걸리므로, 위험하지 않을 때 가끔 골드의 절반까지만
  if(!danger&&Math.random()<.35){const k=aiPick(aiGoods().filter(k=>BUILDINGS[k]&&priceOf(1,k)<=spare()*.5),k=>aiWeight(k,e,{}));if(k)aiBuild(k)}
  for(let i=0;i<20&&(danger||Math.random()<.7);i++){
   const k=aiPick(aiGoods().filter(k=>(UNITS[k]||ITEMS[k])&&priceOf(1,k)<=spare()),k=>AI_ACE[P.nation].includes(k)?25*aiFit(k,e):k=='hero'?6:aiWeight(k,e,{}));
   if(!k||!aiRecruit(k))break}
- aiGear();aiLoad();
+ aiGear();aiLoad();aiForest();
+}
+// AI의 숲속 교역소 활용
+function aiForest(){
+ const P=S.p[1];
+ if(!S.market.open||S.phase!='round')return;
+ const disc=marketDiscount(1)>0;if(Math.random()>(disc?.55:.28))return;
+ const order=S.market.slots.map((s,i)=>[s,i]).filter(([s,i])=>s&&!s.sold&&!MARKET_ITEMS[s.kind].spell&&canBuyMarket(1,i)).sort(()=>Math.random()-.5);
+ for(const[s,i]of order){
+  const k=s.kind;
+  if(k=='m_repair'&&P.base.hp>P.base.max*.85&&!P.towers.some(t=>!BUILDINGS[t.kind].wall&&!BUILDINGS[t.kind].outpost&&built(t)&&t.hp<t.max*.8))continue;
+  if(k=='m_scaffold'&&!P.towers.some(t=>t.build===1&&t.hp>0))continue;
+  if(k=='m_bell'&&S.units.filter(u=>u.side===1&&u.hp>0&&UNITS[u.kind].skill).length<2)continue;
+  if(k=='m_bond'&&(S.round==3&&S.turn>12||S.round<3&&S.turn>7))continue;
+  if(k=='m_ink'&&!Object.keys(P.spells).some(sk=>P.spells[sk].length&&inkApplies(1,sk)))continue;
+  if(buyMarket(1,i))break;
+ }
 }
 
 // ---- 주문, 기적, 전술 ----
@@ -270,10 +285,12 @@ function aiWorkshop(){
   if(t.hp<t.max*.6||(t.stock||0)+(remote(t)?OUTSKIRT.k:1)>v.max||S.round<3&&S.turn>=10)cashWorkshop(1,t);
  }
 }
+// 대기 칸에 들어온 드래곤/비늘갉이 보상은 라운드 중에 AI가 바로 사용함
+function aiRewards(){const P=S.p[1];while(P.rewards.length)if(!useReward(1,P.rewards[0].id))break}
 function aiStep(){
  if(S.learn)return;
  const M=S.mind;if(clock()<M.next)return;M.next=clock()+AI_THINK;
- aiWorkshop();
+ aiWorkshop();aiRewards();
  const watch=eyes(1);aiWatch(watch);aiTrove(watch);const b=aiBuildNow(),h=b||aiPlanNow();if(b||h&&h.hold)aiHold(h);else aiTactics(watch);if(b&&b.weave)aiWeave(watch);else aiCast(watch);
 }
 // 마나로 쓰는 주문은 하나를 골라(P.plan) 그 마나를 남겨 둠. 싼 주문만 쓰다가 유성 낙하를 못 쓰는 것을 막음. 마나가 가득 차면 무엇이든 씀
@@ -303,7 +320,7 @@ function aiCast(watch){
  let done=false; // 한 번에 하나만 씀
  const use=(k,list,near,min=4,sure=false)=>{
   if(done||!list.length||!spellReady(P,k)||!sure&&!aiAfford(P,k)||aiSworn(k))return;
-  if(P.loan===k&&S.t<6)min=Math.max(1,min-2); // 곧 사라질 1회용 주문은 아끼지 않음
+  if(P.loan===k&&!P.loanKeep&&S.t<6)min=Math.max(1,min-2); // 곧 사라질 1회용 주문은 아끼지 않음
   if(SPELLS[k].mana&&P.mana>=70&&min>2&&k!='firewall')min--; // 마나가 넉넉하면 조금 덜 모였어도 씀
   const count=u=>list.reduce((n,o)=>n+(dist(o,u)<near),0);
   const best=min>1?list.map(u=>[count(u),u]).filter(c=>c[0]>=min).sort((a,b)=>b[0]-a[0]).map(c=>c[1]):list;
@@ -311,13 +328,15 @@ function aiCast(watch){
  const seen=S.units.filter(u=>u.side==0&&u.hp>0&&!isOrb(u)&&seenBy(watch,u)),foes=seen.filter(u=>!(u.miracle>0)&&!immune(u)); // 불멸에 걸린 적에게는 피해를 주는 주문을 아낌
  const forts=S.p[0].towers.filter(t=>t.lane!==null&&t.hp>0&&seenBy(watch,t)),base=S.p[0].base,pending=u=>S.falls.reduce((n,f)=>n+(f.tg===u?f.dmg||0:0),0);
  const strong=(list,hp)=>list.filter(u=>u.chest||u.fighting&&u.max>=hp).sort((a,b)=>!!b.chest-!!a.chest||b.max-a.max); // 보물 상자를 든 적을 가장 먼저 노림
- // 기적: 본부가 많이 다쳤으면 만물 창조, 아니면 비싼 유닛의 무덤이 모인 곳에 부활, 그것도 없으면 싸우다 다친 강한 유닛에게 불멸
- if(P.faith>=MIRACLE_COST){
+ // 금기 전용 능력 '종말': 죄악 6,666이 차고 본부 체력이 충분하면 주력 길로 소환
+ if(canMiracle(1,'beast')&&P.base.hp>600){const l=warLanes().includes(M.main)?M.main:1,q=decoySpot(1,l,130);useMiracle(1,'beast',q.x,q.y)}
+ // 기적: 본부가 많이 다쳤으면 만물 창조, 아니면 비싼 유닛의 무덤이 모인 곳에 부활, 그것도 없으면 싸우다 다친 아군이 모인 곳에 불멸
+ if(!hasForbidden(1)&&P.faith>=MIRACLE_COST){
   if(P.base.hp<=P.base.max/2&&!(P.genesis>0))useMiracle(1,'genesis');
-  else{const q=S.graves.find(q=>q.side===1&&reviveList(1,q.x,q.y).reduce((n,o)=>n+COST[o.kind],0)>=700);if(q)useMiracle(1,'revive',q.x,q.y);
-   else{const u=own.find(u=>u.fighting&&u.max>=(P.faith>=MIRACLE_COST*1.5?200:600)&&u.hp<u.max*.5&&!(u.miracle>0));if(u)useMiracle(1,'undying',u.x,u.y)}}}
+  else{const q=S.graves.find(q=>q.side===1&&!S.falls.some(f=>f.k=='revive'&&f.side===1&&dist(f,q)<MIRACLES.revive.r)&&reviveList(1,q.x,q.y).reduce((n,o)=>n+(COST[o.kind]||40),0)>=700);if(q)useMiracle(1,'revive',q.x,q.y);
+   else{const need=P.quests.absolute&&!P.quests.absolute.done?350:450,u=own.find(u=>{if(!u.fighting||u.hp>=u.max*.6||u.miracle>0)return false;const g=undyingList(1,u.x,u.y).filter(o=>o.fighting&&!(o.miracle>0));return g.reduce((n,o)=>n+worth(o.kind),0)>=need||g.length>=3&&g.filter(o=>o.hp<o.max*.6).length>=2});if(u)useMiracle(1,'undying',u.x,u.y)}}}
  // 무효화는 보이는 적의 영역에, 정화는 싸우면서 에너지가 많이 찼거나 오라를 켠 적에게
- use('nullify',[...S.hells,...S.sanctums,...S.falls].filter(z=>z.side===0&&!z.tg&&!z.lava&&seenBy(watch,z)),1,1);
+ use('nullify',[...S.hells,...S.sanctums,...S.falls].filter(z=>z.side===0&&!z.tg&&!z.lava&&!MIRACLES[z.k]&&seenBy(watch,z)),1,1);
  use('purge',seen.filter(u=>u.aura>0||UNITS[u.kind].skill&&u.max>=200&&u.fighting&&energyOf(u)>=ENERGY.max*.6),100,1);
  use('purge',seen.filter(u=>UNITS[u.kind].skill&&u.fighting&&energyOf(u)>=ENERGY.max*.5),100,2);
  use('nullify',seen.filter(u=>u.fighting&&(u.shield>=60||UNITS[u.kind].magic)),SPELLS.nullify.r,5); // 방어막이 두껍거나 마법생물이 많이 모여 싸우는 곳
@@ -338,7 +357,7 @@ function aiCast(watch){
  use('fire',foes.filter(u=>u.fighting||stopped(u)),SPELLS.fire.r,3);
  use('firewall',foes.filter(u=>foes.some(o=>o.lane===u.lane&&(o.fighting||stopped(o))&&dist(o,u)<SPELLS.firewall.wide)),SPELLS.firewall.wide,6); // 싸우느라 5초 뒤에도 그 자리에 있을 무리에게. 마나가 넉넉해도 6명 이상일 때만
  // 건물: 여럿이 모여 있거나 아군이 공격하고 있을 때. 본부는 화염구로 끝낼 수 있을 만큼 약할 때
- if(base.hp<=aegisCut(0,210*baseGuard())&&seenBy(watch,base))use('fire',[base],1,1,!M.volley);
+ if(base.hp<=aegisCut(0,210*baseGuard()*baseFlank(0))&&seenBy(watch,base))use('fire',[base],1,1,!M.volley);
  use('fire',forts.filter(t=>t.chill>0&&t.hp>60),1,1);use('fire',forts,SPELLS.fire.r,2);if(P.mana>=90)use('fire',forts.filter(t=>t.hp>40),1,1);
  use('meteor',forts.filter(t=>!BUILDINGS[t.kind].wall),110,2);
  use('dream',seen.filter(u=>!stopped(u)),90,3);use('dream',seen.filter(u=>u.chest&&!stopped(u)),1,1);
@@ -350,8 +369,10 @@ function aiCast(watch){
  use('blizzard',[...foes,...forts].filter(o=>!S.hells.some(z=>z.ice&&z.side===1&&dist(z,o)<z.r)&&foes.some(f=>(f.fighting||stopped(f))&&dist(f,o)<SPELLS.blizzard.r)),SPELLS.blizzard.r,3);
  // 점화는 싸우는 아군 중 여러 명을 때리는 유닛, 자주 때리는 유닛부터
  use('ignite',own.filter(u=>u.fighting&&!u.phantom&&!(u.ignite>0)&&!stopped(u)&&u.hp>u.max*.4).sort((a,b)=>!!(UNITS[b.kind].splash||UNITS[b.kind].cycle)-!!(UNITS[a.kind].splash||UNITS[a.kind].cycle)||UNITS[a.kind].cd-UNITS[b.kind].cd),1,1);
- // 시간 가속은 싸우는 아군 중 비싼 유닛부터. 곧 죽거나 막 걸린 유닛은 제외
- use('haste',own.filter(u=>u.fighting&&!u.phantom&&!(u.haste>0)&&!stopped(u)&&worth(u.kind)>=100&&u.hp>u.max*.5).sort((a,b)=>worth(b.kind)*(b.count||1)-worth(a.kind)*(a.count||1)),1,1);
+ // 시간 가속은 싸우는 아군이 3명 이상 모인 곳, 비싼 아군 1명, 또는 적이 사거리 안에 든 공격·달 건물에게. 곧 죽거나 막 걸린 것은 제외
+ use('haste',own.filter(u=>u.fighting&&!u.phantom&&!(u.haste>0)&&!stopped(u)&&u.hp>u.max*.4),SPELLS.haste.r,3);
+ use('haste',own.filter(u=>u.fighting&&!u.phantom&&!(u.haste>0)&&!stopped(u)&&worth(u.kind)*(u.count||1)>=300&&u.hp>u.max*.5).sort((a,b)=>worth(b.kind)*(b.count||1)-worth(a.kind)*(a.count||1)),1,1);
+ use('haste',P.towers.filter(t=>hasteable(t)&&!(t.haste>0)&&!(t.numb>0)&&seen.filter(f=>dist(f,t)<=rangeOf(t)).length>=2),1,1);
  // 투명화는 곧 적과 마주칠, 숨을 수 있는 아군 3명 이상이 모인 곳에
  use('vanish',own.filter(u=>canVanish(u)&&!u.fighting&&seen.some(f=>dist(f,u)<230)),SPELLS.vanish.r,3);
  // 연쇄 번개는 가장 큰 피해를 주는 순서로 번지는 적부터. 5명쯤(마나가 넉넉하면 4명) 맞을 때만
@@ -394,8 +415,10 @@ function aiCast(watch){
   use('plague',foes.filter(u=>!(u.plague>0)&&u.max<=150),SPELLS.plague.jump,4); // 옮아갈 약한 적이 모인 곳에
   use('wither',strong(seen,200).filter(u=>!(u.wither>0)),1,1);
   use('rot',forts.filter(t=>!BUILDINGS[t.kind].wall&&t.hp>80&&own.some(u=>u.fighting&&u.lane===t.lane&&gapTo(u,t)<=UNITS[u.kind].range)),1,1)}
- if(P.faith<MIRACLE_COST&&P.faith+11*spellLeft(P,'sacrifice')>=MIRACLE_COST)use('sacrifice',own.filter(u=>u.hp>=u.max&&worth(u.kind)<=75).sort((a,b)=>worth(a.kind)-worth(b.kind)),1,1);
- use('rush',own.filter(u=>!u.fighting&&!u.stand&&mid(u)<.5),100,3);
+ if(P.base.hp>500&&P.base.hp<P.base.max*.88)use('reap',[...own,...seen].filter(u=>u.fighting&&!S.hells.some(z=>z.reap&&z.side===1&&dist(z,u)<z.r)&&!S.falls.some(f=>f.k=='reap'&&f.side===1&&dist(f,u)<SPELLS.reap.r)),SPELLS.reap.r,6);
+ if(!hasForbidden(1)&&P.faith<MIRACLE_COST&&P.faith+11*spellLeft(P,'sacrifice')>=MIRACLE_COST)use('sacrifice',own.filter(u=>u.hp>=u.max&&worth(u.kind)<=75).sort((a,b)=>worth(a.kind)-worth(b.kind)),1,1);
+ use('rush',own.filter(u=>!u.stand&&!(u.rush>0)&&(u.stun>0||u.root>0||u.chill>0)),100,3); // 기절, 속박, 빙결 감속 돌파
+ use('rush',own.filter(u=>!u.fighting&&!u.stand&&!(u.rush>0)&&mid(u)<.5),100,3);
  // 휠윈드는 닿는 적이 3명 이상인 근접 아군 중 공격력이 가장 높은 1명에게
  use('whirl',own.filter(u=>canWhirl(u)&&!stopped(u)&&foes.filter(f=>canHit(u,f)&&gapTo(u,f)<=SPELLS.whirl.reach).length>=3).sort((a,b)=>atkOf(b)-atkOf(a)),1,1);
  // 방패 들기는 싸우는 아군이 3명 이상 모인 곳에

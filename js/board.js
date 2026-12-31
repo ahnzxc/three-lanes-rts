@@ -32,9 +32,9 @@ function gapTo(u,t){
 }
 // 건물의 원래 자리. 깨어난 수호상(t.home이 있음)은 t.x, t.y가 지금 서 있는 곳이므로, 사거리나 배치 간격은 이것으로 잴 것
 const homeOf=t=>t.home||t;
-// 외곽 수입: 본부에서 멀리 놓인 수입 건물은 매 턴 얻는 것이 늘어남. remote: 외곽에 있는 수입 건물인지, yieldOf: 얻는 양 n에 외곽 수입을 곱한 값(반올림)
+// 외곽 효과: 본부에서 멀리 놓인 매 턴 이득 건물은 매 턴 효과가 늘어남. remote: 외곽에 있는 대상 건물인지(흉내 낸 수성 포함), yieldOf: 값 n에 외곽 배수를 곱한 값(반올림)
 const remoteAt=(kind,side,p)=>earner(kind)&&dist(p,S.p[side].base)>=OUTSKIRT.r;
-const remote=t=>remoteAt(t.kind,t.side,t);
+const remote=t=>remoteAt(mimicKind(t),t.side,t);
 const yieldOf=(t,n)=>remote(t)?Math.round(n*OUTSKIRT.k):n;
 const toSide=(side,p)=>side?flip(p):{x:p.x,y:p.y};
 const sideLane=(side,l)=>side?2-l:l;

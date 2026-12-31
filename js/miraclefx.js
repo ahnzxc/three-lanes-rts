@@ -2,7 +2,7 @@ if(!window.THREE)throw new Error('three') // 3D 라이브러리가 없으면 여
 // 성국의 기적을 쓸 때의 이펙트와, 상대의 신앙심이 찼을 때의 경고
 // faith.js의 useMiracle이 S.fx에 {id, miracle:종류, side, x,y,r, life, full}을 넣고, draw.js가 모든 것을 그린 뒤 여기로 넘김
 // 화면 전체의 빛, 가운데의 글(#omen), 소리는 안개와 관계없이 양쪽 모두에게, 빛기둥은 그곳이 보일 때만(here) 나타남
-const HOLY_LIGHT={genesis:['190,255,160','#8df09a'],undying:['255,214,110','#ffe08a'],revive:['190,220,255','#dff0ff']}; // 기적마다의 빛 색
+const HOLY_LIGHT={genesis:['190,255,160','#8df09a'],undying:['255,214,110','#ffe08a'],revive:['190,220,255','#dff0ff'],beast:['235,45,75','#ff4a60']}; // 기적마다의 빛 색
 const calm=matchMedia('(prefers-reduced-motion:reduce)');
 // 하늘(화면 위쪽 끝)에서 땅까지 이어지는 빛기둥
 function skyBeam(x,y,w,rgb,a){
@@ -20,7 +20,7 @@ function drawMiracle(f,here){
  if(!has(MIRACLES,f.miracle))return;
  const[rgb,line]=HOLY_LIGHT[f.miracle],k=clamp01(1-f.life/f.full),env=Math.min(1,k*9)*clamp01((1-k)*2.6),now=k*f.full;
  // 글과 소리는 기적마다 한 번 (heard: 이미 낸 이펙트의 번호, sound.js). PvP 참가자가 임시로 만든 것(번호 0)은 방장의 답을 기다림
- const key='omen'+f.id;if(f.id&&!heard.has(key)){heard.add(key);const m=MIRACLES[f.miracle];showOmen(f.side?'foe':'mine',f.side?'적의 기적':'기적',m.name,m.omen,f.miracle);playWide('miracle')}
+ const key='omen'+f.id;if(f.id&&!heard.has(key)){heard.add(key);const m=MIRACLES[f.miracle],tag=f.miracle=='beast'?(f.side?'적의 금기':'금기'):(f.side?'적의 기적':'기적');showOmen(f.side?'foe':'mine',tag,m.name,m.omen,f.miracle);playWide('miracle')}
  g.save();
  // 하늘이 열리는 빛: 위쪽부터 내려오는 금빛과, 천천히 도는 빛줄기
  fade(env);const sky=g.createLinearGradient(0,0,0,VH*.85);sky.addColorStop(0,`rgba(${rgb},.6)`);sky.addColorStop(.5,'rgba(255,225,140,.2)');sky.addColorStop(1,'rgba(255,225,140,0)');g.fillStyle=sky;g.fillRect(0,0,VW,VH);
@@ -55,9 +55,10 @@ function showOmen(cls,top,title,sub,ic){
 // 상대 학회의 마나가 MANA_WARN 이상인 동안에도 작은 경고를 보여 줌. 자주 오르내리므로 크게 알리거나 소리를 내지는 않음
 // S.omenSeen: 이미 알렸는지. PvP 참가자는 모였는지만 받고 양은 알 수 없으므로, 여기서도 양은 보여 주지 않음
 function omenUi(){
- const N=S.p[1].nation,live=!S.waiting&&!S.over&&!!N,on=live&&!!NATIONS[N].miracles&&S.p[1].faith>=MIRACLE_COST,w=$('#warn');
- const text=on?'⚠ 적이 기적을 쓸 수 있습니다':live&&NATIONS[N].mana&&S.p[1].mana>=MANA_WARN?'⚠ 적의 마나가 끓어오릅니다':'';
+ const N=S.p[1].nation,live=!S.waiting&&!S.over&&!!N,forb=live&&hasForbidden(1),on=live&&!!NATIONS[N].miracles&&!forb&&S.p[1].faith>=MIRACLE_COST,beast=live&&!!NATIONS[N].miracles&&(S.p[1].crimson||0)>=BEAST_COST,w=$('#warn');
+ const text=beast?'⚠ 적이 종말을 일으킬 수 있습니다':on?'⚠ 적이 기적을 쓸 수 있습니다':live&&NATIONS[N].mana&&S.p[1].mana>=MANA_WARN?'⚠ 적의 마나가 끓어오릅니다':'';
  if(w.hidden===!!text||text&&w.textContent!==text){w.hidden=!text;w.textContent=text}
- if(on&&!S.omenSeen){showOmen('warn','경고','적의 신앙심이 '+MIRACLE_COST+'에 도달했습니다','언제든 기적이 일어날 수 있습니다','faith');playWide('omen')}
- S.omenSeen=on;
+ if(beast&&!S.beastOmenSeen){showOmen('warn','종말의 경고','적의 죄악이 '+BEAST_COST+'에 도달했습니다','언제든 종말의 짐승이 깨어날 수 있습니다','crimson');playWide('omen')}
+ else if(on&&!S.omenSeen){showOmen('warn','경고','적의 신앙심이 '+MIRACLE_COST+'에 도달했습니다','언제든 기적이 일어날 수 있습니다','faith');playWide('omen')}
+ S.omenSeen=on;S.beastOmenSeen=beast;
 }

@@ -62,7 +62,9 @@ const SKILL_SOUNDS={
  // 대마법사: 세 원소의 음이 차례로 올라가다가, 두루마리가 펼쳐지며 메아리처럼 되풀이되는 종소리
  echo({tone,noise},r){[523,659,784].forEach((f,i)=>tone({f,to:f*1.5,type:'triangle',at:i*.12*r,dur:.4,vol:.13,rise:.04,wobble:[8,9]}));noise({f:900,to:3600,pass:'bandpass',q:3,dur:.5*r,vol:.16,rise:.2});for(let i=0;i<3;i++){const at=(.48+i*.17)*r;[1047,1568].forEach(f=>tone({f,at,dur:.5,vol:.13/(i+1)}))}noise({f:3000,to:1400,pass:'bandpass',q:1.5,at:.48*r,dur:.16,vol:.2})},
  // 전설의 대장장이: 망치가 모루를 치는 소리, 이어서 3초 동안 불을 뿜는 소리
- breath({tone,noise},r){[1240,2310,3480].forEach((f,i)=>tone({f,dur:.5-i*.12,vol:.12-i*.03}));tone({f:110,to:48,at:.05,dur:.35,vol:.35});for(let i=0;i<7;i++){const at=(.06+i*.38)*r,dur=.8*r;noise({f:700+i%3*250,to:380,at,dur,vol:.3,rise:.15});noise({f:220,to:120,at,dur,vol:.34,rise:.2});noise({f:2600-i%2*500,pass:'bandpass',q:1.5,at,dur,vol:.07,rise:.15})}}
+ breath({tone,noise},r){[1240,2310,3480].forEach((f,i)=>tone({f,dur:.5-i*.12,vol:.12-i*.03}));tone({f:110,to:48,at:.05,dur:.35,vol:.35});for(let i=0;i<7;i++){const at=(.06+i*.38)*r,dur=.8*r;noise({f:700+i%3*250,to:380,at,dur,vol:.3,rise:.15});noise({f:220,to:120,at,dur,vol:.34,rise:.2});noise({f:2600-i%2*500,pass:'bandpass',q:1.5,at,dur,vol:.07,rise:.15})}},
+ // 종말의 짐승: 묵시록 인장 해방 (낮은 나팔 + 인장 파쇄 굉음)
+ seal({tone,noise},r){[65,98,103.8].forEach(f=>tone({f,to:f*.92,type:'sawtooth',dur:1.3*r,vol:.16,rise:.15,cut:700,wobble:[6,4]}));tone({f:140,to:38,at:.15*r,dur:.8,vol:.55});noise({f:2400,to:220,at:.15*r,dur:.65,vol:.38});[440,554,659].forEach((f,i)=>tone({f,at:(.2+i*.08)*r,dur:.7,vol:.09}))}
 };
 // 브라우저는 사용자가 화면을 누르기 전에는 소리를 막으므로, 처음 누를 때 준비함
 function wakeSound(){

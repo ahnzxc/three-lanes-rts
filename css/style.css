@@ -160,8 +160,8 @@ button.down .tip,.tier .down .tip,#tray .down .tip{bottom:auto;top:calc(100% + 6
 #tray .left{position:absolute;right:3px;bottom:1px;font-size:12px;font-weight:700;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000}
 #tray .left.none{color:#ff7b7b}
 #tray .mp.over{color:#ff9d5c}
-/* 세력의 고유 자원(신앙심, 마나): 대기 칸 바로 위 */ #pool{display:flex;align-items:center;gap:10px;margin-top:6px;padding:3px 12px 3px 8px;border:2px solid #3d7ee0;border-radius:10px;background:linear-gradient(90deg,#1c3a6e,#1d222b)}
-#pool:empty{display:none} #pool.faith{border-color:#c9a03a;background:linear-gradient(90deg,#5a4517,#1d222b)} #pool.ready{box-shadow:0 0 12px #f2c14e} #pool svg{flex:0 0 38px;width:38px;height:38px} #pool .what{font-weight:700;color:#fff} #pool .amount{min-width:92px;font-size:26px;font-weight:800;line-height:1;color:#8fd0ff;white-space:nowrap} #pool.faith .amount{color:#ffe08a} #pool .amount small{font-size:14px;color:#aab4c3} #pool .side{flex:1;min-width:0;font-size:12px;line-height:1.3;color:#d3dae5} #pool .gauge{height:9px;margin-bottom:3px;border-radius:5px;background:#0d1016;overflow:hidden} #pool .gauge i{display:block;height:100%;background:#4da3ff} #pool.faith .gauge i{background:#f2c14e} #app:has(#pool:not(:empty)) #view{width:min(100%,max(340px,calc(100vh - 444px)))}
+/* 세력의 고유 자원(신앙심, 마나, 금기 죄악): 대기 칸 바로 위 */ #pool{display:flex;flex-direction:column;gap:4px;margin-top:6px;padding:3px 12px 3px 8px;border:2px solid #3d7ee0;border-radius:10px;background:linear-gradient(90deg,#1c3a6e,#1d222b)}
+#pool:empty{display:none} #pool .prow{display:flex;align-items:center;gap:10px;width:100%} #pool.faith{border-color:#c9a03a;background:linear-gradient(90deg,#5a4517,#1d222b)} #pool.ready{box-shadow:0 0 12px #f2c14e} #pool.sin{border-color:#6e1028;background:linear-gradient(90deg,#090309,#1c0814 55%,#140b12)} #pool.sin.cready{border-color:#e01e48;box-shadow:0 0 16px #c81038aa,inset 0 0 12px #5a061c} #pool svg{flex:0 0 38px;width:38px;height:38px} #pool .what{font-weight:700;color:#fff} #pool.sin .what{color:#f5cad4} #pool .amount{min-width:92px;font-size:26px;font-weight:800;line-height:1;color:#8fd0ff;white-space:nowrap} #pool.faith .amount{color:#ffe08a} #pool.sin .amount{color:#ff4a68;text-shadow:0 0 8px #7a0a24} #pool.sin.cready .amount{color:#ff8fa3;text-shadow:0 0 10px #ff2448} #pool .amount small{font-size:14px;color:#aab4c3} #pool .side{flex:1;min-width:0;font-size:12px;line-height:1.3;color:#d3dae5} #pool .gauge{height:9px;margin-bottom:3px;border-radius:5px;background:#0d1016;overflow:hidden} #pool.sin .gauge{background:#060208;border:1px solid #3a0b1a} #pool .gauge i{display:block;height:100%;background:#4da3ff} #pool.faith .gauge i{background:#f2c14e} #pool.sin .gauge i{background:linear-gradient(90deg,#2a0514,#8e0d2c 55%,#e82048)} #miracles button.forbid{border-color:#7a102a;background:linear-gradient(180deg,#1a0610,#0b0309)} #miracles button.forbid[aria-disabled=false]{border-color:#e01e48;box-shadow:0 0 12px #d81840aa} #app:has(#pool:not(:empty)) #view{width:min(100%,max(340px,calc(100vh - 444px)))}
 #msg{color:#aab4c3;font-size:13px;margin-top:6px;min-height:36px}
 #view{position:relative;width:min(100%,max(340px,calc(100vh - 392px)));margin:0 auto}
 #view #c{position:absolute;left:0;top:0;width:100%;height:100%}
@@ -348,6 +348,39 @@ button.down .tip,.tier .down .tip,#tray .down .tip{bottom:auto;top:calc(100% + 6
 #unit .acts .act{padding:3px 7px;border:1px solid #3f4b61;border-radius:6px;background:#1e2636;color:#e8ecf2;font-size:11px;font-weight:700;cursor:pointer}
 #unit .acts .act.go{width:100%;border-color:#d8a83c;background:#4a3914;color:#ffe69b}
 #unit .acts .act.go:hover{background:#5f491a}
+#unit .acts .act:disabled{opacity:.42;cursor:default}
+#unit .acts .albl .warn{float:right;color:#ffc46b;font-weight:700}
+#unit .acts .wslots{flex-basis:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:3px}
+#unit .acts .wslot{display:flex;align-items:center;justify-content:space-between;gap:2px;min-width:0;padding:2px 4px;border:1px solid #4da3ff;border-radius:5px;background:#142236;font-size:10px;color:#fff}
+#unit .acts .wslot b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#unit .acts .wslot button{padding:0 3px;border:0;border-radius:3px;background:transparent;color:#ffb4a8;font-size:11px;font-weight:700;line-height:1.2;cursor:pointer}
+#unit .acts .wslot button:hover{color:#fff;background:#7a2e2e}
+#unit .acts .wslot.empty{justify-content:center;border-style:dashed;border-color:#3f4b61;background:#14181f88;color:#7f8a9c}
+#unit .acts .wrow{flex-basis:100%;display:flex;gap:4px}
+#unit .acts .wrow .act{flex:1;white-space:nowrap;text-align:center}
+#unit .acts .wrow .act.go{width:auto;flex:1.4}
+#unit .acts .whint{flex-basis:100%;font-size:10px;color:#93a0b5;line-height:1.3}
+#wagonOut{position:absolute;z-index:2;right:10px;bottom:10px;padding:8px 13px;border:2px solid #ffd466;border-radius:9px;background:#4a350ceb;color:#fff0c2;font-size:13px;font-weight:700;box-shadow:0 3px 10px #000a;cursor:pointer;white-space:nowrap;touch-action:manipulation}
+#wagonOut:hover{background:#664912}
+#wagonOut[hidden]{display:none}
+#unit.landmark{width:264px;grid-template-columns:1fr;border-color:#f2c14e}
+#unit.landmark .lhead{display:flex;align-items:center;gap:6px}
+#unit.landmark .lhead b{flex:1;font-size:14px;color:#fff}
+#unit.landmark .lhead button{padding:2px 6px;border:0;font-size:11px}
+#unit.landmark .lsub{color:#aab4c3;font-size:11px}
+#unit.landmark .lsub b{color:#8df09a}
+#unit.landmark .lcards{display:flex;flex-direction:column;gap:5px;margin-top:2px}
+#unit.landmark .lcard{display:grid;grid-template-columns:28px 1fr auto;align-items:center;gap:4px 7px;padding:5px 7px;border:1px solid #354055;border-radius:7px;background:#161d29}
+#unit.landmark .lcard.sold{opacity:.48}
+#unit.landmark .lcard svg{width:26px;height:26px}
+#unit.landmark .lcard .li{min-width:0}
+#unit.landmark .lcard .li b{display:block;font-size:12px;color:#fff}
+#unit.landmark .lcard .li small{display:block;font-size:10px;color:#aab4c3;line-height:1.25}
+#unit.landmark .lcard button{padding:4px 8px;border:1px solid #d8a83c;border-radius:6px;background:#4a3914;color:#ffe69b;font-size:11px;font-weight:700;white-space:nowrap;cursor:pointer}
+#unit.landmark .lcard button:hover:not(:disabled){background:#614b1c}
+#unit.landmark .lcard button:disabled{border-color:#3a4352;background:#1e2636;color:#7a8599;cursor:default}
+#unit.landmark .lcard .disc{color:#8df09a}
+#unit.landmark .lfoot{color:#ffe08a;font-size:10px;border-top:1px solid #2b3446;padding-top:4px}
 #unit .acts .act.pick.on{border-color:#4da3ff;background:#244878;color:#fff}
 #unit .acts .act.pick.dim{opacity:.55}
 #unit .acts .act:disabled{opacity:.6;cursor:default}

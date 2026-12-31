@@ -708,7 +708,7 @@ const orbParts=COL.map(c=>{const body=new T.Group(),orbit=new T.Group(),none=()=
  body.add(orbit);return{body,leg:none(),arm:none()}});
 const unitParts={casket:casketParts,fiend:fiendParts,martyr:martyrParts,graveknight:graveknightParts,pope:popeParts,crusader:crusaderParts,siegetower:siegetowerParts,orb:orbParts,wagon:wagonParts,scout:scoutParts,heavyinf:heavyinfParts,fang:fangParts,pilgrim:pilgrimParts,artisan:artisanParts,mastersmith:mastersmithParts,inquisitor:inquisitorParts,spellblade:spellbladeParts,manapot:manapotParts,royal:royalParts,sapper:sapperParts,squire:squireParts,marshal:marshalParts,adept:adeptParts,golem:golemParts,runegolem:runegolemParts,minigolem:minigolemParts,emberling:emberlingParts,giantgolem:giantgolemParts,froster:frosterParts,gargoyle:gargoyleParts,pyro:pyroParts,mirror:mirrorParts,archmage:archmageParts,pluto:plutoParts,seraph:seraphParts,fallen:fallenParts,angel:angelParts,templar:templarParts,priest:priestParts,zealot:zealotParts,paladin:paladinParts,necro:necroParts,skeleton:skeletonParts,commander:commanderParts,hero:heroParts,inf:soldierParts,archer:archerParts,knight:knightParts,king:kingParts,catapult:catapultParts};
 const HERO_SIZE=[1,1.2,1.35]; // 시골 용사의 진화 단계마다의 크기
-const HEAD={casket:2.1,fiend:3.1,martyr:2.4,graveknight:2.7,pope:3.6,crusader:2.5,get siegetower(){return 3.9*GOLEM_SIZE.siegetower},orb:2.6,wagon:2.4,scout:2.4,heavyinf:2.7,pilgrim:2.6,artisan:2.4,mastersmith:3.4,inquisitor:2.8,spellblade:2.7,manapot:2.2+AIR_H,royal:2.6,sapper:2.4,squire:2.2,marshal:3.3,adept:2.8,golem:2.4,runegolem:2.4,minigolem:1.3,emberling:1.7,giantgolem:4.1,froster:2.7,gargoyle:2.5+AIR_H,pyro:3,mirror:2.3,archmage:3.2,pluto:8.6,seraph:3.1+AIR_H,fallen:3.2,angel:2.5+AIR_H,templar:2.4,priest:2.9,zealot:2.3,paladin:2.6,necro:2.7,skeleton:2.2,commander:3,hero:2.6,fang:2.5,inf:2.4,archer:2.4,knight:2.6,king:3.2,catapult:2.3}; // 체력 막대 높이
+const HEAD={beast:7.2,casket:2.1,fiend:3.1,martyr:2.4,graveknight:2.7,pope:3.6,crusader:2.5,get siegetower(){return 3.9*GOLEM_SIZE.siegetower},orb:2.6,wagon:2.4,scout:2.4,heavyinf:2.7,pilgrim:2.6,artisan:2.4,mastersmith:3.4,inquisitor:2.8,spellblade:2.7,manapot:2.2+AIR_H,royal:2.6,sapper:2.4,squire:2.2,marshal:3.3,adept:2.8,golem:2.4,runegolem:2.4,minigolem:1.3,emberling:1.7,giantgolem:4.1,froster:2.7,gargoyle:2.5+AIR_H,pyro:3,mirror:2.3,archmage:3.2,pluto:8.6,seraph:3.1+AIR_H,fallen:3.2,angel:2.5+AIR_H,templar:2.4,priest:2.9,zealot:2.3,paladin:2.6,necro:2.7,skeleton:2.2,commander:3,hero:2.6,fang:2.5,inf:2.4,archer:2.4,knight:2.6,king:3.2,catapult:2.3}; // 체력 막대 높이
 // 움직이는 부분이 없는 건물
 // 기도실: 박공지붕의 작은 예배당, 지붕 위의 십자가, 문 앞의 촛불
 const prayerParts=COL.map(c=>build([[box(.8,.6,1),'#f3efe2',0,.3],[cone(.78,.6,4),c,0,.9],[box(.08,.5,.08),'#f2c14e',0,1.4],[box(.3,.08,.08),'#f2c14e',0,1.48],[box(.28,.42,.06),'#8a5a33',0,.21,.51],
@@ -735,7 +735,69 @@ const shepherdParts=COL.map(c=>sculpt([[cyl(.78,.9,.2,12),'#a9adb8',0,.1],[cyl(.
 const plainParts={shepherd:shepherdParts,thorncrown:thorncrownParts,bell:bellParts,smithy:smithyParts,altar:altarParts,prayer:prayerParts,school:schoolParts,supply:supplyParts,engineer:engineerParts,wardstone:wardstoneParts,icespire:icespireParts,mercury:mercuryParts,workshop:workshopParts,jupiter:jupiterParts,saturn:saturnParts,uranus:uranusParts,neptune:neptuneParts,manawell:manawellParts};
 const makeSupply=(side,ghost,kind)=>{const g=new T.Group();g.add(plainParts[kind][side].clone());if(ghost)asGhost(g);blob(g,side,1.3);return g};
 const makeChest=()=>chestParts.clone();
-const make=(kind,side,ghost)=>kind=='gnawer'?makeGnawer(side,ghost):kind=='wyrm'?makeDragon(side,ghost):kind=='moon'?makeMoon(side,ghost):plainParts[kind]?makeSupply(side,ghost,kind):BUILDINGS[kind]&&BUILDINGS[kind].wall?makeWall(side,ghost,kind):BUILDINGS[kind]?makeTower(side,ghost,kind):makeSoldier(side,ghost,kind);
+// 종말의 짐승 (요한계시록 13장 · 바다의 일곱 머리 짐승): 표범 몸·곰 앞발·몸통 눈알 군집·일곱 머리(중앙 아문 칼상처)·열 뿔과 열 면류관·머리 위 오파님/일곱 인장 이중 회전 고리
+function makeApocBeast(side,ghost){
+ const tc=COL[side],DARK='#18111f',INK='#281a30',PALE='#ede4da',BLOOD='#b5162e',GLOW='#ff314d',GOLD='#d9a838',IRON='#3b3644',FUR='#8c6e4b';
+ const eye=(x,y,z,r=.12,rx=0,ry=0)=>{const dx=Math.sin(ry)*Math.cos(rx),dy=-Math.sin(rx),dz=Math.cos(ry)*Math.cos(rx);return noInk([[ball(r),'#f6efe8',x,y,z,rx,0,ry],[ball(r*.68).scale(1,1,.55),GLOW,x+dx*r*.72,y+dy*r*.72,z+dz*r*.72,rx,0,ry],[ball(r*.38).scale(.42,1.18,.45),'#0e0408',x+dx*r,y+dy*r,z+dz*r,rx,0,ry]])};
+ const crown=(x,y,z,r=.11,rx=0,rz=0)=>[[new T.TorusGeometry(r,.026,6,12),GOLD,x,y,z,Math.PI/2+rx,0,rz],...[0,1,2,3].map(i=>{const a=i*Math.PI/2;return[cone(.026,.11,4),GOLD,x+Math.cos(a)*r,y+.055,z+Math.sin(a)*r,rx,0,rz]})];
+ const g=new T.Group(),fly=new T.Group();g.add(fly);
+ fly.add(sculpt([[new T.TorusGeometry(1.48,.12,7,20),INK,0,.09,0,Math.PI/2],...noInk([[cyl(1.38,1.48,.06,18),'#2a0d1c',0,.03,0]])]));
+ const body=new T.Group();body.position.set(0,1.22,-.22);
+ body.add(sculpt([
+  [ball(.78).scale(1.08,.96,1.25),FUR,0,.18,.38],[ball(.66).scale(.96,.88,1.25),FUR,0,-.06,-.46],
+  ...[[-.52,.36,.52],[.54,.28,.44],[-.46,.08,-.28],[.48,.12,-.42],[0,.58,.15]].map(([sx,sy,sz])=>[ball(.15).scale(1.1,.7,1.2),DARK,sx,sy,sz]),
+  [ball(.2).scale(1.15,.95,.6),BLOOD,0,.22,1.28],...eye(0,.22,1.36,.17,0,0),
+  [ball(.18).scale(1.1,.6,1.1),BLOOD,0,.88,.24],...eye(0,.94,.24,.15,-Math.PI/2.1,0),
+  [ball(.15).scale(1.1,.6,1.1),BLOOD,0,.72,-.42],...eye(0,.78,-.42,.13,-Math.PI/2.1,0),
+  ...both(s=>[
+   [ball(.15).scale(1.1,.95,.6),BLOOD,s*.58,.12,1.08,0,0,s*.55],...eye(s*.62,.12,1.15,.13,0,s*.55),
+   [ball(.16).scale(1.1,.95,.6),BLOOD,s*.82,.38,.52,0,0,s*1.2],...eye(s*.88,.38,.54,.14,-.12,s*1.2),
+   [ball(.14).scale(1.1,.95,.6),BLOOD,s*.76,.32,-.26,0,0,s*1.45],...eye(s*.82,.32,-.26,.12,-.1,s*1.45),
+   [box(.14,.42,.62),BLOOD,s*.68,.08,.05],...[0,1,2].map(k=>limb(BONE,s*.66,.32,-.16+k*.22,s*.78,-.12,-.1+k*.22,.045,.03,6)),
+   limb('#36251f',s*.62,.2,.66,s*1.04,-.38,.98,.24,.19,8),limb('#261915',s*1.04,-.38,.98,s*.96,-1.04,1.22,.2,.22,8),[box(.42,.2,.46),'#261915',s*.96,-1.12,1.32],
+   ...[-1.5,-.5,.5,1.5].map(c=>[cone(.045,.26,5),BONE,s*.96+c*.09,-1.14,1.62,Math.PI/2+.15]),
+   limb(FUR,s*.52,-.04,-.72,s*.82,-.58,-.98,.18,.14,7),limb('#36251f',s*.82,-.58,-.98,s*.74,-1.12,-.74,.14,.15,7),[box(.3,.16,.36),'#261915',s*.74,-1.14,-.64],
+   plate(tc,[[0,.12],[s*.32,.04],[s*.42,-.58],[s*.12,-.78],[0,-.52]],.05,s*.34,.36,-.64,.25,0,s*.2)
+  ]),
+  limb(DARK,0,-.06,-1.02,0,.36,-1.72,.14,.08,7),limb(BLOOD,0,.36,-1.72,.28,.92,-1.96,.08,.03,6)
+ ]));
+ fly.add(body);
+ // 머리 위 이중 성경 고리 (바깥 오파님 눈알 금고리 + 안쪽 일곱 인장 가시 고리)
+ const haloOuter=new T.Group();haloOuter.position.set(0,4.38,.36);
+ const hops=[[new T.TorusGeometry(1.42,.068,8,28),GOLD,0,0,0,Math.PI/2]];
+ for(let i=0;i<8;i++){const a=i*TAU/8,x=Math.cos(a)*1.42,z=Math.sin(a)*1.42;hops.push(...eye(x,0,z,.115,0,Math.atan2(x,z)));if(i%2===0)hops.push([cone(.05,.24,4),GOLD,Math.cos(a)*1.58,0,Math.sin(a)*1.58,0,0,-a+Math.PI/2],[box(.05,.28,.05),BLOOD,x,.16,z])}
+ haloOuter.add(sculpt(hops));fly.add(haloOuter);
+ const haloInner=new T.Group();haloInner.position.set(0,4.38,.36);
+ const hips=[[new T.TorusGeometry(.98,.045,8,20),'#4f281a',0,0,0,Math.PI/2]];
+ for(let i=0;i<10;i++){const a=i*TAU/10,c=Math.cos(a),s=Math.sin(a),u=i%2?1:-1;hips.push([cone(.038,.22,5),IRON,c*1.02,u*.04,s*1.02,u*.5,Math.atan2(-c,s)])}
+ for(let i=0;i<7;i++){const a=i*TAU/7,x=Math.cos(a)*.98,z=Math.sin(a)*.98;hips.push([cyl(.11,.11,.06,10),BLOOD,x,0,z,Math.PI/2,0,-a],[new T.TorusGeometry(.12,.025,6,12),GOLD,x,0,z,0,0,-a+Math.PI/2])}
+ haloInner.add(sculpt(hips));fly.add(haloInner);
+ // 일곱 머리 + 열 뿔과 열 면류관
+ const specs=[[0,.46,.95,0,1.98,1.72,1.12,2,true],[-.32,.42,.92,-1.08,1.68,1.56,.88,2,false],[.32,.42,.92,1.08,1.68,1.56,.88,2,false],[-.48,.22,.82,-1.32,.96,1.38,.78,1,false],[.48,.22,.82,1.32,.96,1.38,.78,1,false],[-.24,.64,.72,-.72,2.42,1.06,.76,1,false],[.24,.64,.72,.72,2.42,1.06,.76,1,false]];
+ const necks=[];
+ specs.forEach(([ox,oy,oz,tx,ty,tz,sc,horns,scarred],idx)=>{
+  const ng=new T.Group();ng.position.set(ox,oy,oz);
+  const dx=tx-ox,dy=ty-oy,dz=tz-oz,mx=dx*.52,my=dy*.56+.16,mz=dz*.46,yaw=Math.atan2(dx,dz)*.55;
+  ng.add(sculpt([limb(idx%2?DARK:FUR,0,0,0,mx,my,mz,.17*sc,.14*sc,7),limb(BLOOD,mx,my,mz,dx,dy,dz,.14*sc,.13*sc,7),...eye(mx,my+.08*sc,mz+.12*sc,.075*sc,0,yaw)]));
+  const hg=new T.Group();hg.position.set(dx,dy,dz);hg.rotation.y=yaw;
+  const hps=[[ball(.29*sc).scale(.95,.9,1.22),scarred?PALE:INK,0,.04,0],[box(.34*sc,.16*sc,.44*sc),scarred?PALE:DARK,0,.09,.22*sc,-.14],[box(.3*sc,.13*sc,.42*sc),BLOOD,0,-.15*sc,.2*sc,.44],...noInk([[ball(.15*sc),GLOW,0,-.02,.18*sc]]),...both(s=>[[cone(.038*sc,.17*sc,4),BONE,s*.11*sc,-.03*sc,.38*sc,Math.PI],[cone(.034*sc,.14*sc,4),BONE,s*.09*sc,-.12*sc,.36*sc,-.35]]),...eye(-.14*sc,.12*sc,.2*sc,.085*sc,0,-.35),...eye(.14*sc,.12*sc,.2*sc,.085*sc,0,.35)];
+  if(scarred){for(let m=0;m<10;m++){const a=m*TAU/10;hps.push([cone(.08,.34,5),'#4a2818',Math.cos(a)*.28,Math.sin(a)*.28,-.06,0,a-Math.PI/2])}hps.push([box(.44,.08,.12),GLOW,0,.21,.22,0,0,.28],...[-.12,0,.12].map(k=>[box(.035,.16,.14),IRON,k,.21,.24,0,0,-.45]))}
+  if(horns===2)hps.push(...both(s=>[limb(DARK,s*.12*sc,.22*sc,-.02,s*.28*sc,.68*sc,-.16*sc,.055*sc,.02*sc,6),...crown(s*.22*sc,.52*sc,-.11*sc,.095*sc,0,-s*.22)]));
+  else hps.push(limb(DARK,0,.24*sc,-.02,0,.72*sc,-.14*sc,.055*sc,.02*sc,6),...crown(0,.54*sc,-.09*sc,.09*sc));
+  hg.add(sculpt(hps));ng.add(hg);body.add(ng);necks.push({ng,hg,idx});
+ });
+ if(ghost)asGhost(g,false,ghost=='wait');blob(g,side,1.9);
+ const dummy=()=>new T.Group();
+ g.userData={body,fly,l:dummy(),r:dummy(),arm:dummy(),side,ghost,beastTick(t,reborn,fight){
+  const fast=reborn===2?1.65:1,down=reborn===1?.45:0;
+  body.position.y=1.22-down+(reborn===1?.03*Math.sin(t*18):.07*Math.sin(t*2.4*fast));
+  haloOuter.position.y=4.38-down*.8+.08*Math.sin(t*2.1*fast);haloOuter.rotation.set(.18,t*.9*fast,.12*Math.sin(t*1.1));
+  haloInner.position.y=4.38-down*.8+.08*Math.sin(t*2.1*fast+.6);haloInner.rotation.set(-.22,-t*1.25*fast,.16*Math.cos(t*1.3));
+  necks.forEach(({ng,hg,idx})=>{ng.rotation.x=(reborn===1?.32:.09*Math.sin(t*3*fast+idx*1.1));ng.rotation.z=.11*Math.cos(t*2.5*fast+idx*.9);hg.rotation.x=(fight?.22:.12)*Math.sin(t*3.8*fast+idx*1.4)});
+ }};
+ return g;
+}
+const make=(kind,side,ghost)=>kind=='beast'?makeApocBeast(side,ghost):kind=='gnawer'?makeGnawer(side,ghost):kind=='wyrm'?makeDragon(side,ghost):kind=='moon'?makeMoon(side,ghost):plainParts[kind]?makeSupply(side,ghost,kind):BUILDINGS[kind]&&BUILDINGS[kind].wall?makeWall(side,ghost,kind):BUILDINGS[kind]?makeTower(side,ghost,kind):makeSoldier(side,ghost,kind);
 // 유닛 모형 크기. 지도를 가까이서 보는 넓은 화면에서는 줄임 (판정과 사거리에는 영향 없음)
 const UNIT_SCALE=.32,UNIT_SCALE_NARROW=.8,unitSize=()=>WIDE?UNIT_SCALE:UNIT_SCALE_NARROW;
 // 건물도 같은 이유로 줄임. 목책은 길을 막는 너비를 보여 줘야 하므로 그대로
@@ -748,7 +810,7 @@ function mountBroom(m,on){
 // u: 모형이 나타내는 유닛 (가진 아이템에 따라 모습이 바뀜)
 function sizeUnit(m,kind,side,u){if(kind=='gnawer'){m.scale.setScalar(gnawerSize());return} // 길들인 비늘갉이 (gnawer-model.js)
  if(kind=='wyrm'){m.scale.setScalar(WYRM_SIZE);return} // 맹약의 용 (dragon-model.js)
- if(u)mountBroom(m,gearOf(u,'air')>0);const glow=m.userData.glow,rank=glow?S.p[side].rank:0;if(glow)glow.forEach((o,i)=>o.visible=rank>(i<2?0:1));m.scale.setScalar(unitSize()*(glow?HERO_SIZE[rank]:kind=='king'||kind=='marshal'||kind=='mastersmith'||kind=='seraph'||kind=='fallen'||kind=='pope'?1.2:kind=='fiend'?1.4:GOLEM_SIZE[kind]||1))}
+ if(u)mountBroom(m,gearOf(u,'air')>0);const glow=m.userData.glow,rank=glow?S.p[side].rank:0;if(glow)glow.forEach((o,i)=>o.visible=rank>(i<2?0:1));m.scale.setScalar(unitSize()*(glow?HERO_SIZE[rank]:kind=='beast'?1.35:kind=='king'||kind=='marshal'||kind=='mastersmith'||kind=='seraph'||kind=='fallen'||kind=='pope'?1.2:kind=='fiend'?1.4:GOLEM_SIZE[kind]||1))}
 // 무기가 얼굴을 가리지 않게 바깥으로 조금 기울여 드는 유닛
 const TILT=new Set('casket fiend martyr graveknight pope crusader inf scout heavyinf royal squire knight marshal king hero commander sapper artisan mastersmith templar pilgrim priest zealot paladin inquisitor necro angel seraph fallen skeleton fang adept spellblade manapot froster pyro mirror archmage'.split(' '));
 const FRAMES={}; // 팔과 다리의 자리가 다른 유닛 (union-models.js)

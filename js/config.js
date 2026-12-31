@@ -3,17 +3,17 @@ const $=s=>document.querySelector(s),cv=$('#c'),g=cv.getContext('2d');
 // 아래에 적힌 숫자는 PACE가 1일 때의 값이고, 이 파일의 맨 끝에서 한꺼번에 바뀜. 실제 게임에서 쓰이는 값은 바뀐 뒤의 값
 const PACE=1.3,stretch=n=>Math.round(n*PACE*1000)/1000;
 const SPEED=56.6,SIDE_SPEED=1.25,TURN=30,PREP=120,GOLD=[500,500,1000];
-const COST={scout:40,wagon:150,siegetower:800,bombard:650,pilgrim:50,bell:100,plague:50,net:100,oil:50,decoy:50,stargaze:50,vanish:50,artisan:100,smithy:200,mastersmith:800,squire:50,sapper:50,whirl:50,school:200,marshal:500,inf:50,heavyinf:150,archer:75,hero:125,rampart:200,commander:225,tower:75,cannon:100,furnace:75,supply:40,engineer:25,wall:40,fire:50,rush:50,charge:50,knight:200,catapult:250,king:800,
- templar:75,priest:100,zealot:50,paladin:250,inquisitor:250,necro:125,wardstone:60,statue:75,thorncrown:75,raise:50,dream:100,purge:100,angel:175,shield:100,prayer:70,altar:75,seraph:800,fallen:800,heal:50,recover:50,ascend:50,sanctum:100,wither:100,rot:50,sacrifice:100,banish:100,nullify:100,
+const COST={scout:40,wagon:150,siegetower:800,bombard:650,pilgrim:50,bell:100,plague:50,net:100,oil:50,decoy:50,stargaze:50,vanish:50,artisan:100,smithy:200,mastersmith:800,squire:50,sapper:50,whirl:50,school:200,marshal:500,inf:50,heavyinf:150,archer:75,hero:125,rampart:200,commander:225,tower:75,cannon:100,furnace:75,supply:40,engineer:30,wall:40,fire:50,rush:50,charge:50,knight:200,catapult:250,king:800,
+ templar:75,priest:100,zealot:50,paladin:250,inquisitor:200,necro:125,wardstone:60,statue:75,thorncrown:75,raise:50,dream:100,purge:100,angel:175,shield:100,prayer:35,altar:75,seraph:800,fallen:800,heal:50,recover:50,ascend:50,sanctum:100,wither:100,rot:50,sacrifice:100,reap:100,banish:100,nullify:100,
  pope:700,casket:700,graveknight:175,martyr:75,shepherd:200,hush:50,judgment:50,
- adept:75,spellblade:50,manapot:35,golem:100,runegolem:110,froster:100,skybroom:175,gargoyle:200,pyro:275,mirror:150,archmage:800,crystal:100,icespire:75,moon:40,manawell:50,mercury:75,workshop:60,jupiter:400,saturn:300,uranus:300,neptune:300,pluto:1000,runewall:125,firewall:50,ignite:50,blizzard:50,chain:100,freeze:50,bolt:50,push:100,portal:50,forge:100,haste:100,meteor:200,
+ adept:75,spellblade:50,manapot:35,golem:100,runegolem:110,froster:100,skybroom:175,gargoyle:200,pyro:275,mirror:150,archmage:800,crystal:100,icespire:75,moon:40,manawell:25,mercury:75,workshop:60,jupiter:400,saturn:300,uranus:300,neptune:300,pluto:1000,runewall:125,firewall:50,ignite:50,blizzard:50,chain:100,freeze:50,bolt:50,push:100,portal:50,forge:100,haste:100,meteor:200,
  hound:60,gladeguard:75,thornsprite:75,gladebow:100,rogue:125};
 // 세력마다 살 수 있는 것. 티어: 2티어는 1라운드가, 3티어는 2라운드가 끝난 뒤부터 구매 가능
 const NATIONS={
  kingdom:{name:'왕국',desc:'기사와 투석기, 국왕을 앞세운 정통 군대. 튼튼한 성벽과 다양한 건물로 버팁니다.',tactics:['stand','advance','retreat','muster'],quest:'칙령', // quest: 이 세력이 퀘스트를 부르는 이름
   tiers:[['inf','scout','squire','heavyinf','archer','hero','sapper','tower','cannon','furnace','supply','engineer','wall','rush','charge','whirl','oil'],['knight','wagon','catapult','commander','artisan','rampart','school','smithy','shield','net'],['king','marshal','mastersmith','siegetower','bombard']]},
- holy:{name:'성국',desc:'쓰러진 유닛이 무덤과 신앙심을 남깁니다. 무덤에서 해골 병사를 일으키고, 신앙심을 모아 기적을 일으킵니다.',quest:'계시',miracles:['genesis','revive','undying'],
-  tiers:[['templar','pilgrim','martyr','priest','zealot','necro','statue','wardstone','prayer','altar','bell','thorncrown','heal','recover','ascend','raise','rot','plague','hush','judgment'],['paladin','inquisitor','graveknight','angel','shepherd','purge','sanctum','banish','wither','sacrifice','nullify'],['seraph','fallen','casket','pope','dream']]},
+ holy:{name:'성국',desc:'쓰러진 유닛이 무덤과 신앙심을 남깁니다. 무덤에서 해골 병사를 일으키고, 신앙심을 모아 기적을 일으킵니다.',quest:'계시',miracles:['genesis','revive','undying','beast'],
+  tiers:[['templar','pilgrim','martyr','priest','zealot','necro','statue','wardstone','prayer','altar','bell','thorncrown','heal','recover','ascend','raise','rot','plague','hush','judgment'],['paladin','inquisitor','graveknight','angel','shepherd','purge','sanctum','banish','wither','sacrifice','reap','nullify'],['seraph','fallen','casket','pope','dream']]},
  academy:{name:'학회',desc:'마법을 연구하는 학자들의 도시. 빙결로 적을 늦추고, 빙결에 걸린 적을 화염으로 더 크게 태웁니다. 주문은 횟수 제한 없이 마나로 씁니다.',mana:{start:0,max:100,turn:15},quest:'연구', // mana: 진영이 함께 쓰는 마나. 처음 양, 최대치, 매 턴 시작에 얻는 양
   tiers:[['manapot','adept','spellblade','golem','runegolem','froster','crystal','icespire','moon','manawell','mercury','workshop','runewall','fire','firewall','ignite','blizzard','freeze','bolt','vanish','portal','decoy','stargaze'],['skybroom','gargoyle','pyro','mirror','jupiter','saturn','chain','push','haste','forge'],['archmage','pluto','uranus','neptune','meteor']]},
  // 1티어 유닛과 본부 모양만 있고 건물, 주문, 퀘스트는 아직 없음
@@ -33,7 +33,7 @@ const RING_PLANETS=[...ORBIT,'moon','uranus','neptune']; // '별 헤는 밤' 완
 const MIMIC_LIST=['icespire','moon','crystal','jupiter','saturn']; // 소통의 수성이 흉내 낼 수 있는 행성
 // 소행성 고리('별 헤는 밤' 보상): 행성 건물마다 n개, 반지름 r, spin초에 한 바퀴, 판정 반지름 hitR+유닛 반지름, 피해 dmg, 같은 소행성은 같은 적에게 rest초에 한 번
 const ASTEROID={n:3,r:60,spin:3,hitR:18,dmg:8,rest:2};
-const BIG_SHOVE=['siegetower','giantgolem','wyrm','pluto','fiend']; // 밀어당김의 달에 절반만 밀리는 대형 유닛
+const BIG_SHOVE=['siegetower','giantgolem','wyrm','pluto','fiend','beast']; // 밀어당김의 달에 절반만 밀리는 대형 유닛
 // 일당백: '고독한 전사'를 완료한 뒤 한 길로 혼자 출격한 유닛의 효과 (quest.js의 questLone). alone 안에 다른 아군이 없는 동안 받는 피해에 guard를 곱하고, 준 피해의 drain만큼 회복
 const SOLO={alone:150,guard:.5,drain:.3,line:'#ffb36b',fill:'#ff7a2e77'};
 const STUDIES=['firemaster','frostmaster','arcanemaster']; // 학회가 시작할 때 셋 중 하나를 고르는 연구
@@ -87,37 +87,41 @@ const QUESTS={
  // elem은 속성(el) 피해의 합. raze: 적 구조물(건물과 설치물, 본부 제외)에게 준 피해를 몇 배로 셀지. 보상의 효과는 EMBER와 game.js의 flareStep
  firemaster:{nation:'academy',name:'화염 숙련',manual:true,spell:'fire',rival:STUDIES,reward:'화상이 끝날 때 폭발',goals:[{type:'elem',el:'fire',raze:2,n:3000,text:'화염 피해'}]},
  // spend는 속성(el) 주문에 실제로 쓴 마나의 합 (과부하로 더 든 것도 셈). 보상의 효과는 ARCANA와 skill.js의 mirage, sendDecoys, makePhantom, game.js의 arcaneHurt
- arcanemaster:{nation:'academy',name:'비전 연마',manual:true,spell:'bolt',rival:STUDIES,reward:'비전 주문이 환영을 만들고, 적의 에너지를 없앰',goals:[{type:'spend',el:'arcane',n:120,text:'비전 주문에 쓴 마나'}]},
+ arcanemaster:{nation:'academy',name:'비전 연마',manual:true,spell:'bolt',rival:STUDIES,reward:'비전 주문이 환영을 만들고 적 에너지 제거, 파괴된 환영 폭발',goals:[{type:'spend',el:'arcane',n:120,text:'비전 주문에 쓴 마나'}]},
  // 맹세(vow): 성국은 첫 준비 시간에 길(PATHS) 하나를 고름. 절대선이나 균형을 고르면 나머지 맹세 중 VOW_SHOW개가 무작위로 나타나 저절로 진행되고, 금기를 고르면 그 맹세 하나만 진행됨
  // 완료할 때마다 보상이 쌓이고(BOON) 처음부터 다시 진행됨. once: 한 번만 완료. faith: 완료하면 받는 신앙심
  // breaks: 쓰면 바로 실패해 사라지는 주문의 갈래(SPELLS의 bless, curse). 완료하면 그 갈래의 주문을 더는 사거나 쓸 수 없음 (faith.js의 breakVow, spellShut)
  // 목표의 type: heal은 아군 유닛의 회복량, slay는 적 유닛 처치, daze는 기절, 수면, 속박 등으로 못 움직이게 된 적 유닛, save는 라운드마다 정해진 골드(gold)를 가지고 턴 시작,
- // hold는 턴이 시작될 때마다 차지하고 있는 거점의 수를 더함(이어지지 않아도 됨), keep은 놓아 둔 kind(없으면 건물과 설치물 모두)가 min개 이상인 채로 턴 시작, raise는 무덤에서 일으킨 해골 병사, raze는 부서진 적 건물(설치물 제외). faith는 시작한 뒤 얻은 신앙심의 합. any: 목표 중 하나만 달성하면 완료
+ // hold는 턴이 시작될 때마다 차지하고 있는 거점의 수를 더함(이어지지 않아도 됨), keep은 놓아 둔 kind(없으면 건물과 설치물 모두, noWall이면 설치물 제외)가 min개 이상인 채로 턴 시작, raise는 무덤에서 일으킨 해골 병사, raze는 부서진 적 건물(설치물 제외). miracle은 기적 사용 횟수. any: 목표 중 하나만 달성하면 완료
  devotion:{nation:'holy',vow:true,name:'헌신의 맹세',faith:100,reward:'신앙심 100, 아군 체력 +5%',goals:[{type:'heal',n:1000,text:'아군 유닛 체력 회복'}]},
  justice:{nation:'holy',vow:true,name:'정의의 맹세',faith:100,reward:'신앙심 100, 치명타 확률 +2%',goals:[{type:'slay',n:100,text:'적 유닛 처치'}]},
- mercy:{nation:'holy',vow:true,name:'자비의 맹세',faith:100,reward:'신앙심 100, 기절과 수면 시간 +10%',goals:[{type:'daze',n:50,text:'적 유닛을 움직이지 못하게 하기'}]},
- temperance:{nation:'holy',vow:true,name:'절제의 맹세',faith:100,reward:'신앙심 100, 유닛 5% 할인',goals:[{type:'save',gold:[250,250,500],n:5,text:'250골드 이상 남기고 턴 시작'}]},
- offering:{nation:'holy',vow:true,name:'공양의 맹세',faith:100,reward:'신앙심 100, 기도실의 신앙심 +3',goals:[{type:'keep',kind:'prayer',min:4,n:4,text:'기도실 4개 이상으로 턴 시작'}]},
+ mercy:{nation:'holy',vow:true,name:'자비의 맹세',faith:100,reward:'신앙심 100, 모든 방해 효과 시간 +15%',goals:[{type:'daze',n:30,text:'적 유닛을 움직이지 못하게 하기'}]},
+ temperance:{nation:'holy',vow:true,name:'절제의 맹세',faith:100,reward:'신앙심 100, 유닛 7% 할인',goals:[{type:'save',n:500,text:'턴 시작 시 가진 골드 합'}]},
+ offering:{nation:'holy',vow:true,name:'공양의 맹세',faith:100,reward:'신앙심 100, 모든 건물 체력 +5%, 기도실 신앙심 +2',goals:[{type:'keep',noWall:true,min:4,n:4,text:'건물 4채 이상으로 턴 시작'}]},
  mission:{nation:'holy',vow:true,name:'선교의 계시',faith:100,reward:'신앙심 100, 거점 골드 +40%',goals:[{type:'hold',n:12,text:'거점을 차지한 채 턴 시작'}]},
- absolute:{nation:'holy',vow:true,once:true,breaks:'curse',name:'유일한 절대선',faith:250,reward:'신앙심 250',note:'고르면 \'심판\' 주문 해금. 저주 주문을 쓰면 실패하고, 완료한 뒤에도 쓸 수 없음',goals:[{type:'faith',n:500,text:'신앙심 얻기'}]},
- forbidden:{nation:'holy',vow:true,any:true,breaks:'bless',name:'금기된 타락',reward:'생명력 흡수 +10%, 해골 병사 치명타 +5%',note:'축복 주문을 쓰면 실패하고, 완료한 뒤에도 쓸 수 없음',
-  goals:[{type:'raise',n:25,text:'해골 병사 일으키기'},{type:'raze',n:2,text:'적 건물 파괴'}]}
+ absolute:{nation:'holy',vow:true,once:true,breaks:'curse',name:'유일한 절대선',faith:250,reward:'신앙심 250',note:'고르면 \'심판\' 주문 해금. 저주 주문을 쓰면 실패하고, 완료한 뒤에도 쓸 수 없음',goals:[{type:'miracle',n:1,text:'기적 사용'}]},
+ forbidden:{nation:'holy',vow:true,any:true,breaks:'bless',name:'금기된 타락',reward:'생명력 흡수 +8%, 해골 병사 치명타 +5%, 죄악(6,666)으로 종말 사용',note:'신앙심·기적·축복을 잃으며, 축복 주문을 쓰면 실패함',
+  goals:[{type:'grave',n:25,text:'무덤 소모'},{type:'raze',n:2,text:'적 건물 파괴'}]}
 };
 const VOW_SHOW=3;
 // 첫 준비 시간에 고르는 세 가지 길. 균형은 맹세가 아니라서 목표와 보상이 없음
 const PATHS=['absolute','balance','forbidden'];
 const BALANCE={name:'균형',desc:'축복과 저주를 모두 받아들입니다.',perk:'모든 주문 사용 가능'};
-// 맹세를 완료할 때마다 쌓이는 보상. price만 곱해지고(0.95 x 0.95…) 나머지는 더해짐
-const BOON={hp:.05,crit:.02,daze:.1,price:.95,faith:3,drain:.1,undead:.05,post:.4};
+// 맹세를 완료할 때마다 쌓이는 보상. price만 곱해지고(0.93 x 0.93…) 나머지는 더해짐
+const BOON={hp:.05,crit:.02,daze:.15,price:.93,faith:2,towerHp:.05,drain:.08,undead:.05,post:.4};
 // 기적: 신앙심 MIRACLE_COST를 내고 라운드 중에 씀. 사지 않아도 처음부터 있고 재사용 대기가 없음. aim: 지도에서 쓸 곳을 고름
-const MIRACLE_COST=500;
+// 금기 전용 자원 '죄악'(P.crimson): 금기된 타락을 고르면 신앙심과 기적이 사라지고 대신 죄악이 쌓여 BEAST_COST에 도달하면 '종말' 사용 가능
+const MIRACLE_COST=500,BEAST_COST=6666;
 const MANA_WARN=70; // 상대 학회의 마나가 이만큼 모이면 화면 위에 경고 (miraclefx.js의 omenUi). 마나 최대치가 늘어도 그대로
 const MIRACLES={
  // omen: 기적을 쓸 때 양쪽 화면에 크게 뜨는 글 (miraclefx.js)
  genesis:{name:'만물 창조',short:'창조',delay:10,omen:`${stretch(10)}초 뒤 본부의 체력이 모두 회복됩니다`},
- // 유닛의 u.miracle에 남은 시간을 넣음. 치명타가 아닌 피해를 모두 막는 것은 game.js의 swing과 scorch
- undying:{name:'불멸',short:'불멸',aim:true,r:60,time:8,line:'#ffe08a',fill:'#ffd65a55',omen:'한 유닛이 잠시 불멸의 몸이 됩니다'},
- revive:{name:'부활',short:'부활',aim:true,r:100,count:5,line:'#fff3b0',fill:'#ffe08a55',omen:'쓰러진 유닛들이 무덤에서 일어납니다'}
+ // 범위 안의 모든 아군 유닛의 방해 효과를 풀고, u.miracle 동안 체력이 1 아래로 내려가지 않으며 방해 효과에 면역 (game.js의 hurt, faith.js의 daze 등)
+ undying:{name:'불멸',short:'불멸',aim:true,r:90,time:5,line:'#ffe08a',fill:'#ffd65a55',omen:'범위 안의 아군들이 잠시 쓰러지지 않습니다'},
+ // delay: 발동까지 걸리는 시간 (실제 3초)
+ revive:{name:'부활',short:'부활',aim:true,r:100,delay:3/PACE,count:5,line:'#fff3b0',fill:'#ffe08a55',omen:'3초 뒤 쓰러진 유닛들이 무덤에서 일어납니다'},
+ // 금기된 타락 전용: 죄악 BEAST_COST + 본부 체력 toll을 내고 고른 길 본부 앞에서 '종말의 짐승' 소환 (동시 1기 제한)
+ beast:{name:'종말',short:'종말',aim:true,r:60,crimson:BEAST_COST,toll:300,forbidden:true,line:'#e01e48',fill:'#6e102866',omen:'바다에서 일곱 머리의 짐승이 올라옵니다'}
 };
 const MIRACLE_SHOW=3.4; // 기적을 썼을 때의 이펙트가 보이는 시간(초). 배속과 관계없이 같음
 // MAP: 지도 한 변. LO, HI: 본부. EDGE, FAR: 옆길
@@ -153,7 +157,7 @@ const UNITS={
  knight:{name:'기사',hp:250,atk:45,cd:1.5,range:8,armor:8,skill:{gain:[20,30],start:80,dash:{len:130,half:30,dmg:50,least:2,speed:520}}},
  // 수송 마차(wagon.js). 싸우지 않고 달려 태운 근접 유닛을 내려놓음. cargo: most명까지(never는 탈 수 없음), 적 본부에서 edge 안으로는 들어가지 않고 내림(직선 거리)
  // raid: 내린 병사가 먼저 노리는 건물까지의 거리, hp와 stun: 마차가 부서졌을 때 병사의 체력 비율과 기절 시간(초. PACE로 바뀌지 않는 실제 값)
- wagon:{name:'수송 마차',hp:600,atk:0,cd:1,range:8,r:14,limit:1,cargo:{most:3,edge:300,raid:200,hp:.5,stun:1,never:['king','marshal','mastersmith','royal','wagon']}},
+ wagon:{name:'수송 마차',hp:600,atk:0,cd:1,range:8,r:14,limit:1,cargo:{most:3,edge:300,raid:225,hp:1,stun:0,never:['king','marshal','mastersmith','royal','wagon']}},
  // volley: 구조물과 본부만 공격. 공격하면 fall초 뒤, 겨눈 것을 가운데로 길을 따라 gap 간격으로 반지름 r의 포탄 n개가 떨어짐(siege.js). fall과 cd는 실제 게임의 초. 출격할 때 본부가 얻은 체력(S.p의 grown)에 grown을 곱한 만큼 체력이 늘어남
  siegetower:{name:'공성탑',hp:600,grown:.3,atk:75,cd:2.5/PACE,range:120,r:16,volley:{n:3,gap:45,r:50,fall:1}},
  catapult:{name:'투석기',hp:450,atk:50,cd:2,range:120,r:14,siege:3,rubble:{r:38,rate:1}}, // siege: 건물과 본부에 주는 피해 배수. rubble: 맞은 적에게서 r(중심 사이 거리) 안의 다른 지상 적 유닛에게 공격력의 rate배 (siege는 적용되지 않음)
@@ -166,9 +170,9 @@ const UNITS={
  pilgrim:{name:'순례자',hp:90,atk:6,cd:1,range:8,alms:{gold:10,faith:5,most:2}},
  priest:{name:'사제',hp:100,atk:10,cd:1,range:110,col:'#fff3b0',skill:{gain:[30,50],heal:{hp:50,r:100}}},
  zealot:{name:'광신도',hp:45,atk:60,cd:1,range:8,blast:40,snareCrit:true}, // blast: 자폭 피해가 닿는 거리 (몸 가장자리 사이). snareCrit: 이동 불가 상태일 때 받는 공격이 반드시 치명타
- paladin:{name:'성기사',hp:250,atk:50,cd:1.5,range:8,skill:{gain:[30,50],self:{hp:60}}},
- // seize: 상대가 이번 라운드에 쓴 주문 중 하나를 무작위로 1회용으로 얻음 (S.p[side].loan)
- inquisitor:{name:'이단심문관',hp:150,atk:40,cd:1.5,range:8,skill:{gain:[10,20],seize:true}},
+ paladin:{name:'성기사',hp:300,atk:50,cd:1.5,range:8,skill:{gain:[30,50],self:{hp:60,r:100,shield:35}}},
+ // seize: 상대가 이번 라운드에 쓴 주문 중 하나를 무작위로 1회용으로 얻음 (S.p[side].loan, 라운드가 끝날 때까지 유지)
+ inquisitor:{name:'이단심문관',hp:230,atk:40,cd:1.5,range:8,skill:{gain:[25,35],seize:true}},
  necro:{name:'사령술사',hp:90,atk:10,cd:1/PACE,range:110,col:'#b48cff',skill:{gain:[45,65],raise:{r:150}}}, // cd: 실제 게임에서 1초
  // relic: 쓰러지면(누가 처치했든, 희생도 포함) r 안의 아군 유닛 중 많이 다친 순서로 n명까지 hp만큼 회복하고, r 안의 적 유닛은 모두 root초(PACE로 바뀌지 않는 실제 값) 동안 속박 (faith.js의 relicStep)
  martyr:{name:'순교자',hp:160,atk:5,cd:1,range:8,relic:{r:100,n:6,hp:35,root:1}},
@@ -187,6 +191,17 @@ const UNITS={
  seraph:{name:'대천사',hp:650,atk:18,cd:.65,range:8,r:13,air:true,antiAir:true,race:'angel',skill:{gain:[10,30],swords:{len:150,half:30,n:3,dmg:60}}},
  // hell: ahead 앞을 가운데로 반지름 r에 지옥불. time초 동안 every초마다 dmg
  fallen:{name:'타천사',hp:666,atk:38,cd:1,range:8,r:13,race:'demon',skill:{gain:[10,30],hell:{ahead:80,r:90,time:3,every:.5,dmg:20}}},
+ // 금기된 타락 전용 소환수('종말', 죄악 6,666). spellGuard: 주문·스킬 피해 배수, tough: 방해 지속시간 배수, energyMul: 자연 에너지 충전 배수
+ // multi: 최대 targets기 동시 공격(단일 대상이면 focus배), 명중마다 curseRate 확률로 노쇠·역병·부패 부여
+ // revive: 최초 치명상 시 time초(실제) 빈사 후 최대 체력 hp배 회복·각성(r 안 적 stun초 기절, 이후 공속 +haste). 침묵 중 사망 시 미발동
+ // bloodSea: 이동하며 발밑에 피바다 장판 생성(적 둔화·지속피해, 아군 언데드·악마 가속). tax: 생존 중 초당(실제) 본부 체력 소모, 처치 시 본부 회복
+ // skill.seal: 에너지 100마다 1 전쟁 → 2 기근 → 3 죽음 인장 순환
+ beast:{name:'종말의 짐승',hp:1800,atk:85,cd:1.6,range:110,r:22,antiAir:true,siege:2,race:'demon',summon:true,value:1000,spellGuard:.5,tough:.5,energyMul:.6,
+  multi:{targets:3,focus:1.5,curseRate:.35,curseTime:5},
+  revive:{time:3,hp:.4,r:150,stun:2,haste:.35},
+  bloodSea:{r:75,time:5,every:1,dmg:12,slow:.75,allySpeed:1.25,allyHaste:1.2,dropEvery:1.4},
+  tax:{dps:18,killHeal:45,razeHeal:90},
+  skill:{gain:[7,11],seal:{r:145,warDmg:95,warTime:3,famineDmg:75,famineLeech:.5,famineFaith:60,famineMana:15,deathDmg:70,exec:.2}}},
  // 학회. chill: 맞은 적 유닛에게 빙결을 검(냉기 속성 피해). sear: 맞은 적 모두에게 화상을 입힘(화염 속성 피해). thaw: 빙결에 걸린 적에게 반드시 치명타를 주고 빙결을 풂
  adept:{name:'견습 법사',hp:70,atk:12,cd:1.65,range:110,col:'#ffe08a',shatter:{r:40,rate:.5,lag:.25}}, // shatter: 빙결이나 화상에 걸린 적에게는 반드시 치명타(빙결과 화상은 그대로 둠). 모든 치명타마다 투사체가 r(중심 사이 거리) 안의 다른 적 유닛에게 이어져, lag초 뒤 폭발해 rate배의 피해(치명타)를 줌
  // attune: 전장에 있는 동안 아군이 주문을 쓸 때마다 얻는 에너지. empower: 방어막 shield와, 죽을 때까지 유지되며 쌓이는 치명타 확률 crit(u.edge)을 얻음
@@ -207,7 +222,7 @@ const UNITS={
  pyro:{name:'작열의 마녀',hp:110,atk:40,cd:2.5,range:110,col:'#ff7a2e',siege:2,sparesBase:true,thaw:true,sear:true,splash:{r:40,atk:20},ember:'emberling'},
  // 작열의 마녀가 쓰러진 자리에서만 나옴. dart: seek 안의 가장 가까운 적 유닛이나 구조물, 본부로 speed배 빠르게 달려감. 닿거나 time초(PACE로 바뀌지 않는 실제 값)가 지나면 자폭 (battle.js의 dartStep)
  emberling:{name:'불의 정령',hp:50,atk:45,cd:1,range:8,r:9,blast:40,sear:true,magic:true,summon:true,value:40,dart:{speed:1.8,time:3,seek:260}},
- mirror:{name:'거울 환술사',hp:120,atk:15,cd:1.5,range:110,col:'#d9c8ff',skill:{start:100,gain:[20,30],mirror:{r:150,hp:80,time:8}}}, // mirror: r 안의 가까운 아군부터 환영을 만듦. 환영은 공격하지 않음
+ mirror:{name:'거울 환술사',hp:120,atk:18,cd:1.3,range:110,col:'#d9c8ff',skill:{start:100,gain:[20,30],mirror:{r:150,hp:80,time:8}}}, // mirror: r 안의 가까운 아군부터 환영을 만듦. 환영은 공격하지 않음
  // cycle: 공격할 때마다 차례로 쓰는 마법. targets: 함께 맞는 적의 수
  // cycle의 shield: 그 마법을 쓸 때 time초 동안 얻는 방어막(다시 얻으면 새로 채움). echo: 우리 진영이 마지막으로 쓴 주문을 1회용으로 만듦. gain은 5번쯤 공격하면 가득 차는 양
  archmage:{name:'대마법사',hp:350,atk:20,cd:2,range:120,r:13,cycle:[{atk:20,chill:true,col:'#8fe3ff'},{atk:60,thaw:true,sear:true,splash:{r:50,atk:30},col:'#ff7a2e'},{atk:40,targets:3,shield:{hp:300,time:6},col:'#ffe08a'}],skill:{gain:[15,18],echo:true}},
@@ -236,14 +251,14 @@ const BUILDINGS={
  // pool: 겨눈 적의 발밑으로 용암 덩이를 던져, 떨어진 곳에 반지름 r(넓은 가운데 길은 mid)의 작은 용암 웅덩이(S.hells의 lava)를 time초 동안 만듦. 떨어지는 순간 hit, 그 뒤로 every초마다 atk의 피해와 화상을 줌. pour: 던지기 시작해서 떨어지기까지의 시간(초). every와 pour는 PACE와 관계없는 실제 값
  furnace:{name:'전장 용광로',hp:450,atk:10,cd:4,range:160,ground:true,pool:{hit:36,r:22,mid:44,time:3,every:.5,pour:.6}},
  supply:{name:'보급고',hp:200,income:10}, // income: 매 턴 시작에 받는 골드
- engineer:{name:'공병대 기지',hp:100,baseHp:25}, // baseHp: 매 턴 시작에 늘려 주는 본부 체력(최대 체력도 함께)
+ engineer:{name:'공병대 기지',hp:90,baseHp:18}, // baseHp: 매 턴 시작에 늘려 주는 본부 체력(최대 체력도 함께)
  school:{name:'기사 학교',hp:250,drill:{r:150,from:'squire',to:'knight'}}, // drill: 같은 길의 r 안에 있는 아군 from이 들어오고, 다음 턴 시작에 to가 되어 출격
  smithy:{name:'대장간',hp:300,work:{r:150,from:'artisan',rate:.25}}, // work: 체력이 가득할 때 r 안의 아군 from 1명이 들어오고, 그 뒤로 매 턴 시작에 rate의 확률로 장인 아이템을 만듦
  wall:{name:'목책',hp:400,wall:true,low:true,thick:3}, // thick: 두께의 절반 (없으면 WALL_T). low: 낮아서 공중 유닛이 넘어감
  rampart:{name:'성벽',hp:1000,wall:true,armor:5}, // armor: 피해를 받을 때마다 줄어드는 양 (주문 포함)
  wardstone:{name:'결계석',hp:200,ward:60}, // ward: 결계를 만드는 곳까지의 거리 (길을 따라 앞쪽)
  barrier:{name:'결계',hp:350,wall:true,summon:true,mend:{after:8,hp:6}}, // 결계석이 만드는 설치물. 살 수 없음. mend: after초 동안 피해를 받지 않으면 1초마다 hp(평균)씩 회복 (둘 다 PACE로 바뀌지 않는 실제 값, game.js의 mendStep)
- prayer:{name:'기도실',hp:150,faith:15}, // faith: 매 턴 시작에 얻는 신앙심
+ prayer:{name:'기도실',hp:90,faith:7.5}, // faith: 매 턴 시작에 얻는 신앙심
  shepherd:{name:'목자의 탑',hp:250,flock:'crusader'}, // flock: 매 턴 시작에 가까운 길로 1명씩 내보내는 유닛
  altar:{name:'공양 제단',hp:250,offer:true}, // offer: 매 턴 시작에 가장 가까운 아군 유닛 1명을 처치
  // knell: 에너지(t.charge)가 100이 되면 range 안의 적 유닛을 모두 stun초 기절시킴. rate: 1초마다(실제 시간) 차는 에너지, death: range 안에서 유닛(어느 진영이든, 해골 병사와 환영 제외)이 죽을 때마다 차는 에너지 (faith.js의 bellStep)
@@ -257,19 +272,44 @@ const BUILDINGS={
  icespire:{name:'사랑의 금성',hp:400,atk:18,cd:1.5,range:160,orbit:true,nova:true,chill:true,dup:{time:1.5,rate:.3},star:{atk:23,hp:100}},
  // shove: 에너지(t.charge)가 100이 되고 범위 안에 지상 적이 3명 이상 모이거나 near 안에 들어오면 d만큼 밀어냄(대형 유닛은 big배). rate: 초당 충전(마나 low 이하이면 fast), rest: 같은 적이 다시 밀리지 않는 시간(실제 초)
  moon:{name:'밀어당김의 달',hp:250,range:160,shove:{d:100,rate:5,fast:8,low:25,rest:4,near:100,crowd:3,big:.5,speed:250}},
- manawell:{name:'마나 샘',hp:126,mana:[5,8],limit:3}, // mana: 매 턴 시작에 얻는 진영의 마나(이 범위에서 무작위)
+ manawell:{name:'마나 샘',hp:76,mana:[3,5],limit:6}, // mana: 매 턴 시작에 얻는 진영의 마나(이 범위에서 무작위)
  // mimic: 이미 지은 우리 행성 하나(천왕성, 해왕성 제외)의 능력을 흉내 냄. 값은 능력의 배수
  mercury:{name:'소통의 수성',hp:300,limit:1,mimic:{icespire:1,moon:1,crystal:.75,jupiter:.4,saturn:.4}},
  // vault: 매 턴 중첩 1(외곽 1.5), 최대 max, 라운드가 바뀌어도 유지. 꺼내면 중첩² x rate('황금 연성' 완료 시 gold). '연금 보장' 완료 시 중첩당 shield(최대 shieldMax) 보호막
  workshop:{name:'연금술 공방',hp:250,limit:3,vault:{max:8,rate:1.5,gold:3,shield:25,shieldMax:200}},
  jupiter:{name:'행운의 목성',hp:300,guard:{r:1200,hp:125}}, // guard: 매 턴 시작에 r 안의 아군 건물과 설치물(자신 포함)의 보호막(t.shield)을 hp로 채움. 겹치지 않음
- saturn:{name:'시련의 토성',hp:300,doom:{dmg:24,up:24,rise:.5,fall:.5}}, // doom: 매 턴 시작에 적 본부에 운석을 떨어뜨림. 피해는 dmg+up*중첩(t.stock)이고, 피해를 입힐 때마다 중첩 1. rise: 하늘로 쏘아 올리는 시간(초), fall: 본부에 떨어지는 시간(초)
+ saturn:{name:'시련의 토성',hp:300,doom:{dmg:20,up:20,rise:.5,fall:.5}}, // doom: 매 턴 시작에 적 본부에 운석을 떨어뜨림. 피해는 dmg+up*중첩(t.stock)이고, 피해를 입힐 때마다 중첩 1. rise: 하늘로 쏘아 올리는 시간(초), fall: 본부에 떨어지는 시간(초)
  // sun: 매 턴 시작에 내 본부(학회의 별탑)를 한 턴 동안 각성시킴(P.sun). 도중에 부서지거나 팔려도 그 턴 끝까지 유지. targets: 동시 타격 수, range: 추가 사거리, burn: 화상 부여
  uranus:{name:'변화의 천왕성',hp:300,sun:{targets:3,range:50,burn:true}},
  // tide: 매 턴 시작에 지상 적이 가장 많이 모인 길로 거대한 해일을 보냄(S.tides). dmg: 피해(저항 굴림), push: 밀어내는 거리, speed: 이동 속도, half: 파도 반폭(옆길 기준), depth: 진행 방향 판정 거리
  neptune:{name:'초월의 해왕성',hp:300,tide:{dmg:90,push:120,speed:520,half:48,depth:36}},
  runewall:{name:'룬 장벽',hp:500,wall:true,low:true,pulse:{dmg:60,deep:32,hit:6,cast:15},regrow:50,tap:1}, // pulse: 에너지(t.charge, 처음에는 가득 참)가 100이면, 공격한 적을 가운데로 길을 가로지르는 띠(길 방향으로 앞뒤 deep) 안의 적 유닛 모두에게 dmg를 주고 0이 됨. hit: 그 뒤 적에게 공격받을 때마다, cast: 이 진영이 주문을 쓸 때마다 차는 에너지 (game.js의 runePulse). regrow: 이 진영이 주문을 쓸 때마다 회복하는 체력(평균). tap: 적 유닛의 공격에 맞을 때마다 이 진영이 얻는 마나
 };
+// 가운데 작은 공터와 무적 포탑(고대 감시탑, forest.js). 윗길 거점 점령 시 wait초(실제) 뒤 그 진영 편으로 작동. 지상 전용, 무적(어그로·주문 제외)
+const MID_CLEARING={x:HALF,y:HALF,r:135};
+const OUTPOST={x:1065,y:1065,r:24,range:295,sight:300,cd:1.6,wait:5,slowTime:2,tiers:[
+ {targets:1,flat:9,pct:.03,slow:.15},   // 1라운드 (+50%)
+ {targets:3,flat:15,pct:.045,slow:.22}, // 2라운드 (+50%)
+ {targets:5,flat:24,pct:.075,slow:.30}  // 3라운드 (+50%)
+]};
+// 숲속 교역소 (forest.js): 좌상단 숲 중앙. 1라운드 1턴 시작 시 3칸 개점, 매 턴 시작마다 각 칸 50% 확률로 교체/재입고. 가운데 거점 점령 시 -30% 할인
+const MARKET_AT={x:495,y:495,r:44,slots:3,discount:.3,swapRate:.5};
+const MARKET_ITEMS={
+ m_flare:{name:'정찰 신호탄',cost:50,spell:true,cat:'주문'},
+ m_ward:{name:'작은 방어막 부적',cost:60,spell:true,cat:'주문'},
+ m_gust:{name:'바람 주머니',cost:60,spell:true,cat:'주문'},
+ m_cleanse:{name:'정화의 향로',cost:50,spell:true,cat:'주문'},
+ m_duel:{name:'결투의 비약',cost:60,spell:true,cat:'주문'},
+ m_drop:{name:'현장 용병 소집',cost:70,spell:true,cat:'주문'},
+ m_drain:{name:'기력 교란탄',cost:60,spell:true,cat:'주문'},
+ m_horn:{name:'행군 피리',cost:60,cat:'버프',time:20,speed:.1},
+ m_bell:{name:'작은 활력 종',cost:60,cat:'버프',energy:18},
+ m_scaffold:{name:'긴급 비계 보강',cost:50,cat:'건설',boost:.3,brace:6},
+ m_repair:{name:'성벽 보수재',cost:70,cat:'회복',base:110,rate:.15},
+ m_bond:{name:'단기 교역 어음',cost:60,cat:'경제',turns:3,payout:80},
+ m_ink:{name:'비술 잉크',cost:50,cat:'주문'}
+};
+const MARKET_KINDS=Object.keys(MARKET_ITEMS);
 // single: 범위 안에서 가장 가까운 아군 1명에게만 쓰는 주문
 // 주문. cd는 다시 쓸 수 있을 때까지의 턴 수(학회의 주문은 cd 대신 mana: 쓸 때마다 드는 진영의 마나), r은 범위, ally는 아군 유닛에게 쓰는 주문
 // 전술: 사지 않아도 처음부터 가지고 있고 재사용 대기가 없음. 가진 세력은 NATIONS의 tactics에 적음
@@ -288,7 +328,7 @@ const ELEMENTS={fire:{name:'화염',col:'#ff9d5c'},ice:{name:'냉기',col:'#8fe3
 const SPELLS={
  fire:{name:'화염구',mana:15,el:'fire',r:55,dmg:35,raze:56,vsChill:2,fall:2,sight:true, // fall: 떨어지는 데 걸리는 시간(초). 땅에 닿을 때 피해를 줌. raze: 건물과 본부에 주는 피해. vsChill: 빙결에 걸린 적에게 주는 피해 배수. sight: 떨어질 때까지 시야가 이어져야 함
 line:'#ffd27a',fill:'#ff9d2e99'},
- rush:{name:'전력 질주',uses:4,r:100,ally:true,time:4,speed:1.5,line:'#a8ffb0',fill:'#4fdc6a66'},
+ rush:{name:'전력 질주',uses:4,r:100,ally:true,time:6,speed:2,line:'#a8ffb0',fill:'#4fdc6a66'}, // 효과 중 기절, 속박, 빙결 감속 무시(저지 불가)
  // 돌격 진형: time초(실제 값) 동안 기본 공격력이 근접 유닛은 +atk.near, 원거리 유닛은 +atk.far (game.js의 atkOf)
   charge:{name:'돌격 진형',uses:3,r:100,ally:true,time:6/PACE,atk:{near:4,far:6},line:'#ffe45c',fill:'#ffe45c55'},
   // 걸린 유닛은 alone 안에 다른 아군 유닛이 없는 동안 받는 피해 x guard, 준 피해의 drain만큼 회복. 죽을 때까지 유지
@@ -308,15 +348,17 @@ line:'#ffd27a',fill:'#ff9d2e99'},
  banish:{name:'축복 : 퇴치',uses:5,r:100,bless:true,dmg:110,rate:.3,stun:3,line:'#fff8d0',fill:'#ffe9a077'},
  // 범위 안의 적 스킬 영역과 주문 영역을 없애고, time초 동안 상대가 주문을 쓸 수 없는 영역(S.nulls)을 남김
  // 범위 안의 적 유닛의 방어막도 없앰. magic: 영역이 남아 있는 동안 그 안에 있는 적 마법생물(UNITS의 magic)이 받는 피해의 배수
- nullify:{name:'무효화',uses:2,r:160,time:10,magic:1.25,line:'#e4ecff',fill:'#8fa3c855'},
+ nullify:{name:'무효화',uses:2,r:160,time:10/PACE,magic:1.25,line:'#e4ecff',fill:'#8fa3c855'},
  // cap: 한 번에 되살리는 가장 많은 수 (가운데에서 가까운 무덤부터)
  raise:{name:'저주 : 되살리기',uses:3,curse:true,r:50,delay:10/PACE,graves:1,cap:6,toll:100,line:'#b48cff',fill:'#7a4fc066'},
  // foe: 범위 안에서 가장 가까운, 보이는 적 1명(unit) 또는 건물 1개(building)에게만 씀. any는 유닛, 건물, 설치물 중 하나. toll: 쓸 때 소모되는 내 본부의 체력
- wither:{name:'저주 : 노쇠',uses:4,curse:true,r:60,foe:'unit',toll:100,time:6,weak:.5,line:'#c58bff',fill:'#6a3f9066'}, // weak: 이동 속도와 공격력 배수
+ wither:{name:'저주 : 노쇠',uses:4,curse:true,r:60,foe:'unit',toll:100,time:10,weak:.5,fragile:1.4,line:'#c58bff',fill:'#6a3f9066'}, // weak: 이동 속도와 공격력 배수, fragile: 받는 피해 배수
  rot:{name:'저주 : 부패',uses:3,curse:true,r:60,foe:'building',toll:100,time:6,weak:1.4,line:'#a8c04a',fill:'#6f803066'}, // weak: 받는 피해 배수
- // 역병: time초 동안 every초마다 dmg(이동할 수 없는 동안에는 x held). 걸린 채 죽으면 jump(중심 사이 거리) 안의 다른 적 spread명에게 옮고, 옮은 것은 모두 hops번까지만 이어짐 (faith.js의 plagueSpread)
- plague:{name:'저주 : 역병',uses:3,curse:true,r:60,foe:'unit',toll:100,time:8/PACE,every:1/PACE,dmg:8,held:1.5,hops:2,spread:2,jump:60,line:'#b5d86a',fill:'#5a7a2a33'},
+ // 역병: time초 동안 every초마다 dmg(이동할 수 없는 동안에는 x held). 걸린 채 죽으면 반경 blast 안에 boom의 폭발 피해를 주고, jump 안의 다른 적 spread명에게 옮음(hops번까지). 폭발로 역병 걸린 적이 쓰러지면 연쇄 폭발 (faith.js의 plagueSpread)
+ plague:{name:'저주 : 역병',uses:3,curse:true,r:60,foe:'unit',toll:100,time:8/PACE,every:1/PACE,dmg:8,held:1.5,boom:35,blast:70,hops:3,spread:2,jump:70,line:'#b5d86a',fill:'#5a7a2a33'},
  sacrifice:{name:'저주 : 희생',uses:8,curse:true,r:60,ally:true,single:true,faith:[10,20,30],line:'#ff6b6b',fill:'#a0202055'}, // 체력이 가득 찬 아군만. faith: 제물의 티어(1, 2, 3)마다 얻는 신앙심. 티어가 없는 유닛(해골 병사)은 1티어로 침
+ // 영혼 수확: delay초 뒤 time초 동안 남는 영역(S.hells의 reap). 안에서 유닛이 쓰러지면 본부 체력을 base만큼(해골 병사는 절반) 회복. 한 번에 cap까지
+ reap:{name:'저주 : 영혼 수확',uses:3,curse:true,r:110,delay:5/PACE,time:8,base:25,cap:500,toll:100,line:'#e05a7a',fill:'#6a183055'},
  dream:{name:'계시몽',uses:2,r:90,time:TURN,line:'#9fd0ff',fill:'#5f7fd866'}, // time: 잠드는 시간(초)
  // 침묵: time초 동안 적 유닛 1명이 스킬을 쓰지 못하고 고유한 특성도 사라짐 (u.hush, game.js의 traitOf)
  hush:{name:'침묵',uses:5,r:60,foe:'unit',time:8,line:'#cfd8ea',fill:'#5a678866'},
@@ -330,12 +372,12 @@ line:'#ffd27a',fill:'#ff9d2e99'},
  ignite:{name:'점화',mana:5,el:'fire',r:60,ally:true,single:true,time:6,line:'#ffb03a',fill:'#ff7a2e55'},
  // 눈보라: time초 동안 남는 영역(S.hells의 ice). every초마다 적 유닛과 구조물에게 dmg와 빙결
  // master: '냉기 통달'을 완료하면 바뀌는 이름, 티어, 설명. root: 쓰는 순간 범위 안의 적 유닛이 속박되는 시간(초. 움직이지 못하지만 공격은 함), time: 순간 결빙의 시간(초)
- blizzard:{name:'눈보라',mana:12,el:'ice',r:85,time:10,every:1,dmg:3,master:{name:'숙련된 눈보라',tier:2,root:3},line:'#dff9ff',fill:'#8fe3ff66'},
+ blizzard:{name:'눈보라',mana:12,el:'ice',r:85,time:10/PACE,every:1/PACE,dmg:3,master:{name:'숙련된 눈보라',tier:2,root:3},line:'#dff9ff',fill:'#8fe3ff66'},
  chain:{name:'연쇄 번개',mana:25,el:'arcane',r:80,dmg:40,grow:15,max:100,jump:90,line:'#a6ccff',fill:'#5560ff33'}, // r 안의 첫 적에게서 jump 안의 다음 적으로, 닿는 적이 없을 때까지 번짐(수 제한 없음). dmg: 첫 적의 피해, grow: 번질 때마다 늘어나는 피해, max: 가장 큰 피해
  freeze:{name:'순간 결빙',mana:5,el:'ice',r:60,foe:'unit',time:6,master:{name:'숙련된 순간 결빙',tier:2,time:10},line:'#dff9ff',fill:'#8fe3ff66'}, // time: 빙결과 기절 시간(초)
- bolt:{name:'마나탄',mana:7,el:'arcane',r:60,foe:'any',blast:40,dmg:6,heatMax:4,siphon:{time:1.5,mana:5},fall:1,line:'#d9c8ff',fill:'#b48cff55'}, // 고른 대상을 따라가 fall초 뒤 맞음. blast: 대상에게서 이 거리 안의 다른 적 유닛도 모두 같은 피해를 받음. heatMax: 피해가 2배로 커지는 과부하 횟수의 상한. siphon: 맞은 적 유닛이 time초 안에 죽으면 마나 회복 (battle.js의 siphonMana)
+ bolt:{name:'마나탄',mana:7,el:'arcane',r:60,foe:'any',blast:40,dmg:8,heatMax:4,siphon:{time:1.5,mana:5},fall:1,line:'#d9c8ff',fill:'#b48cff55'}, // 고른 대상을 따라가 fall초 뒤 맞음. blast: 대상에게서 이 거리 안의 다른 적 유닛도 모두 같은 피해를 받음. heatMax: 피해가 2배로 커지는 과부하 횟수의 상한. siphon: 맞은 적 유닛이 time초 안에 죽으면 마나 회복 (battle.js의 siphonMana)
  push:{name:'공간 이동',mana:20,el:'arcane',r:80,ally:true,delay:3,line:'#d9c8ff',fill:'#b48cff66'}, // 고른 아군 유닛이 delay초 뒤 다른 길의 같은 비율 위치로 옮겨 감
- haste:{name:'시간 가속',mana:10,el:'arcane',r:60,ally:true,single:true,time:6,rate:2,line:'#d9c8ff',fill:'#8f7bff55'}, // 아군 1명의 이동 속도, 공격 속도, 저절로 차는 에너지에 rate를 곱함
+ haste:{name:'시간 가속',mana:12,el:'arcane',r:80,ally:true,most:4,towerMost:1,time:5,rate:1.6,line:'#d9c8ff',fill:'#8f7bff55'}, // 범위 안의 가까운 아군 most명과 건물 towerMost개까지의 속도(이동, 공격, 에너지 충전, 고리 회전)에 rate를 곱함
  portal:{name:'차원문',mana:5,el:'arcane',r:60,line:'#d9c8ff',fill:'#7a5fd077'}, // 다음 턴에 그 길의 유닛이, 그 길에서 가장 멀리 나아간 아군이 있는 곳에서 출격. r: 고른 곳에서 길까지의 최대 거리
  decoy:{name:'허상 부대',mana:10,el:'arcane',r:60,count:4,hp:40,time:25/PACE,line:'#d9c8ff',fill:'#b48cff55'}, // 고른 길의 본부 앞에서 공격하지 않는 환영 count명이 나와 time초 동안 전진 (skill.js의 sendDecoys)
  // 천체 관측 (orb.js): 은신한 구체가 고른 곳까지 길을 따라가 머물며 r 안을 밝힘. 파괴되면 그 자리를 hold초(실제 값) 동안 더 밝힘
@@ -345,6 +387,14 @@ line:'#ffd27a',fill:'#ff9d2e99'},
  surge:{name:'마력 폭주',count:4,r:0,line:'#9fb8ff',fill:'#5a6cff55'}, // 초월의 해왕성이 만드는 1회용 주문. 살 수 없음. 다음에 쓰는 주문 count종의 마나가 0 (S.p[side].free)
  forge:{name:'골렘 창조',mana:15,el:'arcane',r:130,ally:true,unit:'giantgolem',line:'#ffd27a',fill:'#c99b7866'}, // 범위 안의 아군 골렘을 모두 소모해 unit 하나로 합침
  meteor:{name:'유성 낙하',mana:65,el:'fire',r:110,dmg:200,fall:2,sparesBase:true,line:'#ff9d2e',fill:'#ff5a1e77'},
+ // 숲속 교역소 1회용 주문 (market: true. 시간은 모두 실제 초이며 5종류 제한과 세력 퀘스트에 세지 않음)
+ m_flare:{name:'정찰 신호탄',market:true,r:260,time:15,line:'#ffe08a',fill:'#ffe08a44'},
+ m_ward:{name:'작은 방어막 부적',market:true,ally:true,r:80,most:3,shield:25,time:6,line:'#bfeaff',fill:'#7cc4f055'},
+ m_gust:{name:'바람 주머니',market:true,r:75,shove:55,line:'#c9f3ff',fill:'#8fe3ff44'},
+ m_cleanse:{name:'정화의 향로',market:true,ally:true,r:130,line:'#fff3b0',fill:'#fff3b044'},
+ m_duel:{name:'결투의 비약',market:true,ally:true,single:true,r:60,hits:3,line:'#ffb03a',fill:'#ffb03a55'},
+ m_drop:{name:'현장 용병 소집',market:true,r:60,needSight:true,fall:1.5,unit:'fang',line:'#ffe08a',fill:'#ff9d2e55'},
+ m_drain:{name:'기력 교란탄',market:true,r:80,most:3,drain:25,line:'#d9b8ff',fill:'#9f7be055'},
 };
 // 장인 아이템 (craft.js): 대기 칸에서 끌어다 배치한 유닛에게 줌. 유닛마다 ITEM_MAX개까지이고, 같은 것을 겹치면 효과가 더해짐
 // drain: 기본 공격의 생명력 흡수, hp: 최대 체력, energy: 에너지 획득량, crit: 치명타 확률
@@ -357,15 +407,16 @@ const ITEMS={
  itemstaff:{name:'장인의 지팡이',energy:.3},
  itembow:{name:'장인의 활',crit:.15}
 };
-// 외곽 수입: 본부 중심에서 r보다 먼 수입 건물(income, bank, vault, mana, faith)은 매 턴 얻는 것이 k배 (board.js의 remote, yieldOf). r은 본부의 사거리(200, PACE 적용 뒤 239)보다 멀어 본부가 지켜 주지 못함
-const OUTSKIRT={r:300,k:1.5},earner=k=>{const b=BUILDINGS[k];return!!b&&!!(b.income||b.bank||b.vault||b.mana||b.faith)};
+// 외곽 효과: 본부 중심에서 r보다 먼 매 턴 이득 건물(보급고, 공병대 기지, 대장간, 기도실, 목자의 탑, 마나 샘, 연금술 공방, 목성, 토성, 천왕성, 해왕성)은 매 턴 효과가 k배 (board.js의 remote, yieldOf). r은 본부의 사거리(200, PACE 적용 뒤 239)보다 멀어 본부가 지켜 주지 못함
+const OUTSKIRT={r:300,k:1.5},earner=k=>{const b=BUILDINGS[k];return!!b&&!!(b.income||b.bank||b.vault||b.mana||b.faith||b.baseHp||b.work||b.flock||b.guard||b.doom||b.sun||b.tide)};
 const ROAD_W=43; // 옆길 너비의 절반 (그리기용. 유닛의 배치 범위, 설치물의 너비, 덤불의 자리도 이것에 맞춰 둠)
 // 가운데 길은 옆길보다 넓음. laneK: 길 너비에 비례하는 것에 곱하는 값, laneMore: 길 옆에 서는 것이 길 가운데에서 더 떨어지는 거리
 const MID_K=1.75,laneK=l=>l===1?MID_K:1,laneMore=l=>ROAD_W*(laneK(l)-1);
 // 가운데 길 옆의 건물은 길에서 더 떨어져 서므로, 사거리와 시야, 유닛이 드나들거나 수리하거나 노리는 거리도 그만큼 늘어남(PACE와 관계없는 실제 값). 설치물(dir)과 본부는 제외
 // 건물의 사거리는 BUILDINGS의 range를 바로 쓰지 말고 rangeOf로 구할 것.
 const MID_REACH=22,reachMore=t=>t&&t.lane===1&&!t.dir&&!t.base?MID_REACH:0,mimicKind=b=>b&&b.kind=='mercury'&&b.as||b?.kind;
-const rangeOf=b=>{if(b.base){const r=BASE_GUN.range+(S.p[b.side].sun?BUILDINGS.uranus.sun.range:0);return S.p[b.side].eye>0?Math.max(r,TROVE.cards.dEye.r):r}const st=BUILDINGS[mimicKind(b)];return st.bomb?.r||(st.range?st.range+reachMore(b):0)};
+const sunOf=side=>{const k=S.p[side]?.sun;if(!k)return null;const s=BUILDINGS.uranus.sun;return{targets:Math.round(s.targets*k),range:Math.round(s.range*k),burn:s.burn}};
+const rangeOf=b=>{if(b.base){const sun=sunOf(b.side),r=BASE_GUN.range+(sun?sun.range:0);return S.p[b.side].eye>0?Math.max(r,TROVE.cards.dEye.r):r}const st=BUILDINGS[mimicKind(b)];return st.bomb?.r||st.mendAura?.r||(st.range?st.range+reachMore(b):0)};
 const flagSpot=q=>{const k=44+laneMore(q.lane)/2;return{x:q.x-k,y:q.y-k}}; // 길목 거점의 깃발이 서는 곳. 넓은 가운데 길을 가리지 않게 더 떨어짐
 const WALL_W=46,WALL_T=8; // 설치물 너비와 두께의 절반. 너비는 laneK를 곱하고, 두께는 wallT로 구할 것
 const wallT=t=>BUILDINGS[t.kind].thick||WALL_T;
@@ -384,7 +435,7 @@ const CHILL={time:3,move:.7,slow:.8}; // 빙결: 지속 시간(초), 이동 속�
 const BURN={time:3,dmg:5,raze:10,vsChill:2,heal:.5};
 const EMBER={dmg:10,r:60}; // '화염 숙련'의 보상: 화상이 끝날 때의 폭발 피해와 범위
 const FROST={mana:.8,rate:.1,stun:1}; // '냉기 통달'의 보상: 냉기 주문의 마나 배수, 적 유닛을 빙결시킬 때 기절시킬 확률과 시간(초)
-const ARCANA={decoy:6,twin:.5}; // '비전 연마'의 보상: 허상 부대의 환영 수, 거울 환술사가 환영을 1기 대신 2기 만들 확률
+const ARCANA={decoy:6,twin:.5,burst:{dmg:22,r:65}}; // '비전 연마'의 보상: 허상 부대의 환영 수, 거울 환술사가 환영을 1기 대신 2기 만들 확률, 파괴된 환영의 비전 폭발 피해와 반경
 const HIT_SLOW={time:.3,move:.5,every:1}; // 공격받은 유닛이 잠깐 느려지는 시간(실제 초)과 이동 속도 배수. 여럿에게 맞아도 every초(실제)에 한 번만
 const MANA_FLOW={below:50,mana:10}; // '마나 순환'의 보상: 턴이 시작될 때 마나가 below 이하이면 더 얻는 마나
 const CRIT_BOOST=1.25; // '주문 극대화'의 보상: 치명타 피해에 곱하는 값
@@ -397,6 +448,7 @@ const CONDENSE={spells:10,mana:150}; // '마나 압축'의 보상: 늘어난 주
 const MARCH_SPEED=2; // 마지막 턴에 한쪽이 전멸하고 남은 유닛이 이동만 할 때의 배속 (고른 배속에 곱함)
 const BASE_GUN={atk:80,cd:1,range:200}; // 본부의 공격. 사거리는 투석기가 본부를 때리는 거리(중심 사이 184)보다 길어야 함
 const BASE_GUARD=[1,.67,.5]; // 라운드마다 본부가 받는 피해에 곱하는 값. 저주를 쓸 때처럼 스스로 소모하는 체력에는 적용되지 않음
+const BASE_FLANK=.15; // 본부 양면 포위 보너스: 서로 다른 2개 이상의 길에서 적 유닛이 동시에 본부를 공격 중이면 본부가 받는 피해 증가 비율
 // 본부 방벽: round라운드까지, 한 턴에 본부가 cap보다 많은 피해를 받으면 넘은 피해는 left배만 받음. 넘는 순간 공격한 쪽은 gold(매 턴 less씩 줄어듦)를 벌고 다음 라운드 준비 시간에 받음
 const AEGIS={round:1,cap:250,left:.2,gold:130,less:10};
 const GOHOME=10; // 1, 2라운드의 마지막 턴에 유닛이 본부를 이만큼(실제 초) 공격하면 철수
@@ -435,14 +487,14 @@ const VISION={base:320,building:230,unit:200};
  // 멀리서 쏘는 이점(근접 거리 near까지 다가오는 동안 쏘는 횟수)이 그대로이도록 사거리를 늘림
  const farther=(range,near)=>Math.round(near+(range-near)*PACE);
  for(const u of Object.values(UNITS)){
-  slow(u,'cd','bush');slow(u.shatter,'lag');slow(u.star,'every');u.cycle?.forEach(m=>slow(m.shield,'time'));
+  slow(u,'cd','bush');slow(u.shatter,'lag');slow(u.star,'every');slow(u.multi,'curseTime');slow(u.revive,'stun');slow(u.bloodSea,'time','every');u.cycle?.forEach(m=>slow(m.shield,'time'));
   const more=u.range>8?farther(u.range,8)-u.range:0,skills=Object.values(u.skill||{}).filter(s=>s&&typeof s=='object'&&!Array.isArray(s));u.range+=more;
-  for(const s of skills){slow(s,'time','every');if(more)for(const k of['r','len'])if(s[k])s[k]+=more}} // 뒤로 물러선 만큼 스킬도 앞의 아군과 적에게 닿게
+  for(const s of skills){slow(s,'time','every','warTime');if(more)for(const k of['r','len'])if(s[k])s[k]+=more}} // 뒤로 물러선 만큼 스킬도 앞의 아군과 적에게 닿게
  for(const b of Object.values(BUILDINGS)){
-  slow(b,'cd','stun');slow(b.pool,'time');slow(b.dup,'time'); // 용암의 피해 간격은 그대로: 걸어서 지나가는 적이 용암에 머무는 시간은 늘지 않으므로
+  slow(b,'cd','stun');slow(b.pool,'time');slow(b.dup,'time');slow(b.mendAura,'every'); // 용암의 피해 간격은 그대로: 걸어서 지나가는 적이 용암에 머무는 시간은 늘지 않으므로
   if(b.range){const n=farther(b.range,41);b.range=b.range>VISION.building?n:Math.min(n,VISION.building)}} // 41: 건물에 붙은 근접 유닛까지의 거리. 대포 말고는 시야 밖까지 쏘지 않음
- for(const k in SPELLS){const s=SPELLS[k];if(k!='dream')slow(s,'time');slow(s,'every','stun');slow(s.siphon,'time');slow(s.master,'root','time');if(['heal','sanctum','raise'].includes(k))slow(s,'delay')}
- slow(MIRACLES.genesis,'delay');slow(MIRACLES.undying,'time');slow(CHILL,'time');slow(BURN,'time');slow(FROST,'stun');
+ for(const k in SPELLS){const s=SPELLS[k];if(s.market)continue;if(k!='dream')slow(s,'time');slow(s,'every','stun');slow(s.siphon,'time');slow(s.master,'root','time');if(['heal','sanctum','raise','reap'].includes(k))slow(s,'delay')}
+ slow(MIRACLES.genesis,'delay');slow(MIRACLES.revive,'delay');slow(MIRACLES.undying,'time');slow(CHILL,'time');slow(BURN,'time');slow(FROST,'stun');
  slow(VEIL,'again','quick','ambush');slow(PREY,'time');slow(BUSH,'after');slow(BASE_GUN,'cd');slow(DRAGON,'cd');for(const s of Object.values(GNAWER.stats))slow(s,'cd');ENERGY.regen/=PACE;
  BASE_GUN.range=farther(BASE_GUN.range,69);DRAGON.range=farther(DRAGON.range,8); // 69: 본부에 붙은 근접 유닛까지의 거리
 }

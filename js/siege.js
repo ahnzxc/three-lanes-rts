@@ -31,7 +31,7 @@ function volley(u,tg){
 // 왕립 거포: 척후병이 표시한 적 건물 중 가장 가까운 것을 쏨. 안개 속에서 이미 사라진 건물이어도 표시가 남아 있으면 쏘고, 떨어진 뒤에 표시를 지움
 function bombStep(towers,dt){
  for(const b of towers){const g=BUILDINGS[b.kind].bomb;if(!g||!built(b)||b.numb>0)continue;
-  b.cd=Math.max(0,b.cd-dt);if(b.cd>1e-6)continue;
+  b.cd=Math.max(0,b.cd-dt*towerRate(b));if(b.cd>1e-6)continue;
   const e=S.p[b.side].spied.filter(e=>dist(e,b)<=rangeOf(b)).sort((p,q)=>dist(p,b)-dist(q,b))[0];if(!e){b.aim=null;continue}
   b.cd=g.every;b.aim={x:e.x,y:e.y,hp:1};S.shells.push({b,side:b.side,id:e.id,x:e.x,y:e.y,dmg:g.dmg,t:g.fall});
   // 쏜 자리와 떨어질 자리의 이펙트를 나눔: 상대는 맞을 건물만 보이고, 거포가 어디 있는지는 시야 안일 때만 알 수 있음

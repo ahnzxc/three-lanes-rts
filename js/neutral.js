@@ -57,7 +57,8 @@ const almsMost=side=>S.p[side].quests.pilgrimway?.done?QUESTS.pilgrimway.most:UN
 function pilgrimage(u){
  const a=traitOf(u,'alms'),P=S.p[u.side];if(!a||u.alms)return;
  u.alms=true;const full=(P.alms||0)>=almsMost(u.side);questStep(u.side,(g,n)=>g.type=='alms'?n+1:n);if(full)return; // 완료시킨 순례자까지는 예전 인원으로 판정
- P.alms=(P.alms||0)+1;P.gold+=a.gold;gainFaith(u.side,a.faith);S.fx.push({side:u.side,x:u.x,y:u.y+26,text:'순례 +'+a.gold+'G · 신앙심 +'+a.faith,col:'#fff3b0',life:1});
+ const forb=hasForbidden(u.side);
+ P.alms=(P.alms||0)+1;P.gold+=a.gold;gainFaith(u.side,a.faith);S.fx.push({side:u.side,x:u.x,y:u.y+26,text:'순례 +'+a.gold+'G · '+(forb?'죄악 +':'신앙심 +')+a.faith,col:forb?'#d94b6b':'#fff3b0',life:1});
 }
 // 선교의 계시를 완료할 때마다 커지는 거점의 골드. 상대가 완료한 횟수는 알 수 없으므로 지도의 글자(postLabel)에는 내 것만 반영
 const postBoost=side=>1+BOON.post*boon(side,'mission');
@@ -76,8 +77,8 @@ function lootPost(i,side,was){
  const n=Math.round(q.gold*postRun(was,i)*postBoost(side));p.looted[side]=now;S.p[side].gold+=n;return n}
 function takePost(i,side){
  const p=S.posts[i],q=POSTS[i],was=p.owner;if(was===side)return;
- p.owner=side;const got=lootPost(i,side,was);S.fx.push({side,x:q.x,y:q.y,text:got?`탈환! +${got}G`:'점령!',col:'#ffe08a',life:1});
- tell(side,q.name+(got?`을 빼앗아 탈환 보상으로 ${got}골드를 받았습니다! `:'을 차지했습니다! ')+(q.climb?`다음 턴 시작에 ${postGold(side,i)}골드를 받고, 이어서 받을 때마다 더 많이 받습니다.`:`매 턴 시작마다 ${postGold(side,i)}골드를 받습니다.`));
+ p.owner=side;if(i===0)turretShift(side);const got=lootPost(i,side,was);S.fx.push({side,x:q.x,y:q.y,text:got?`탈환! +${got}G`:'점령!',col:'#ffe08a',life:1});
+ tell(side,q.name+(got?`을 빼앗아 탈환 보상으로 ${got}골드를 받았습니다! `:'을 차지했습니다! ')+(i===0?`고대 감시탑이 ${OUTPOST.wait}초 뒤 우리 편으로 가동됩니다. `:'숲속 교역소에서 30% 할인을 받습니다. ')+(q.climb?`다음 턴 시작에 ${postGold(side,i)}골드를 받고, 이어서 받을 때마다 더 많이 받습니다.`:`매 턴 시작마다 ${postGold(side,i)}골드를 받습니다.`));
  if(was!==null){tell(was,q.name+'을 빼앗겼습니다.'+(got?` 상대가 탈환 보상으로 ${got}골드를 받았습니다.`:''));questLost(was,i)}
 }
 

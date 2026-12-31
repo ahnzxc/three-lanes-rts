@@ -4,8 +4,9 @@ if(!window.THREE)throw new Error('three') // 3D 라이브러리가 없으면 여
 // 상대 유닛은 환영인지 짐작할 수 없게 체력을 비율로만 보여 주고, 화면에서 알 수 없는 것(치명타 확률, 마차의 병사 등)은 적지 않음
 let viewed=null; // 보고 있는 것 (S.units나 내 roster의 유닛, 건물, 본부)
 const isSite=o=>!!o.base||!!BUILDINGS[o.kind]; // 건물, 설치물, 본부
+const isLand=o=>!!o&&!!o.landmark; // 숲속 교역소, 고대 감시탑(무적 포탑)
 const waiting=u=>S.p[0].roster.includes(u); // 배치하고 출격을 기다리는 유닛
-const viewOk=u=>u.base?S.p[u.side].base===u:isSite(u)?S.p[u.side].towers.includes(u)&&u.hp>0&&(u.lane!==null?!u.side||seenBy(eyes(0),u):!u.side&&u.ghost):waiting(u)?u.lane!==null&&!u.ride:S.units.includes(u)&&u.hp>0&&(!u.side||seenBy(eyes(0),u));
+const viewOk=u=>isLand(u)?true:u.base?S.p[u.side].base===u:isSite(u)?S.p[u.side].towers.includes(u)&&u.hp>0&&(u.lane!==null?!u.side||seenBy(eyes(0),u):!u.side&&u.ghost):waiting(u)?u.lane!==null&&!u.ride:S.units.includes(u)&&u.hp>0&&(!u.side||seenBy(eyes(0),u));
 function viewUnit(u){viewed=u||null}
 // 화면 위치 q에서 가장 가까운 전장의 유닛 {u, d} (없으면 null)
 function unitAt(q){
@@ -30,8 +31,15 @@ function siteAt(q){
  if(!best)for(const P of S.p){test(P.base,0,2.6,62);if(best){best.d=1e9;break}}
  return best;
 }
-// 화면 위치 q에서 정보를 볼 것. 겹치면 유닛을 먼저 고르되, 건물의 한가운데를 눌렀으면 건물
-function lookAt(q){const u=unitAt(q),t=siteAt(q);return u&&(!t||u.d<=t.d+6)?u:t}
+// 화면 위치 q에 있는 숲 랜드마크 (숲속 교역소, 고대 감시탑)
+function landmarkAt(q){
+ const hit=(o,rad,h)=>{const a=scr(o.x,o.y,0),b=scr(o.x,o.y,h),w=Math.max(16,scr(o.x+rad,o.y).x-a.x),k=Math.max(0,Math.min(1,(a.y-q.y)/(a.y-b.y||1))),d=Math.hypot(q.x-a.x-(b.x-a.x)*k,q.y-a.y-(b.y-a.y)*k);return d<=w?d:1e9};
+ const dm=hit(MARKET_AT,62,1.5);if(dm<1e9)return{u:{landmark:'market',x:MARKET_AT.x,y:MARKET_AT.y},d:dm};
+ const dp=hit(OUTPOST,42,2.4);if(dp<1e9)return{u:{landmark:'turret',x:OUTPOST.x,y:OUTPOST.y},d:dp};
+ return null;
+}
+// 화면 위치 q에서 정보를 볼 것. 겹치면 유닛을 먼저 고르되, 건물의 한가운데를 눌렀으면 건물. 없으면 숲 랜드마크
+function lookAt(q){const u=unitAt(q),t=siteAt(q);return u&&(!t||u.d<=t.d+6)?u:t||landmarkAt(q)}
 
 // 초상화: 유닛의 모형을 따로 한 번 그려 그림으로 저장해 둠
 const FACE=224,faces={},studio=new T.Scene(),shotCam=new T.PerspectiveCamera(24,1,.1,100);let faceRT=null;
@@ -79,7 +87,7 @@ function viewStats(u){
 // 상대의 것은 보이지 않는 지휘관이나, 상대가 차지한 줄 모르는 거점의 효과를 빼고 셈
 const auraOn=u=>S.units.some(c=>c.aura>0&&c.side==u.side&&c.hp>0&&(!c.side||seenBy(eyes(0),c))&&dist(c,u)<=UNITS[c.kind].skill.aura.r);
 const hillOn=u=>hillTempo(u)>1&&(!u.side||POSTS.some((q,i)=>S.posts[i].known[0]===1&&dist(q,u)<=QUESTS.hillking.rally.r));
-const viewTempo=u=>(u.chill>0?CHILL.slow:1)*(u.haste>0?SPELLS.haste.rate:1)*(auraOn(u)?1+UNITS.commander.skill.aura.haste:1)*(hillOn(u)?hillTempo(u):1);
+const viewTempo=u=>(u.chill>0&&!(u.rush>0)?CHILL.slow:1)*(u.haste>0?SPELLS.haste.rate:1)*(auraOn(u)?1+UNITS.commander.skill.aura.haste:1)*(hillOn(u)?hillTempo(u):1)*(u.reborn===2?1+UNITS.beast.revive.haste:1)*(inBloodSea(u,true)?UNITS.beast.bloodSea.allyHaste:1);
 // 걸려 있는 효과: [이름, 종류(good, bad, 그 밖은 빈 글), 남은 시간]. 새 효과를 만들면 여기에도 추가할 것
 // PvP의 참가자는 걸렸는지만 받으므로(값이 1) 남은 시간을 적지 않음
 const VIEW_FX=[
@@ -91,59 +99,77 @@ function viewFx(u){
  add(st.stack&&P.stacks>0,'스택','good',P.stacks);add(u.rage>0,'공격력','good','+'+u.rage);add(u.edge>0,'강화','good',st.skill?.empower&&Math.round(u.edge/st.skill.empower.crit));add(u.count>0,'합친 골렘','good',u.count);
  (u.items||[]).forEach(o=>add(true,nameOf(o.kind),'gear'));
  add(u.solo,'일당백','good',lone(u)?'':'쉬는 중');add(auraOn(u),'지휘 오라','good');add(hillOn(u),'언덕의 왕','good');add(P.blood>0,'용의 피','good');add(u.runed,'룬 충전','good');
+ add(u.duelCrit>0,'확정 치명타','good','×'+u.duelCrit);add(u.tSlow>0,'감시탑 둔화','bad','-'+Math.round((u.tSlowRate||0)*100)+'%');add(P.horn>0,'행군 피리','good','+'+pct(MARKET_ITEMS.m_horn.speed));
+ add(u.reborn===1,'치명상 치유 중','good',!isGuest()&&u.reviveT?Math.ceil(u.reviveT)+'초':'무적');
+ add(u.reborn===2,'상처 각성','good','공속 +'+pct(UNITS.beast.revive.haste));
+ add(u.kind=='beast','다음 인장','gear',['전쟁','기근','죽음'][(u.seal||0)%3]);
+ add(inBloodSea(u,true),'피바다 강화','good');add(inBloodSea(u,false),'피바다 둔화','bad');
  for(const[k,name,type,more]of VIEW_FX)add(u[k]>0,name,type,more?more(u):!isGuest()&&u[k]<600?Math.ceil(u[k])+'초':'');
  return list;
 }
 function viewState(u){
- if(waiting(u))return'출격 대기 · '+NAMES[u.lane];
- return u.phantom&&!u.side?'환영':u.egg?'알 운반 중':u.chest?'보물 상자 운반 중':u.retreat?'후퇴 중':stopped(u)?'움직일 수 없음':u.fix&&u.halt?'수리 중':u.fighting?'전투 중':u.halt?'멈춤':NAMES[u.lane]+' 이동 중';
+ if(waiting(u))return UNITS[u.kind].cargo&&!ridersOf(S.p[0],u).length?'비어 있음 · 출격 안 함':'출격 대기 · '+NAMES[u.lane];
+ return u.phantom&&!u.side?'환영':u.reborn===1?'상처 치유 중':u.egg?'알 운반 중':u.chest?'보물 상자 운반 중':u.retreat?'후퇴 중':stopped(u)?'움직일 수 없음':u.fix&&u.halt?'수리 중':u.fighting?'전투 중':u.halt?'멈춤':NAMES[u.lane]+' 이동 중';
 }
 // 배치한 유닛은 출격할 때의 체력 (game.js의 sortie와 같은 식)
 const bornHp=u=>{const{hp,stack,grown,zeal}=UNITS[u.kind],P=S.p[0];return(hp+(grown?P.grown*grown:0)+(zeal?P.grace*zeal:0)+(stack?stack.hp*P.stacks:0))*(1+BOON.hp*boon(0,'devotion'))*(1+gearOf(u,'hp'))};
 // 건물과 본부의 능력치. 상대의 것은 화면에서 알 수 있는 것만: 수입의 증가, 안에 있는 사람, 중첩(토성 제외)은 적지 않음
 function siteStats(t){
  const list=[],add=(n,v,g=0)=>list.push([n,v,g]),sec=n=>Math.round(n*100)/100+'초';
- if(t.base){const sun=S.p[t.side].sun;add('공격',BASE_GUN.atk);if(sun)add('동시 타격',BUILDINGS.uranus.sun.targets+'명',1);add('간격',sec(BASE_GUN.cd));add('사거리',Math.round(rangeOf(t)),S.p[t.side].eye>0||sun?1:0);return list}
+ if(t.base){const sun=sunOf(t.side);add('공격',BASE_GUN.atk);if(sun)add('동시 타격',sun.targets+'명',1);add('간격',sec(BASE_GUN.cd));add('사거리',Math.round(rangeOf(t)),S.p[t.side].eye>0||sun?1:0);return list}
  const b=BUILDINGS[t.kind],g=gunOf(t),mine=!t.side,far=mine&&t.lane!==null&&remote(t),y=n=>mine&&t.lane!==null?yieldOf(t,n):n,up=far?1:0;
  if(b.mimic)add('흉내',t.as?nameOf(t.as):'없음',t.as?1:0);
  if(g.pool){add('떨어질 때',g.pool.hit);add('용암',g.atk)}
  else if(g.laser){const k=laserRate(t);add('공격',near1(g.atk*k),k>1?1:0)}
  else if(g.nova)add('공격',venusAtk(t),starDone(t.side)?1:0);
  else if(g.atk)add('공격',g.atk);
- if(g.cd)add('간격',sec(g.cd));
- if(b.bomb){add('공격',b.bomb.dmg);add('간격',sec(b.bomb.every))}
- if(g.range||b.bomb||t.as=='moon')add(b.knell||b.avenge||b.wake||b.shove||t.as=='moon'?'범위':'사거리',Math.round(rangeOf(t)));
+ if(g.cd)add('간격',sec(g.cd/towerRate(t)),t.haste>0?1:0);
+ if(b.bomb){add('공격',b.bomb.dmg);add('간격',sec(b.bomb.every/towerRate(t)),t.haste>0?1:0)}
+ if(g.range||b.bomb||b.mendAura||t.as=='moon')add(b.knell||b.avenge||b.wake||b.shove||b.mendAura||t.as=='moon'?'범위':'사거리',Math.round(rangeOf(t)));
+ if(b.ground)add('공격 대상','지상 전용');
+ if(b.sight)add('시야',b.sight);
+ if(b.mendAura)add('회복',sec(b.mendAura.every)+'마다 '+b.mendAura.most+'명 +'+b.mendAura.hp);
+ if(b.tollGold)add('턴마다',b.tollGold+'골드');
  if(b.shove||t.as=='moon')add('밀어내기',BUILDINGS.moon.shove.d);
  if(b.avenge)add('되돌리는 피해',b.avenge);if(b.knell)add('기절',sec(b.stun));if(b.pulse)add('반격',b.pulse.dmg);if(b.armor)add('피해 감소',b.armor);
- if(b.income)add('턴마다',y(b.income)+'골드',up);if(b.baseHp)add('턴마다','본부 체력 +'+b.baseHp);
- if(b.faith){const n=y(b.faith+(mine?BOON.faith*boon(0,'offering'):0));add('턴마다','신앙심 '+n,n>b.faith?1:0)}
+ if(b.income)add('턴마다',y(b.income)+'골드',up);if(b.baseHp)add('턴마다','본부 체력 +'+y(b.baseHp),up);
+ if(b.faith){const n=y(b.faith+(mine?BOON.faith*boon(0,'offering'):0));add('턴마다',(hasForbidden(t.side)?'죄악 ':'신앙심 ')+n,n>b.faith?1:0)}
  if(b.mana)add('턴마다','마나 '+b.mana.map(y).join('~'),up);
  if(b.bank&&mine)add('중첩',near1(t.stock||0)+'/'+b.bank.n);if(b.bank)add('보상',b.bank.gold+'골드');
  if(b.vault&&mine){add('중첩',near1(t.stock||0)+'/'+b.vault.max);add('꺼내기',vaultPayOf(t)+'G',S.p[0].quests.alchgold?.done?1:0);add('턴마다','+'+(far?OUTSKIRT.k:1),up)}
- if(b.guard||t.as=='jupiter'){const k=t.as=='jupiter'?BUILDINGS.mercury.mimic.jupiter:1;add('보호막',Math.round(BUILDINGS.jupiter.guard.hp*k))}
- if(doomOf(t)){add('운석 피해',Math.round(stoneDmg(t)),t.stock?1:0);add('중첩',t.stock||0)}
- if(b.sun){add('본부 동시 타격',b.sun.targets+'명');add('본부 사거리','+'+b.sun.range)}
- if(b.tide){add('해일 피해',b.tide.dmg);add('밀어냄',b.tide.push)}if(b.flock)add('턴마다',nameOf(b.flock)+' 1기');
- if(b.drill&&mine)add('종자',(t.pupils||0)+'명');if(b.work){add('아이템 확률',pct(b.work.rate));if(mine)add('장인',t.pupils?'있음':'없음')}
+ if(b.guard||t.as=='jupiter'){const k=t.as=='jupiter'?BUILDINGS.mercury.mimic.jupiter:1;add('보호막',Math.round(BUILDINGS.jupiter.guard.hp*k*(far?OUTSKIRT.k:1)),up)}
+ if(doomOf(t)){add('운석 피해',Math.round(stoneDmg(t)),far||t.stock?1:0);add('중첩',t.stock||0)}
+ if(b.sun){add('본부 동시 타격',y(b.sun.targets)+'명',up);add('본부 사거리','+'+y(b.sun.range),up)}
+ if(b.tide){add('해일 피해',y(b.tide.dmg),up);add('밀어냄',y(b.tide.push),up)}if(b.flock)add('턴마다',nameOf(b.flock)+' '+(far?OUTSKIRT.k:1)+'기',up);
+ if(b.drill&&mine)add('종자',(t.pupils||0)+'명');if(b.work){add('아이템 확률',near1(b.work.rate*(far?OUTSKIRT.k:1)*100)+'%',up);if(mine)add('장인',t.pupils?'있음':'없음')}
  return list;
 }
 function siteFx(t){
  const list=[],P=S.p[t.side],open=!t.side||seenBy(eyes(0),t),add=(on,name,type,more='')=>{if(on)list.push([name,type,more])},left=n=>isGuest()?'':Math.ceil(n)+'초';
  if(t.base){
   add(baseGuard()<1,'피해 감소','good',guardText());if(aegisOn())add(true,P.wall>=AEGIS.cap?'방벽 발동':'방벽',P.wall>=AEGIS.cap?'good':'',P.wall>=AEGIS.cap?'-'+pct(1-AEGIS.left):Math.floor(P.wall)+'/'+AEGIS.cap);
-  add(P.sun,'태양 각성','good','동시 '+BUILDINGS.uranus.sun.targets+'명 · 화상');
+  add(open&&baseFlanked(t.side),'양면 포위','bad','피해 +'+pct(BASE_FLANK));
+  const sun=sunOf(t.side);add(sun,'태양 각성','good',sun?'동시 '+sun.targets+'명 · 화상':'');
   add(P.eye>0,'용의 눈','good',Math.ceil(P.eye)+'초');add(open&&P.genesis>0,'만물 창조','good',Math.ceil(P.genesis)+'초');
   add(disarmed(t.side),'공격 불가','bad');add(open&&t.flame>0,'화상','bad',left(t.flame));return list}
- add(!t.side&&t.lane!==null&&remote(t),'외곽 수입','good','+'+pct(OUTSKIRT.k-1));add(t.shield>0,'보호막','good',Math.ceil(t.shield));
+ add(!t.side&&t.lane!==null&&remote(t),'외곽 효과','good','+'+pct(OUTSKIRT.k-1));add(t.shield>0,'보호막','good',Math.ceil(t.shield));
  add(starDone(t.side)&&RING_PLANETS.includes(t.kind)&&built(t),'소행성 고리','good');add(t.kind=='icespire'&&starDone(t.side),'별 헤는 밤 강화','good');
  add(!t.side&&t.order,'꺼내기 예약','gear','턴 종료 시');
+ add(t.brace>0,'비계 보강','good',left(t.brace));
+ add(t.haste>0,'시간 가속','good',left(t.haste));
  add(t.rot>0,'부패','bad',left(t.rot));add(t.numb>0,'작동 불가','bad',left(t.numb));add(t.chill>0,'빙결','bad',left(t.chill));add(t.flame>0,'화상','bad',left(t.flame));
  add(t.side&&spyHit(t)>1,'적진 정찰','bad','피해 +'+pct(QUESTS.recon.mark));
  return list;
 }
 function siteState(t){
  if(t.base)return NATIONS[S.p[t.side].nation||'kingdom'].name;if(t.lane===null)return'배치 전';
- return NAMES[t.lane]+' · '+(t.build?'건설 '+(t.struck>0?'멈춤':'중'):t.home?t.fighting?'전투 중':'제자리로 돌아가는 중':BUILDINGS[t.kind].wake?'굳어 있음':t.aim&&t.aim.hp>0?'공격 중':setOf(t.kind));
+ return NAMES[t.lane]+' · '+(t.build===2?'건설 대기 (라운드 시작)':t.build?'건설 '+(t.brace>0?'보강':t.struck>0?'멈춤':'중'):t.home?t.fighting?'전투 중':'제자리로 돌아가는 중':BUILDINGS[t.kind].wake?'굳어 있음':t.aim&&t.aim.hp>0?'공격 중':setOf(t.kind));
+}
+function wagonActs(u){
+ if(u.side||!waiting(u)||!UNITS[u.kind]?.cargo||locked())return'';
+ const riders=ridersOf(S.p[0],u),most=UNITS.wagon.cargo.most,pool=wagonAutoPool(u),empty=!riders.length;
+ const slots=[...Array(most)].map((_,i)=>{const r=riders[i];return r?`<span class="wslot"><b>${nameOf(r.kind)}</b><button data-unboard="${r.id}" aria-label="${nameOf(r.kind)} 하차">✕</button></span>`:`<span class="wslot empty">빈 칸</span>`}).join('');
+ return`<span class="albl">탑승 병사 (${riders.length}/${most})${empty?'<b class="warn">출격 안 함</b>':''}</span><div class="wslots">${slots}</div><div class="wrow"><button class="act go" data-autoboard="${u.id}"${riders.length>=most||!pool.length?' disabled':''}>근접 자동 태우기</button><button class="act" data-unboardall="${u.id}"${empty?' disabled':''}>전체 하차</button></div><span class="whint">배치 범위 밖 사수에서 자동 하차 · ${UNITS.wagon.cargo.raid} 내 이득 건물 우선</span>`;
 }
 function siteActs(t){
  if(t.side||t.base||t.lane===null)return'';
@@ -162,10 +188,33 @@ function siteActs(t){
 }
 let viewKey=null,viewWide=null;
 const setHtml=(o,html)=>{if(o.was!==html){o.was=html;o.innerHTML=html}};
+function landmarkHtml(u){
+ const P=S.p[0];
+ if(u.landmark=='turret'){
+  const po=S.posts[0].known[0],busy=S.turret.wait>0&&po!==null;
+  const sub=po===null?'윗길 거점 필요':busy?`전환 중 · ${Math.ceil(S.turret.wait)}초`:`${po===0?'아군':'적군'} 가동 중 · ${S.round}라운드`;
+  return`<div class="lhead"><b>고대 감시탑</b><button data-shut="1" aria-label="닫기">✕</button></div><div class="lsub">${sub}</div><div class="lfoot">무적 · 지상 견제 · 거점 탈환 시 전환</div>`;
+ }
+ const disc=marketDiscount(0,true)>0,open=S.market.open&&S.phase=='round';
+ const sub=!open?'라운드 중 구매 가능':disc?'<b>가운데 거점 할인 -30%</b>':'가운데 거점 점령 시 -30%';
+ const cards=!S.market.open?'':S.market.slots.map((s,i)=>{
+  if(!s)return'';
+  const item=MARKET_ITEMS[s.kind],p=marketPrice(0,s.kind,true),ok=open&&!s.sold&&P.gold>=p&&!(s.kind=='m_ink'&&P.ink)&&!(item.spell&&P.bag.length>=6);
+  return`<div class="lcard${s.sold?' sold':''}" data-info="${s.kind}">${icon(s.kind)}<div class="li"><b>${item.name}</b></div><button data-market="${i}" ${ok?'':'disabled'}>${s.sold?'품절':disc?`<span class="disc">${p}G</span>`:p+'G'}</button></div>`;
+ }).join('');
+ const foot=[P.ink&&'비술 잉크',P.braceNext&&'비계 보강 대기',P.bonds.length&&`어음 ${P.bonds.length}`].filter(Boolean).join(' · ');
+ return`<div class="lhead"><b>숲속 교역소</b><button data-shut="1" aria-label="닫기">✕</button></div><div class="lsub">${sub}</div><div class="lcards">${cards}</div>${foot?`<div class="lfoot">${foot}</div>`:''}`;
+}
 function viewUi(){
  const d=$('#unit');if(viewed&&(S.over||S.waiting||!viewOk(viewed)))viewed=null;
  const u=viewed;d.hidden=!u;document.body.classList.toggle('viewing',!!u);if(!u){viewKey=null;return}
  if(viewWide!==WIDE){viewWide=WIDE;$(WIDE?'#panel':'#view').append(d)} // 넓은 화면은 조작 창 위, 휴대폰은 지도 안
+ if(isLand(u)){
+  viewKey='land:'+u.landmark;d.className='landmark';delete d.dataset.info;
+  setHtml(d,landmarkHtml(u));
+  if(!WIDE){const p=scr(u.x,u.y);d.classList.toggle('low',p.y<VH*.5)}
+  return;
+ }
  const site=isSite(u),st=u.base?{}:UNITS[u.kind]||BUILDINGS[u.kind],power=site?!!(st.knell||st.pulse||st.shove||u.as=='moon')&&u.lane!==null:!!st.skill&&!waiting(u); // power: 에너지 막대가 있음
  const wait=!site&&waiting(u),name=u.base?'본부':nameOf(u.kind,u.side||0),key=[u.base?'base'+u.side+S.p[u.side].nation:u.id,u.kind,name,!site&&gearOf(u,'air')>0,wait,power].join();
  if(viewKey!==key){ // 버튼이 눌리는 도중에 바뀌지 않도록, 틀은 유닛이 바뀔 때만 새로 만듦
@@ -179,11 +228,15 @@ function viewUi(){
  if(power){const e=site?u.charge||0:energyOf(u);q('.en i').style.width=e/ENERGY.max*100+'%';setHtml(q('.en span'),'에너지 '+Math.floor(e))}
  setHtml(q('.nums'),(site?siteStats:viewStats)(u).map(([n,v,g])=>`<span>${n} <b${g?` class="${g>0?'up':'down'}"`:''}>${v}</b></span>`).join(''));
  setHtml(q('.fxs'),(site?siteFx:viewFx)(u).map(([n,t,m])=>`<span class="${t}">${n}${m===''||m===undefined?'':` <b>${m}</b>`}</span>`).join(''));
- setHtml(q('.acts'),site?siteActs(u):'');
+ setHtml(q('.acts'),site?siteActs(u):wagonActs(u));
 }
 $('#unit').addEventListener('pointerdown',e=>e.stopPropagation()); // 조작 창이 끌리거나 지도가 눌리지 않게
 $('#unit').addEventListener('click',e=>{
  if(e.target.closest('[data-shut]')){viewUnit(null);return}
+ const mb=e.target.closest('[data-market]');if(mb){act.market(+mb.dataset.market);return}
+ const ub=e.target.closest('[data-unboard]');if(ub&&viewed&&waiting(viewed)){const r=S.p[0].roster.find(o=>o.id==+ub.dataset.unboard&&o.ride===viewed.id);if(r&&act.unit(r,dropSpotNear(viewed)))say(nameOf(r.kind)+' 하차.');return}
+ const ua=e.target.closest('[data-unboardall]');if(ua&&viewed&&viewed.id==+ua.dataset.unboardall){const list=ridersOf(S.p[0],viewed),n=list.filter((r,i)=>act.unit(r,dropSpotNear(viewed,i))).length;if(n)say(n+'명 모두 하차했습니다.');return}
+ const ab=e.target.closest('[data-autoboard]');if(ab&&viewed&&viewed.id==+ab.dataset.autoboard){const need=UNITS.wagon.cargo.most-ridersOf(S.p[0],viewed).length,list=wagonAutoPool(viewed).slice(0,Math.max(0,need)),got=list.filter(r=>act.board(r,viewed));say(got.length?`${got.map(r=>nameOf(r.kind)).join(', ')} 탑승 (${ridersOf(S.p[0],viewed).length}/${UNITS.wagon.cargo.most})`:'태울 수 있는 근접 유닛이 없습니다.');return}
  const c=e.target.closest('[data-cash]');if(c&&viewed&&viewed.id==+c.dataset.cash){act.cash(viewed);return}
  const m=e.target.closest('[data-mimic]');if(m&&viewed){const[id,k]=m.dataset.mimic.split(':');if(viewed.id==+id)act.mimic(viewed,k||null)}
 });

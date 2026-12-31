@@ -3,7 +3,7 @@ if(!window.THREE)throw new Error('three') // 3D 라이브러리가 없으면 여
 // battle.js의 mark가 S.fx에 넣은 {id, clash:무기, mat:맞은 것의 재질, res:굴림의 결과, w:세기, x,y, a:때린 방향, to:맞은 것의 id, life, full, lag:맞기까지의 시간, tx,ty:쏜 곳, by:쏜 것의 id, src:쏜 것의 종류, soft}을 draw.js가 여기로 넘김
 // 무기. 적지 않은 근접 유닛은 베기(slash), 원거리 유닛은 비전(arcane), 건물은 화살(arrow). 폭발음만 내는 것은 blast
 const WEAPONS={stab:'royal scout gladeguard',claw:'fiend gnawer hound gargoyle thornsprite',blunt:'casket heavyinf king martyr pilgrim templar paladin inquisitor sapper artisan mastersmith manapot golem runegolem minigolem giantgolem statue',
- arrow:'archer gladebow tower',rock:'catapult',shell:'cannon siegetower bombard',laser:'crystal',holy:'priest angel pope',dark:'necro',arcane:'adept mirror',frost:'froster icespire',fire:'pyro furnace wyrm'};
+ arrow:'archer gladebow tower',rock:'catapult',shell:'cannon siegetower bombard',laser:'crystal',holy:'priest angel pope',dark:'necro beast',arcane:'adept mirror',frost:'froster icespire',fire:'pyro furnace wyrm'};
 const BASE_WEAPON={kingdom:'arrow',holy:'holy',academy:'fire',union:'arrow'}; // 본부의 공격
 // 날아가는 무기. slow: 맞기까지 걸리는 가장 긴 시간(초, 보통 .1), arc: 솟아오르는 높이(거리에 대한 비율), rgb: 빛, col: 색, r: 크기
 const SHOTS={arrow:{rgb:'255,240,200',col:'#ffe9b8',r:3},rock:{slow:.16,arc:.3,rgb:'216,200,168',col:'#a89a80',r:6},shell:{slow:.12,arc:.08,rgb:'255,190,90',col:'#3a3f4b',r:6},

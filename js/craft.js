@@ -22,8 +22,8 @@ function craft(side,o){
  S.p[side].items.push({id:newId(),kind,lane:null});note(o,name+' 완성!','#ffe08a');
  tell(side,`'${name}'${josa(name,'이','가').slice(name.length)} 완성되었습니다. 대기 칸에서 배치한 유닛에게 끌어다 놓으세요.`);
 }
-// 턴 시작: 장인이 일하는 대장간마다
-function smithyTurn(side){for(const t of S.p[side].towers){const w=BUILDINGS[t.kind].work;if(w&&t.pupils>0&&t.lane!==null&&t.hp>0&&Math.random()<w.rate)craft(side,t)}}
+// 턴 시작: 장인이 일하는 대장간마다 (외곽이면 확률 +50%)
+function smithyTurn(side){for(const t of S.p[side].towers){const w=BUILDINGS[t.kind].work;if(w&&t.pupils>0&&built(t)&&Math.random()<Math.min(1,w.rate*(remote(t)?OUTSKIRT.k:1)))craft(side,t)}}
 // 장인: 같은 길의 가까운, 다친 아군 건물 옆에 붙어 수리. 다친 건물이 없으면 가까운 우리 본부를 수리. 둘 다 없으면 false. 고르는 것은 battle.js의 mendPick
 function hurtBase(u){ // 장인이 지금 수리할 수 있는 다친 본부 (거리는 건물과 같음). 마지막 턴이 길어지면 라운드가 끝나도록 본부는 더 수리하지 않음
  const{r,stand}=UNITS[u.kind].tend,b=S.p[u.side].base;

@@ -1,14 +1,38 @@
 // 성국의 신앙심, 맹세, 기적. 종류와 수치는 config.js의 QUESTS(vow), BOON, MIRACLES
 // S.p[side]의 faith: 신앙심, path: 첫 준비 시간에 고른 길(PATHS. 고르기 전에는 null), vows: 진행하는 맹세 이름, reroll: 맹세를 바꿀 수 있는 횟수(쓰지 않으면 쌓임), boons: 맹세마다 완료한 횟수
 const boon=(side,id)=>S.p[side]&&S.p[side].boons[id]||0; // 드래곤은 진영이 없어서 0
-function gainFaith(side,n,o){if(S.p[side].nation!='holy')return;const P=S.p[side];P.faith+=n;P.grace+=n;if(P.casts.judgment>0&&(P.verdict+=n)>=SPELLS.judgment.recharge){P.verdict=0;delete P.casts.judgment;tell(side,`신앙심이 모여 '${SPELLS.judgment.name}'을 다시 쓸 수 있습니다.`)}if(o)note(o,'신앙심 +'+n,'#fff3b0');questStep(side,(g,v)=>g.type=='faith'?v+n:v)}
-// 유닛의 체력을 회복하고 실제로 회복한 양을 돌려줌. 헌신의 맹세에서 셈
-function healUnit(u,n){ // 화상에 걸려 있으면 줄어듦
- n=Math.min(n*healRate(u),u.max-u.hp);if(!(n>0)||u.hp<=0)return 0;
- u.hp+=n;questStep(u.side,(g,v)=>g.type=='heal'?v+n:v);return n;
+// 금기된 타락이 활성 상태인지 (고른 동안 또는 1회 이상 완료해 영구히 금기 길에 선 동안)
+const hasForbidden=side=>S.p[side]?.nation=='holy'&&(!!S.p[side].quests.forbidden||boon(side,'forbidden')>0);
+// 금기 전용 자원 '죄악' 획득 (최대 BEAST_COST). 금기된 타락 상태에서만 쌓임
+function gainCrimson(side,n){
+ if(!hasForbidden(side)||!(n>0))return 0;
+ const P=S.p[side],was=P.crimson||0;P.crimson=Math.min(BEAST_COST,was+n);
+ return P.crimson-was;
 }
-// 본부의 체력을 최대 체력까지 회복 (헌신의 맹세에서는 세지 않음)
-function healBase(side,n){const b=S.p[side].base;n=Math.min(n*healRate(b),b.max-b.hp);if(!(n>0)||b.hp<=0)return 0;b.hp+=n;grow(side,n);note(b,'+'+Math.ceil(n),'#8df09a');return n}
+// 무덤 소모 기록 ('금기된 타락' 맹세)
+function usedGraves(side,n){if(n>0)questStep(side,(g,v)=>g.type=='grave'?v+n:v)}
+// 신앙심 획득 (최대 MIRACLE_COST. 금기된 타락 상태에서는 신앙심 대신 '죄악'을 얻음)
+function gainFaith(side,n,o){
+ if(S.p[side].nation!='holy')return 0;
+ if(hasForbidden(side)){
+  const got=gainCrimson(side,n);
+  if(got>0&&o)note(o,'죄악 +'+(Math.round(got*10)/10),'#d94b6b');
+  return got;
+ }
+ const P=S.p[side],was=P.faith;P.faith=Math.min(MIRACLE_COST,was+n);
+ const got=P.faith-was;if(!(got>0))return 0;
+ P.grace+=got;
+ if(P.casts.judgment>0&&(P.verdict+=got)>=SPELLS.judgment.recharge){P.verdict=0;delete P.casts.judgment;tell(side,`신앙심이 모여 '${SPELLS.judgment.name}'을 다시 쓸 수 있습니다.`)}
+ if(o)note(o,'신앙심 +'+(Math.round(got*10)/10),'#fff3b0');
+ return got;
+}
+// 유닛의 체력을 회복하고 실제로 회복한 양을 돌려줌. 헌신의 맹세에서 셈 (noVow가 참이면 세지 않음)
+function healUnit(u,n,noVow=false){ // 화상에 걸려 있으면 줄어듦
+ n=Math.min(n*healRate(u),u.max-u.hp);if(!(n>0)||u.hp<=0)return 0;
+ u.hp+=n;if(!noVow)questStep(u.side,(g,v)=>g.type=='heal'?v+n:v);return n;
+}
+// 본부의 체력을 최대 체력까지 회복 (헌신의 맹세에서는 세지 않음. noGrow가 참이면 공성탑 체력에도 더하지 않음)
+function healBase(side,n,noGrow=false){const b=S.p[side].base;n=Math.min(n*healRate(b),b.max-b.hp);if(!(n>0)||b.hp<=0)return 0;b.hp+=n;if(!noGrow)grow(side,n);note(b,'+'+Math.ceil(n),'#8df09a');return n}
 // 만물 창조: 시간이 지나면 본부의 체력을 모두 회복. 준비 시간에는 흐르지 않고 다음 라운드에 이어짐
 function genesisStep(dt){
  for(let side=0;side<2;side++){const P=S.p[side],b=P.base;if(!(P.genesis>0)||b.hp<=0||(P.genesis-=dt)>1e-6)continue;
@@ -16,15 +40,17 @@ function genesisStep(dt){
 }
 // 자비의 맹세: 못 움직이게 된 적 유닛을 셈 (유닛마다 한 번만). 기절, 수면, 속박처럼 이동을 막는 효과를 새로 만들면 부를 것
 function snared(side,t){if(!t.dazed&&!t.phantom)questStep(side,(g,n)=>g.type=='daze'?(t.dazed=true,n+1):n)}
+const mercyMul=side=>1+BOON.daze*boon(side,'mercy'); // 자비의 맹세: 모든 방해 효과 시간 배수
 // 기절(stun)과 수면(sleep)
 function daze(side,t,key,time){
- t[key]=time*(1+BOON.daze*boon(side,'mercy'));snared(side,t);
+ if(t.miracle>0)return;
+ t[key]=time*mercyMul(side);snared(side,t);
 }
-// 이번에 죽은 유닛: 성국은 신앙심 1(해골 병사는 제외), 상대는 정의의 맹세. 환영은 제외. suicide: 자폭하거나 희생된 유닛은 처치로 세지 않음
-function mourn(){for(const u of S.units)if(u.hp<=0&&!u.phantom){if(!UNITS[u.kind].summon)gainFaith(u.side,1);if(!u.suicide)questStep(1-u.side,(g,n)=>g.type=='slay'?n+1:n);
+// 이번에 죽은 유닛: 성국은 신앙심 1(해골 병사·금기된 타락은 제외), 상대는 정의의 맹세. 환영은 제외. suicide: 자폭하거나 희생된 유닛은 처치로 세지 않음
+function mourn(){for(const u of S.units)if(u.hp<=0&&!u.phantom){if(!UNITS[u.kind].summon&&!hasForbidden(u.side))gainFaith(u.side,1);if(!u.suicide)questStep(1-u.side,(g,n)=>g.type=='slay'?n+1:n);
  questStep(u.side,(g,n)=>g.type=='fall'&&(g.kind?u.kind==g.kind:UNITS[u.kind].golem)?n+1:n)}} // 학회의 연구: 쓰러진 아군 골렘
 // 이번에 부서진 건물(설치물 제외)
-function razed(towers){for(const t of towers)if(t.hp<=0&&!BUILDINGS[t.kind].wall)questStep(1-t.side,(g,n)=>g.type=='raze'?n+1:n)}
+function razed(towers){for(const t of towers)if(t.hp<=0&&!BUILDINGS[t.kind].wall&&!BUILDINGS[t.kind].outpost)questStep(1-t.side,(g,n)=>g.type=='raze'?n+1:n)}
 
 // 준비 시간이 시작될 때: 맹세를 바꿀 기회가 1회 늘어남. PvP 참가자는 방장이 계산한 것을 받음
 const vowIds=()=>Object.keys(QUESTS).filter(id=>QUESTS[id].vow&&!PATHS.includes(id)); // 무작위로 나타나는 맹세
@@ -38,7 +64,7 @@ const canPath=(side,id)=>S.phase=='prep'&&!S.over&&!S.waiting&&S.p[side].nation=
 function choosePath(side,id){
  if(!canPath(side,id))return false;
  const P=S.p[side];P.path=id;P.vows=QUESTS[id]?[id]:[];
- if(id=='forbidden')autoQuest(side);else drawVows(side);tell(side,`'${(QUESTS[id]||BALANCE).name}'을 선택했습니다.`);return true;
+ if(id=='forbidden'){P.faith=0;autoQuest(side)}else drawVows(side);tell(side,`'${(QUESTS[id]||BALANCE).name}'을 선택했습니다.`);return true;
 }
 const canReroll=(side,id)=>!PATHS.includes(id)&&S.phase=='prep'&&!S.over&&S.p[side].reroll>0&&S.p[side].vows.includes(id);
 // 맹세 하나를 나타나지 않은 다른 맹세로 바꿈. 진행하던 것은 사라지고, 이미 받은 보상은 남음
@@ -54,6 +80,7 @@ function finishVow(side,id){
  if(q.once)P.quests[id].done=true;else openQuest(side,id);
  if(q.faith)gainFaith(side,q.faith,P.base);
  if(id=='devotion')for(const u of S.units)if(u.side==side&&u.hp>0){const n=UNITS[u.kind].hp*BOON.hp;u.max+=n;u.hp+=n} // 이미 출격한 유닛에게도 적용
+ if(id=='offering')for(const t of P.towers)if(t.hp>0&&!BUILDINGS[t.kind].wall&&!BUILDINGS[t.kind].outpost){const n=BUILDINGS[t.kind].hp*BOON.towerHp;t.max+=n;if(!t.build)t.hp+=n} // 이미 있는 건물에도 적용
  tell(side,`'${q.name}' 완료! ${q.reward}.`);
 }
 // 절대선이나 금기의 맹세를 완료해서 더는 사거나 쓸 수 없는 주문인지. shutBy: 그 주문을 막는 맹세 (없으면 undefined)
@@ -80,7 +107,7 @@ function cursed(side,k,x,y){
  return list.filter(t=>t.hp>0&&dist(t,at)<sp.r+t.r&&seenBy(eye,t)&&!nulled(side,t)).sort((a,b)=>dist(a,at)-dist(b,at))[0]||null;
 }
 // 성국 주문과 마나탄의 이펙트를 남김. 모양과 소리는 ritefx.js, 숫자는 보이는 시간(초. 배속과 관계없이 같음). on: 따라다닐 유닛의 id
-const RITE_TIME={aegis:1.6,bless:1.4,curse:1.5,heal:1.9,recover:1.8,ascend:1.9,soul:2,sanctum:2,banish:1.6,banished:1.5,nullify:1.8,raise:1.6,risen:1.7,wither:1.8,rot:1.8,sacrifice:2,dream:2.3,purge:1.5,purged:1.5,shield:1.5,shielded:1.7,charge:1.4,charged:1.2,boltHit:.8,netShot:.8,netted:1.2,oil:1.3,plague:1.6,plagued:1.3,decoy:1.5,stargaze:1.4,stargazed:2,vanish:1.4,vanished:1.1,bell:1.7,avenge:.55,unseal:2.2,awaken:1.3,reseal:1.5,hush:1.5,judgment:1.9,freed:1.2,relic:1.4,pulse:.9,boltArc:.45,chain:.9,chainArc:.95};
+const RITE_TIME={aegis:1.6,bless:1.4,curse:1.5,heal:1.9,recover:1.8,ascend:1.9,soul:2,sanctum:2,banish:1.6,banished:1.5,nullify:1.8,raise:1.6,risen:1.7,wither:1.8,rot:1.8,sacrifice:2,reap:1.7,reaped:1.1,beastWound:1.4,beastReborn:1.6,dream:2.3,purge:1.5,purged:1.5,shield:1.5,shielded:1.7,charge:1.4,charged:1.2,boltHit:.8,netShot:.8,netted:1.2,oil:1.3,plague:1.6,plagued:1.3,plaguePop:.9,decoy:1.5,stargaze:1.4,stargazed:2,vanish:1.4,vanished:1.1,bell:1.7,avenge:.55,unseal:2.2,awaken:1.3,reseal:1.5,hush:1.5,judgment:1.9,freed:1.2,relic:1.4,pulse:.9,boltArc:.45,chain:.9,chainArc:.95};
 function castRite(rite,side,x,y,r,on,more){const full=RITE_TIME[rite]*(S.pvp?1:speed||1);S.fx.push({id:newId(),rite,side,x,y,r,life:full,full,...(on?{on}:{}),...more})}
 // 축복과 저주가 쓴 뒤 시간이 지나 효과를 냄
 // 화염 장벽이 가로지르는 길의 방향. S.hells에 dir이 있으면 원이 아니라 길을 가로지르는 네모 범위
@@ -94,6 +121,7 @@ function ripen({k,side,x,y}){
  if(k=='raise'){const list=raiseList(x,y);for(const q of list)castRite('risen',side,q.x,q.y,11);raiseGraves(side,list)}
  else if(k=='firewall')S.hells.push({side,x,y,r:sp.r,t:sp.time,every:sp.every,next:sp.every,dmg:sp.dmg,...fireStrip(x,y)});
  else if(k=='sanctum')S.sanctums.push({side,x,y,r:sp.r});
+ else if(k=='reap')S.hells.push({side,x,y,r:sp.r,t:sp.time,reap:true,got:0});
  else for(const u of S.units)if(u.side==side&&u.hp>0&&dist(u,{x,y})<sp.r+u.r)u.regen=sp.time;
  if(k!='firewall')S.fx.push({spell:true,x,y,r:sp.r,life:SPELL_SHOW,side,line:sp.line,fill:sp.fill});
 }
@@ -109,7 +137,7 @@ function faithStep(dt){
 function altarTurn(side){
  for(const t of S.p[side].towers){if(S.p[side].quests.ritual?.done)return;if(!BUILDINGS[t.kind].offer||!built(t))continue;
   const u=S.units.filter(u=>u.side==side&&u.hp>0&&!u.phantom).sort((a,b)=>dist(a,t)-dist(b,t))[0];if(!u)continue;
-  u.hp=0;u.suicide=true;note(u,'공양!','#ff6b6b');S.fx.push({side,x:t.x,y:t.y,tx:u.x,ty:u.y,life:.6,col:'#ff4a5a',w:5});
+  const sacHp=u.hp;u.hp=0;u.suicide=true;gainCrimson(side,sacHp*.5);note(u,'공양!','#ff6b6b');S.fx.push({side,x:t.x,y:t.y,tx:u.x,ty:u.y,life:.6,col:'#ff4a5a',w:5});
   questStep(side,(g,n)=>g.type=='offer'?n+1:n)}
 }
 // 대천사와 타천사의 스킬: 보고 있는 방향의 범위 안에 적 유닛이 없으면 쓰지 않고 에너지가 찬 채로 기다림(false)
@@ -127,30 +155,71 @@ function openHell(u,{ahead:far,r,time,every,dmg}){
  S.hells.push(z);note(u,'지옥불!','#ff7a2e');return true;
 }
 // z.first: 전장 용광로의 용암 덩이가 떨어지는 순간의 피해. 한 번 준 뒤에는 z.dmg
-// S.hells: 타천사의 지옥불, 학회의 화염 장벽(dir), 거대 골렘의 지진(quake, 공중 유닛은 맞지 않음), 눈보라(ice, 건물과 설치물도 맞고 빙결에 걸림), 전장 용광로의 용암(lava, 공중 유닛은 맞지 않고, 빙결에 걸린 적은 건물의 공격처럼 반드시 치명타를 맞고 빙결이 풀림), 기름 웅덩이(oil, 피해는 없고 game.js의 oiled가 판정). 0.5초나 1초마다(every) 범위 안의 적 유닛에게 피해
+// S.hells: 타천사의 지옥불, 학회의 화염 장벽(dir), 거대 골렘의 지진(quake, 공중 유닛은 맞지 않음), 눈보라(ice, 건물과 설치물도 맞고 빙결에 걸림), 전장 용광로의 용암(lava, 공중 유닛은 맞지 않고, 빙결에 걸린 적은 건물의 공격처럼 반드시 치명타를 맞고 빙결이 풀림), 기름 웅덩이(oil), 영혼 수확(reap), 종말의 짐승 피바다(blood, 지상 적 피해·둔화, 아군 언데드·악마 강화)
 function hellStep(dt){
- for(const z of S.hells){z.t-=dt;if(z.oil)continue;z.next-=dt;
-  if(z.next<=1e-6){z.next+=z.every;for(const o of[...S.units,...(z.ice?S.p[1-z.side].towers.filter(t=>t.lane!==null):[])])if(o.side!=z.side&&o.hp>0&&!((z.quake||z.lava)&&airUnit(o))&&inHell(z,o)){if(z.lava){const n=z.first||z.dmg;if(o.chill>0){shot(z.from,o,n,true,'fire',z);thaw(o)}else scorch(o,n,!!z.first,'fire',{k:'fire',soft:!z.first});kindle(o);resent(o,z.from);continue}scorch(o,z.dmg,false,z.ice?'ice':z.dir?'fire':'',z.ice?{k:'frost',soft:true}:z.dir?{k:'fire',soft:true}:{k:z.quake?'rock':'fire'});if(z.ice)chillUp(o);if(z.dir)kindle(o)}z.first=0}}
+ for(const z of S.hells){z.t-=dt;if(z.oil||z.reap)continue;z.next-=dt;
+  if(z.next<=1e-6){z.next+=z.every;for(const o of[...S.units,...(z.ice?S.p[1-z.side].towers.filter(t=>t.lane!==null):[])])if(o.side!=z.side&&o.hp>0&&!((z.quake||z.lava||z.blood)&&airUnit(o))&&inHell(z,o)){if(z.lava){const n=z.first||z.dmg;if(o.chill>0){shot(z.from,o,n,true,'fire',z);thaw(o)}else scorch(o,n,!!z.first,'fire',{k:'fire',soft:!z.first});kindle(o);resent(o,z.from);continue}scorch(o,z.dmg,false,z.ice?'ice':z.dir?'fire':'',z.ice?{k:'frost',soft:true}:z.dir?{k:'fire',soft:true}:z.blood?{k:'dark',soft:true,side:z.side}:{k:z.quake?'rock':'fire'});if(z.ice)chillUp(o);if(z.dir)kindle(o)}z.first=0}}
  S.hells=S.hells.filter(z=>z.t>1e-6);
+}
+// 종말의 짐승 피바다 장판 판정. ally=true면 아군 언데드·악마 강화, false면 적 지상 유닛 둔화
+const inBloodSea=(u,ally)=>!airUnit(u)&&S.hells.some(z=>z.blood&&z.t>1e-6&&(ally?z.side===u.side&&(UNITS[u.kind]?.race=='undead'||UNITS[u.kind]?.race=='demon'):z.side!==u.side)&&dist(z,u)<z.r+u.r);
+// 종말의 짐승 매 프레임 처리: 마흔두 달의 혈세(본부 체력 지속 소모), 치명상 치유·각성, 피바다 장판 생성
+function beastStep(dt){
+ const st=UNITS.beast,bs=st.bloodSea,rv=st.revive;
+ for(const u of S.units){
+  if(u.kind!='beast'||u.hp<=0||u.phantom)continue;
+  const P=S.p[u.side];
+  if(P.base.hp>0){P.base.hp-=st.tax.dps*dt;u.taxNote=(u.taxNote||0)+dt;if(u.taxNote>=2){u.taxNote-=2;note(P.base,'-'+Math.round(st.tax.dps*2),'#ff4a5a')}}
+  if(u.reborn===1){
+   u.reviveT-=dt;
+   if(u.reviveT<=1e-6){
+    u.reviveT=0;u.reborn=2;u.hp=Math.min(u.max,u.max*rv.hp);
+    for(const o of S.units)if(o.side!==u.side&&o.hp>0&&!isOrb(o)&&dist(o,u)<=rv.r+o.r){daze(u.side,o,'stun',rv.stun);reveal(o)}
+    castRite('beastReborn',u.side,u.x,u.y,rv.r,u.id);note(u,'상처가 나았다!','#ff4a5a');
+   }
+   continue;
+  }
+  if(!stopped(u)){
+   u.seaT=(u.seaT||0)-dt;
+   if(u.seaT<=0&&!S.hells.some(z=>z.blood&&z.side===u.side&&z.t>1e-6&&dist(z,u)<36)){
+    u.seaT=bs.dropEvery;S.hells.push({side:u.side,x:u.x,y:u.y,r:bs.r,t:bs.time,every:bs.every,next:bs.every,dmg:bs.dmg,blood:true});
+   }
+  }
+ }
+}
+// 저주 : 영혼 수확 — 영역 안에서 유닛(환영·구체 제외)이 쓰러지면 본부 체력 회복. 겹쳐도 한 번만, 해골 병사는 절반, 한 번에 cap까지. 적 유닛 사망으로 회복한 양은 죄악에 100% 반영
+function reapStep(){
+ const sp=SPELLS.reap,zones=S.hells.filter(z=>z.reap&&z.t>1e-6&&z.got<sp.cap);if(!zones.length)return;
+ for(const u of S.units){if(u.hp>0||u.phantom||isOrb(u))continue;
+  for(const side of[0,1]){
+   const z=zones.find(z=>z.side===side&&z.got<sp.cap&&dist(u,z)<z.r+u.r);if(!z)continue;
+   const want=Math.min((u.kind=='skeleton'?sp.base/2:sp.base)*dice(),sp.cap-z.got);
+   const got=want>0?healBase(side,want):0;
+   if(got>0){z.got+=got;if(u.side!==side)gainCrimson(side,got);if(z.got>=sp.cap-1e-6)z.t=0;castRite('reaped',side,u.x,u.y,u.r)}
+  }}
 }
 
 // 저주 : 역병. u.plague: 남은 시간, u.pest: 지난 피해부터 흐른 시간, u.hops: 죽을 때 더 옮을 수 있는 횟수. 다시 걸리면 시간만 다시 셈
-function infect(u,hops){const on=u.plague>0;if(!on)u.pest=0;u.hops=on?Math.max(u.hops,hops):hops;u.plague=SPELLS.plague.time}
+function infect(u,hops){if(u.miracle>0)return;const on=u.plague>0;if(!on)u.pest=0;u.hops=on?Math.max(u.hops,hops):hops;u.plague=SPELLS.plague.time*mercyMul(1-u.side)}
 function plagueStep(dt){
  const{every,dmg,held}=SPELLS.plague;
- for(const u of S.units){if(!(u.plague>0)||u.hp<=0)continue;u.plague-=dt;u.pest+=dt;if(u.plague<=1e-6)u.plague=0;if(u.pest<every-.001)continue;u.pest-=every;scorch(u,dmg*(stopped(u)||u.root>0?held:1),false,'',{k:'dark',w:.7,soft:true})}
+ for(const u of S.units){if(!(u.plague>0)||u.hp<=0)continue;u.plague-=dt;u.pest+=dt;if(u.plague<=1e-6)u.plague=0;if(u.pest<every-.001)continue;u.pest-=every;scorch(u,dmg*(stopped(u)||u.root>0&&!(u.rush>0)?held:1),false,'',{k:'dark',w:.7,soft:true})}
 }
-// 역병에 걸린 채 죽은 유닛에게서(누가 처치했든) 가까운, 아직 걸리지 않은 같은 편 유닛에게 옮음
+// 역병에 걸린 채 죽은 유닛은(누가 처치했든) 폭발해 주변 적에게 피해를 주고, 남은 전염 횟수가 있으면 가까운 미감염 적에게 옮음. 폭발로 역병 걸린 적이 쓰러지면 이어서 폭발함
 function plagueSpread(){
- const{jump,spread}=SPELLS.plague;
- for(const d of S.units){if(d.hp>0||!(d.plague>0)||!(d.hops>0))continue;
-  for(const u of S.units.filter(u=>u.side===d.side&&u.hp>0&&!(u.plague>0)&&dist(u,d)<=jump).sort((a,b)=>dist(a,d)-dist(b,d)).slice(0,spread)){infect(u,d.hops-1);castRite('plagued',1-d.side,d.x,d.y,u.r,0,{tx:u.x,ty:u.y})}}
+ const{jump,spread,blast,boom}=SPELLS.plague;let d;
+ while(d=S.units.find(u=>u.hp<=0&&u.plague>0&&!u.phantom)){
+  const hops=d.hops||0;d.plague=0;d.hops=0;d.plagued=true;
+  if(hops>0)for(const u of S.units.filter(u=>u.side===d.side&&u.hp>0&&!(u.plague>0)&&!u.phantom&&!isOrb(u)&&dist(u,d)<=jump).sort((a,b)=>dist(a,d)-dist(b,d)).slice(0,spread)){infect(u,hops-1);castRite('plagued',1-d.side,d.x,d.y,u.r,0,{tx:u.x,ty:u.y})}
+  castRite('plaguePop',1-d.side,d.x,d.y,blast);
+  for(const u of S.units)if(u.side===d.side&&u.hp>0&&!isOrb(u)&&dist(u,d)<=blast+u.r)scorch(u,boom,true,'',{k:'dark',from:d,side:1-d.side});
+ }
 }
 // 순교자: 쓰러지면 주변에서 많이 다친 아군부터 회복시키고 적 유닛을 잠깐 속박함. 환영과 침묵에 걸린 순교자는 제외
 function relicStep(){
  for(const d of S.units){const m=traitOf(d,'relic');if(d.hp>0||!m||d.phantom)continue;
   castRite('relic',d.side,d.x,d.y,m.r);
-  for(const u of S.units)if(u.side!==d.side&&u.hp>0&&!isOrb(u)&&dist(u,d)<=m.r){u.root=Math.max(u.root||0,m.root);reveal(u);snared(d.side,u)}
+  for(const u of S.units)if(u.side!==d.side&&u.hp>0&&!isOrb(u)&&!(u.miracle>0)&&dist(u,d)<=m.r){u.root=Math.max(u.root||0,m.root*mercyMul(d.side));reveal(u);snared(d.side,u)}
   for(const u of S.units.filter(u=>u.side===d.side&&u.hp>0&&u.hp<u.max&&!isOrb(u)&&dist(u,d)<=m.r).sort((a,b)=>a.hp/a.max-b.hp/b.max).slice(0,m.n)){note(u,'+'+Math.ceil(healUnit(u,m.hp*dice())),'#8df09a');S.fx.push({side:d.side,x:d.x,y:d.y,tx:u.x,ty:u.y,life:.5,col:'#c9ffd0',w:3})}}
 }
 // 봉인된 궤: 쓰러지면 그 자리에서 악마가 나옴. 한 진영에 악마는 1기뿐이라 새로 나오면 먼저 있던 악마는 사라짐. 환영과 침묵에 걸린 궤는 제외
@@ -172,7 +241,7 @@ function fiendWait(u,dt){
 // 속죄의 종: 에너지(t.charge)가 저절로 조금씩, 주변에서 유닛이 죽을 때마다(환영 제외) 많이 참. 가득 차면 울려 범위 안의 적 유닛을 모두 기절시킴. 울릴 상대가 없으면 찬 채로 기다림. 길은 상관없음
 function bellStep(towers,dt){
  for(const t of towers){const b=BUILDINGS[t.kind];if(!b.knell||!built(t)||t.numb>0)continue;
-  t.charge=Math.min(ENERGY.max,(t.charge??b.knell.start??0)+b.knell.rate*dt);if(t.charge<ENERGY.max-1e-6)continue;
+  t.charge=Math.min(ENERGY.max,(t.charge??b.knell.start??0)+b.knell.rate*dt*towerRate(t));if(t.charge<ENERGY.max-1e-6)continue;
   const list=S.units.filter(u=>u.side!==t.side&&u.hp>0&&dist(u,t)<rangeOf(t)+u.r);if(!list.some(u=>!(u.veil>0)&&!stopped(u)))continue;
   t.charge=0;for(const u of list){reveal(u);stunUp(t.side,u,b.stun)}castRite('bell',t.side,t.x,t.y,rangeOf(t))}
 }
@@ -190,24 +259,46 @@ function avenge(u,tg){ // tg: 공격받은 것. 되돌려 주는 가시관 자�
 }
 
 // 부활할 무덤: 범위 안의 우리 무덤 중 유닛의 가격이 높은 것부터
-const reviveList=(side,x,y)=>gravesIn(x,y,MIRACLES.revive.r).filter(q=>q.side===side&&q.kind).sort((a,b)=>COST[b.kind]-COST[a.kind]).slice(0,MIRACLES.revive.count);
-// 불멸을 받을 유닛: 범위 안에서 가장 가까운, 아직 걸리지 않은 아군 1명
-const undyingPick=(side,x,y)=>S.units.filter(u=>u.side===side&&u.hp>0&&!isOrb(u)&&!(u.miracle>0)&&dist(u,{x,y})<MIRACLES.undying.r+u.r).sort((a,b)=>dist(a,{x,y})-dist(b,{x,y}))[0]||null;
-const canMiracle=(side,k)=>S.phase=='round'&&!S.over&&(NATIONS[S.p[side].nation]?.miracles||[]).includes(k)&&S.p[side].faith>=MIRACLE_COST&&(k!='genesis'||!(S.p[side].genesis>0)&&S.p[side].base.hp<S.p[side].base.max);
+const reviveList=(side,x,y)=>gravesIn(x,y,MIRACLES.revive.r).filter(q=>q.side===side&&q.kind&&!UNITS[q.kind].cargo).sort((a,b)=>(COST[b.kind]||40)-(COST[a.kind]||40)).slice(0,MIRACLES.revive.count);
+// 불멸을 받을 유닛: 범위 안의 모든 아군 유닛 (관측 구체 제외)
+const undyingList=(side,x,y)=>S.units.filter(u=>u.side===side&&u.hp>0&&!isOrb(u)&&dist(u,{x,y})<MIRACLES.undying.r+u.r);
+// 부활 발동: 기다린 뒤 범위 안의 우리 무덤을 최대 count개까지 되살림
+function finishRevive({side,x,y}){
+ const list=reviveList(side,x,y);if(!list.length)return;
+ S.graves=S.graves.filter(q=>!list.includes(q));usedGraves(side,list.length);
+ for(const q of list){sortie(side,q.kind,q.lane,q.x,q.y);note(q,'부활!','#fff3b0');S.fx.push({beam:'revive',side,x:q.x,y:q.y,life:1.8,full:1.8})}
+}
+// 종말의 짐승을 보낼 길 (열려 있는 길 위)
+function beastLane(x,y){const n=[0,1,2].filter(laneOpen).map(l=>near(l,{x,y})).sort((a,b)=>a.d-b.d)[0];return n&&n.d<=MIRACLES.beast.r*laneK(n.l)?n.l:null}
+const beastOut=side=>S.units.some(u=>u.side===side&&u.kind=='beast'&&u.hp>0&&!u.phantom);
+const canMiracle=(side,k)=>{
+ if(S.phase!='round'||S.over||!(NATIONS[S.p[side].nation]?.miracles||[]).includes(k))return false;
+ if(k=='beast')return hasForbidden(side)&&(S.p[side].crimson||0)>=BEAST_COST&&S.p[side].base.hp>MIRACLES.beast.toll&&!beastOut(side);
+ if(hasForbidden(side))return false;
+ return S.p[side].faith>=MIRACLE_COST&&(k!='genesis'||!(S.p[side].genesis>0)&&S.p[side].base.hp<S.p[side].base.max);
+};
 // 기적 사용. 쓰지 못했으면 false
 function useMiracle(side,k,x=0,y=0){
  if(!canMiracle(side,k))return false;
  const P=S.p[side],m=MIRACLES[k];let at={x,y,r:m.r}; // at: 빛기둥이 내려오는 곳
+ if(k=='beast'){
+  const l=beastLane(x,y);if(l===null)return false;
+  const spot=decoySpot(side,l,130);
+  sortie(side,'beast',l,spot.x,spot.y);const b=S.units.at(-1);
+  P.crimson=0;P.base.hp-=m.toll;note(P.base,'-'+m.toll,'#ff4a5a');note(b,'종말의 짐승 강림!','#ff4a5a');
+  at={x:spot.x,y:spot.y,r:95};
+  const life=MIRACLE_SHOW*(S.pvp?1:speed||1);S.fx.push({id:newId(),miracle:k,side,...at,life,full:life});return true;
+ }
  if(k=='genesis'){const b=P.base;P.genesis=m.delay;note(b,m.name+'!','#fff3b0');at={x:b.x,y:b.y,r:b.r+60}}
  else if(k=='undying'){
-  const u=undyingPick(side,x,y);if(!u)return false;
-  u.miracle=m.time;note(u,'불멸!','#ffe08a');at={x:u.x,y:u.y,r:m.r};
+  const list=undyingList(side,x,y);if(!list.length)return false;
+  for(const u of list){u.miracle=Math.max(u.miracle||0,m.time);cleanse(u);u.sv=0;note(u,'불멸!','#ffe08a')}
+  at={x,y,r:m.r};
  }else{
-  const list=reviveList(side,x,y);if(!list.length)return false;
-  S.graves=S.graves.filter(q=>!list.includes(q));
-  for(const q of list){sortie(side,q.kind,q.lane,q.x,q.y);note(q,'부활!','#fff3b0');S.fx.push({beam:k,side,x:q.x,y:q.y,life:1.8,full:1.8})}
+  if(!reviveList(side,x,y).length)return false;
+  S.falls.push({id:newId(),k:'revive',side,x,y,t:m.delay});
  }
  // 화면 전체의 빛과 글은 상대에게도 늘 보이고, 빛기둥은 상대의 시야 안일 때만 보임 (miraclefx.js)
  const life=MIRACLE_SHOW*(S.pvp?1:speed||1);S.fx.push({id:newId(),miracle:k,side,...at,life,full:life});
- P.faith-=MIRACLE_COST;return true;
+ P.faith-=MIRACLE_COST;questStep(side,(g,v)=>g.type=='miracle'?v+1:v);return true;
 }

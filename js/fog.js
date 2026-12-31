@@ -4,6 +4,7 @@ const wiped=side=>locked()&&!S.units.some(u=>u.side==side&&u.hp>0&&!isOrb(u)); /
 function eyes(side){
  const P=S.p[side],all=wiped(side);
  return[{x:P.base.x,y:P.base.y,v:VISION.base},
+  ...(S.turret.owner===side&&!(S.turret.wait>0)?[{x:OUTPOST.x,y:OUTPOST.y,v:OUTPOST.sight}]:[]),
   ...P.towers.filter(t=>t.lane!==null).map(t=>({x:t.x,y:t.y,v:VISION.building+reachMore(t)})),
   ...S.units.filter(u=>(u.side==side||all&&!isOrb(u))&&u.hp>0).map(u=>({x:u.x,y:u.y,v:sightOf(u)})),
   ...S.sights.filter(z=>z.side===side).map(z=>({x:z.x,y:z.y,v:z.r}))];
@@ -16,7 +17,7 @@ function spyStep(){
   const P=S.p[side],foes=S.p[1-side].towers,eye=S.units.filter(u=>u.side===side&&u.hp>0&&!u.phantom&&UNITS[u.kind].sight);
   if(P.spied.length&&P.spied.some(e=>!foes.some(t=>t.id===e.id))){const list=eyes(side);P.spied=P.spied.filter(e=>foes.some(t=>t.id===e.id)||!seenBy(list,e))}
   if(eye.length)for(const t of foes){
-   if(t.lane===null||t.hp<=0||BUILDINGS[t.kind].wall||P.spied.some(e=>e.id===t.id)||!eye.some(u=>dist(u,t)<=sightOf(u)))continue;
+   if(t.lane===null||t.hp<=0||BUILDINGS[t.kind].wall||BUILDINGS[t.kind].outpost||P.spied.some(e=>e.id===t.id)||!eye.some(u=>dist(u,t)<=sightOf(u)))continue;
    const h=homeOf(t);P.spied.push({id:t.id,kind:t.kind,x:h.x,y:h.y});S.fx.push({side,x:h.x,y:h.y,text:'발견: '+nameOf(t.kind,1-side),col:SPY_COL,life:1});questStep(side,(g,n)=>g.type=='spy'?n+1:n);
   }
  }

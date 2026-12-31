@@ -8,7 +8,9 @@ const infoOf=o=>{const d=o.dataset;return d.info||d.buy||d.item||d.tactic||d.mir
 // 기본 수치: [이름, 값]의 목록
 function statsOf(k){
  const u=UNITS[k],b=BUILDINGS[k],s=SPELLS[k],o=u||b,sec=n=>Math.round(n*100)/100+'초',list=[],add=(n,v)=>{if(v)list.push([n,v])};
- if(COST[k])add('가격',priceOf(0,k)+'G');
+ if(BUILDINGS[k]?.outpost)add('가격',OUTPOST.cost+'G');
+ else if(MARKET_ITEMS[k])add('가격',marketPrice(0,k,true)+'G');
+ else if(COST[k])add('가격',priceOf(0,k)+'G');
  if(o){
   const ven=k=='icespire'&&starDone(0);
   add('체력',o.hp+(ven?o.star.hp:0));if(u&&u.blast)add('자폭 피해',o.atk);
@@ -17,7 +19,7 @@ function statsOf(k){
   if(b&&b.bomb){add('공격력',b.bomb.dmg);add('공격 간격',sec(b.bomb.every))}
   if(b||u.range>=30)add(b&&(b.knell||b.avenge||b.wake||b.shove)?'범위':'사거리',b?.bomb?b.bomb.r:o.range);if(u?.grown)add('지금 추가 체력',Math.floor(S.p[0].grown*u.grown));if(u?.zeal||b?.flock)add('지금 영혼의 추가 체력',Math.floor(S.p[0].grace*UNITS.crusader.zeal))}
  if(s){add('범위',s.r);if(s.mana)add('마나',manaCost(S.p[0],k,true));add('라운드당',s.uses&&!s.recharge&&s.uses+'회');add('재충전',s.recharge&&'신앙심 '+s.recharge);add('본부 체력',s.toll&&'-'+s.toll)}
- if(TACTICS[k]||MIRACLES[k])add('범위',(TACTICS[k]||MIRACLES[k]).r);if(MIRACLES[k])add('신앙심',MIRACLE_COST);
+ if(TACTICS[k]||MIRACLES[k])add('범위',(TACTICS[k]||MIRACLES[k]).r);if(MIRACLES[k]){if(MIRACLES[k].crimson){add('죄악',MIRACLES[k].crimson);add('본부 체력','-'+MIRACLES[k].toll)}else add('신앙심',MIRACLE_COST)}
  return list;
 }
 const moreList=l=>l.length?'<ul class="lines">'+l.map(t=>`<li>${t.replace(/^스킬: /,'<em>스킬</em> ')}</li>`).join('')+'</ul>':'';
@@ -26,7 +28,7 @@ function infoHtml(key){
  const head=(ic,name,tag)=>`<div class="ihead">${icon(ic)}<div><b>${name}</b><small>${tag}</small></div><button data-close="1" aria-label="닫기">✕</button></div>`;
  if(q)return head(ICONS[id]?id:unlocksOf(id)[0],q.name,questWord(side))+`<h4>목표</h4>${goalList(foe?foeGoals(id):myGoals(id),q.any)}<h4>보상</h4><p>${prizeOf(side,id)}</p>${q.note?`<p class="need">${q.note}</p>`:''}<h4>자세히</h4>${moreList(QUEST_GUIDE[id]||[])}`;
  const o=TACTICS[id]||MIRACLES[id]||TROVE.cards[id],[short,...more]=guideOf(id,side),need=foe||TROVE.cards[id]?'':needOf(id);
- return head(id,o?o.name:nameOf(id,side),o?TACTICS[id]?'전술':TROVE.cards[id]?troveSet(id):'기적':tagsOf(id))+`<p>${short.replace('스킬: ','<em>스킬</em> ')}</p><div class="stats">${statsOf(id).map(([n,v])=>`<span>${n}<b>${v}</b></span>`).join('')}</div>${moreList(more)}${need?`<p class="need">🔒 ${need}</p>`:''}`;
+ return head(id,o?o.name:nameOf(id,side),id=='beast'?'금기 · 소환수':o?TACTICS[id]?'전술':TROVE.cards[id]?troveSet(id):'기적':tagsOf(id))+`<p>${short.replace('스킬: ','<em>스킬</em> ')}</p><div class="stats">${statsOf(id).map(([n,v])=>`<span>${n}<b>${v}</b></span>`).join('')}</div>${moreList(more)}${need?`<p class="need">🔒 ${need}</p>`:''}`;
 }
 function openInfo(o){info={key:infoOf(o),box:o.getBoundingClientRect()};infoKey=null;infoUi()}
 const closeInfo=()=>{info=null;infoUi()};

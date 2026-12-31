@@ -57,10 +57,15 @@ function pickEgg(u,egg){
  tell(1-u.side,'상대가 비늘갉이의 알을 주웠습니다. 나르는 유닛을 쓰러뜨리면 빼앗을 수 있습니다.');
 }
 const dropEgg=o=>S.eggs.push({id:newId(),x:o.x,y:o.y});
-// 알이 본부에 도착함: 적이 본부에 가장 가까이 온 길(윗길과 가운데 길 중)로 우리 편 비늘갉이가 나옴
+// 알이 본부에 도착함: 대기 칸(P.rewards)에 넣어 원할 때 쓸 수 있게 함
 function hatch(side){
+ S.p[side].rewards.push({id:newId(),k:'gnawer'});
+ tell(side,'비늘갉이의 알이 부화해 대기 칸에 들어왔습니다. 라운드 중에 원할 때 누르세요!');tell(1-side,'상대가 비늘갉이의 알을 본부로 가져갔습니다.');
+}
+// 대기 칸의 비늘갉이 보상을 사용함: 적이 본부에 가장 가까이 온 길(윗길과 가운데 길 중)로 우리 편 비늘갉이가 나옴
+function hatchNow(side){
  const l=pressedLane(side),p=point(l,side?len(l)-110:110);sortie(side,'gnawer',l,p.x,p.y);
- tell(side,`알에서 깨어난 비늘갉이가 우리 편으로 ${NAMES[l]}에 나왔습니다!`);tell(1-side,'상대가 비늘갉이를 길들였습니다.');
+ tell(side,`길들인 비늘갉이가 우리 편으로 ${NAMES[l]}에 나왔습니다!`);tell(1-side,'상대가 비늘갉이를 길들였습니다.');
 }
 // 야생 비늘갉이가 쓰러짐: 알을 남기고, 드래곤이 잠들어 있으면 이 둥지를 잡은 것으로 셈
 function denFall(){
