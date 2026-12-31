@@ -9,10 +9,18 @@ function advance(now){
 }
 // 다른 탭을 보는 동안에는 화면 그리기(loop)가 멈추므로, PvP는 타이머로 이어감
 setInterval(()=>{const now=performance.now();if(S.pvp&&now-prev>300)advance(now)},200);
+let lastErr='';
 function loop(now){
- keyPan(advance(now));
- if(!VW)resize();
- if(VW){draw();drawMini();planUi()} // 크기가 0인 캔버스를 그리면 오류로 루프가 멈추므로 건너뜀
- ui();learnUi();requestAnimationFrame(loop);
+ try{
+  keyPan(advance(now));
+  if(!VW)resize();
+  if(VW){draw();drawMini();planUi()} // 크기가 0인 캔버스를 그리면 오류로 루프가 멈추므로 건너뜀
+  ui();learnUi();
+ }catch(e){
+  console.error(e);
+  const s=String(e&&e.stack||e),at=(s.match(/\/([^/\s]+\.js:\d+(?::\d+)?)/)||[])[1]||'',msg='오류: '+(e?.message||e)+(at?' ('+at+')':'');
+  if(msg!==lastErr){lastErr=msg;if(typeof say=='function')say(msg)}
+ }
+ requestAnimationFrame(loop);
 }
 reset();requestAnimationFrame(loop);

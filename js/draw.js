@@ -391,9 +391,12 @@ function draw(){
   if(u.side&&!vis(u))continue;
   const hid=u.veil>0;if(hid&&!veils.has(u))veils.set(u,{}); // 은신한 내 유닛은 반투명한 모형으로 바꿔 그림
   const m=model(hid?veils.get(u):u,()=>make(u.kind,u.side,hid||u.phantom&&!u.side),u.x,u.y),{l,r,arm,body,fly}=m.userData,f=u.face;sizeUnit(m,u.kind,u.side,u);tag(u,u.side);if(f)faceTo(m,u.x,u.y,f.x,f.y);
-  if(fly.userData.baseY===undefined)fly.userData.baseY=fly.position.y;
-  const slip=u.stun>0&&oiled(u);fly.rotation.z=slip?Math.PI/2:0;
-  if(slip)fly.position.y=.45;else if(u.net>0)fly.position.y=0;else if(airUnit(u))fly.position.y=AIR_H+(paused||stopped(u)?0:Math.sin(now*.4+u.off.x)*.12);else fly.position.y=fly.userData.baseY;
+  const slip=u.stun>0&&oiled(u);
+  if(fly){
+   if(fly.userData.baseY===undefined)fly.userData.baseY=fly.position.y;
+   fly.rotation.z=slip?Math.PI/2:0;
+   if(slip)fly.position.y=.45;else if(u.net>0)fly.position.y=0;else if(airUnit(u))fly.position.y=AIR_H+(paused||stopped(u)?0:Math.sin(now*.4+u.off.x)*.12);else fly.position.y=fly.userData.baseY;
+  }else{m.rotation.z=slip?Math.PI/2:0;if(slip)m.position.y=.45}
   if(stopped(u)||u.silence>0||u.hush>0||u.miracle>0||u.wither>0||u.root>0||u.plague>0||hid||u.prey>0||u.retreat||u.dread>0||u.span>0||u.reborn===1)marks.push(u);
   if(u.reborn===1){ring(u.x,u.y,u.r+26,'#ff3b52','#5a081888');ring(u.x,u.y,(u.r+26)*clamp01(1-(u.reviveT||0)/UNITS.beast.revive.time),'#ffd26a')}
   if(u.reborn===2)ring(u.x,u.y,u.r+14+3*Math.sin(now*.5),'#ff4a60','#8a102633');
