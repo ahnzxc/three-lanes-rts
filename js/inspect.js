@@ -100,6 +100,7 @@ function viewFx(u){
  (u.items||[]).forEach(o=>add(true,nameOf(o.kind),'gear'));
  add(u.solo,'일당백','good',lone(u)?'':'쉬는 중');add(auraOn(u),'지휘 오라','good');add(hillOn(u),'언덕의 왕','good');add(P.blood>0,'용의 피','good');add(u.runed,'룬 충전','good');
  add(u.duelCrit>0,'확정 치명타','good','×'+u.duelCrit);add(u.tSlow>0,'감시탑 둔화','bad','-'+Math.round((u.tSlowRate||0)*100)+'%');add(P.horn>0,'행군 피리','good','+'+pct(MARKET_ITEMS.m_horn.speed));
+ add(u.chest,u.egg?'알 운반 중':'보물 운반 중','bad','이속↓ · 피해 +'+pct(CARRY.vuln-1)+' · 노출');
  add(u.reborn===1,'치명상 치유 중','good',!isGuest()&&u.reviveT?Math.ceil(u.reviveT)+'초':'무적');
  add(u.reborn===2,'상처 각성','good','공속 +'+pct(UNITS.beast.revive.haste));
  add(u.kind=='beast','다음 인장','gear',['전쟁','기근','죽음'][(u.seal||0)%3]);
@@ -109,7 +110,7 @@ function viewFx(u){
 }
 function viewState(u){
  if(waiting(u))return UNITS[u.kind].cargo&&!ridersOf(S.p[0],u).length?'비어 있음 · 출격 안 함':'출격 대기 · '+NAMES[u.lane];
- return u.phantom&&!u.side?'환영':u.reborn===1?'상처 치유 중':u.egg?'알 운반 중':u.chest?'보물 상자 운반 중':u.retreat?'후퇴 중':stopped(u)?'움직일 수 없음':u.fix&&u.halt?'수리 중':u.fighting?'전투 중':u.halt?'멈춤':NAMES[u.lane]+' 이동 중';
+ return u.phantom&&!u.side?'환영':u.reborn===1?'상처 치유 중':u.egg?'알 운반 중':u.chest?'보물 상자 운반 중':u.grab>0?'줍는 중':u.retreat?'후퇴 중':stopped(u)?'움직일 수 없음':u.fix&&u.halt?'수리 중':u.fighting?'전투 중':u.halt?'멈춤':NAMES[u.lane]+' 이동 중';
 }
 // 배치한 유닛은 출격할 때의 체력 (game.js의 sortie와 같은 식)
 const bornHp=u=>{const{hp,stack,grown,zeal}=UNITS[u.kind],P=S.p[0];return(hp+(grown?P.grown*grown:0)+(zeal?P.grace*zeal:0)+(stack?stack.hp*P.stacks:0))*(1+BOON.hp*boon(0,'devotion'))*(1+gearOf(u,'hp'))};
@@ -141,7 +142,7 @@ function siteStats(t){
  if(doomOf(t)){add('운석 피해',Math.round(stoneDmg(t)),far||t.stock?1:0);add('중첩',t.stock||0)}
  if(b.sun){add('본부 동시 타격',y(b.sun.targets)+'명',up);add('본부 사거리','+'+y(b.sun.range),up)}
  if(b.tide){add('해일 피해',y(b.tide.dmg),up);add('밀어냄',y(b.tide.push),up)}if(b.flock)add('턴마다',nameOf(b.flock)+' '+(far?OUTSKIRT.k:1)+'기',up);
- if(b.drill&&mine)add('종자',(t.pupils||0)+'명');if(b.work){add('아이템 확률',near1(b.work.rate*(far?OUTSKIRT.k:1)*100)+'%',up);if(mine)add('장인',t.pupils?'있음':'없음')}
+ if(b.drill&&mine)add('종자',(t.pupils||0)+'명');if(b.work){const inc=near1((t.pupils>0?b.work.crew:b.work.solo)*(far?OUTSKIRT.k:1));add('완성 확률',Math.round(t.gauge||0)+'%');add('턴당 증가','+'+inc+'%',up);if(mine)add('장인',t.pupils?'있음':'없음')}
  return list;
 }
 function siteFx(t){
@@ -156,7 +157,7 @@ function siteFx(t){
  add(starDone(t.side)&&RING_PLANETS.includes(t.kind)&&built(t),'소행성 고리','good');add(t.kind=='icespire'&&starDone(t.side),'별 헤는 밤 강화','good');
  add(!t.side&&t.order,'꺼내기 예약','gear','턴 종료 시');
  add(t.brace>0,'비계 보강','good',left(t.brace));
- add(t.haste>0,'시간 가속','good',left(t.haste));
+ add(t.haste>0,'시간 가속','good',left(t.haste));add(t.tuned,'장인 정비','good','공속 +'+pct(UNITS.artisan.tend.haste));
  add(t.rot>0,'부패','bad',left(t.rot));add(t.numb>0,'작동 불가','bad',left(t.numb));add(t.chill>0,'빙결','bad',left(t.chill));add(t.flame>0,'화상','bad',left(t.flame));
  add(t.side&&spyHit(t)>1,'적진 정찰','bad','피해 +'+pct(QUESTS.recon.mark));
  return list;
@@ -178,6 +179,10 @@ function siteActs(t){
   if(t.order)return`<button class="act" disabled>꺼내기 예약됨 (턴 종료 시 +${g}G)</button>`;
   if(g>0)return`<button class="act go" data-cash="${t.id}">${S.phase=='prep'?'지금 ':'턴 끝에 '}골드 꺼내기 (+${g}G)</button>`;
   return`<button class="act" disabled>중첩이 쌓이면 꺼낼 수 있음</button>`;
+ }
+ if(t.kind=='smithy'){
+  const on=t.want!==0;
+  return`<button class="act pick${on?' on':''}" data-smithy-want="${t.id}:${on?0:1}">장인 배치 ${on?'켜짐':'꺼짐'}</button>`;
  }
  if(t.kind=='mercury'){
   const have=new Set(S.p[0].towers.filter(built).map(o=>o.kind)),short={icespire:'금성',moon:'달',crystal:'화성',jupiter:'목성',saturn:'토성'};
@@ -238,5 +243,6 @@ $('#unit').addEventListener('click',e=>{
  const ua=e.target.closest('[data-unboardall]');if(ua&&viewed&&viewed.id==+ua.dataset.unboardall){const list=ridersOf(S.p[0],viewed),n=list.filter((r,i)=>act.unit(r,dropSpotNear(viewed,i))).length;if(n)say(n+'명 모두 하차했습니다.');return}
  const ab=e.target.closest('[data-autoboard]');if(ab&&viewed&&viewed.id==+ab.dataset.autoboard){const need=UNITS.wagon.cargo.most-ridersOf(S.p[0],viewed).length,list=wagonAutoPool(viewed).slice(0,Math.max(0,need)),got=list.filter(r=>act.board(r,viewed));say(got.length?`${got.map(r=>nameOf(r.kind)).join(', ')} 탑승 (${ridersOf(S.p[0],viewed).length}/${UNITS.wagon.cargo.most})`:'태울 수 있는 근접 유닛이 없습니다.');return}
  const c=e.target.closest('[data-cash]');if(c&&viewed&&viewed.id==+c.dataset.cash){act.cash(viewed);return}
+ const sw=e.target.closest('[data-smithy-want]');if(sw&&viewed){const[id,v]=sw.dataset.smithyWant.split(':');if(viewed.id==+id)act.smithyWant(viewed,+v);return}
  const m=e.target.closest('[data-mimic]');if(m&&viewed){const[id,k]=m.dataset.mimic.split(':');if(viewed.id==+id)act.mimic(viewed,k||null)}
 });

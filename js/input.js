@@ -102,7 +102,7 @@ $('#tray').addEventListener('pointerdown',e=>{
  const b=e.target.closest('[data-item]');if(!b||isOff(b))return;e.preventDefault();
  if(e.target.hasPointerCapture&&e.target.hasPointerCapture(e.pointerId))e.target.releasePointerCapture(e.pointerId);
  const k=b.dataset.item,i=+b.dataset.i;group=[];
- if(b.dataset.reward){aim=false;sel=drag=null;const rid=+b.dataset.reward;tap={x:e.clientX,y:e.clientY,run(){if(S.phase!='round')say(nameOf(k)+': 라운드 중에 사용할 수 있습니다.');else act.reward(rid)}};return} // 드래곤·비늘갉이 보상: 누르면 바로 사용
+ if(b.dataset.reward){aim=false;sel=drag=null;const rid=+b.dataset.reward;tap={x:e.clientX,y:e.clientY,run(){if(S.phase!='round')say(nameOf(k)+': 라운드 중에 사용할 수 있습니다.');else if(k!='gnawer'&&S.p[0].troveWait>0)say(nameOf(k)+`: 용의 보물은 다음 턴까지 사용할 수 없습니다. (${S.p[0].troveWait}턴 뒤)`);else act.reward(rid)}};return} // 드래곤·비늘갉이 보상: 누르면 바로 사용
  if(k=='surge'){aim=false;sel=drag=null;tap={x:e.clientX,y:e.clientY,run(){if(act.cast('surge',0,0,LOAN))say('마력 폭주! 다음 주문 '+SPELLS.surge.count+'종은 마나가 들지 않습니다.')}};return} // 누르면 바로 사용
  // aim: 지금 겨누고 있는 주문 {k:종류, i:순서} (없으면 false). 끌어다 놓거나, 누른 뒤 지도를 눌러 사용
  const once=i===LOAN||i>=BAG;
@@ -168,7 +168,7 @@ function castAt(p){
   if(aim.k=='decoy'&&decoyLane(p.x,p.y)===null){say('환영을 보낼 길 위를 누르세요.'+(laneOpen(2)?'':' 1라운드에는 아랫길로 보낼 수 없습니다.'));return}
   if(aim.k=='stargaze'&&!orbGoal(0,p.x,p.y)){say('구체를 보낼 길 위를 누르세요.'+(laneOpen(2)?'':' 1라운드에는 아랫길로 보낼 수 없습니다.'));return}
   if(aim.k=='firewall'){const q=firewallSpot(0,p.x,p.y);if(typeof q=='string'){say(q);return}}
-  if(sp.sight&&!seenBy(eyes(0),p)){say('시야가 닿는 곳에만 쓸 수 있습니다. 밝은 곳을 누르세요.');return}
+  if(sp.sight&&!seenSpot(0,p,sp.r)){say('시야가 닿는 곳에만 쓸 수 있습니다. 밝은 곳을 누르세요.');return}
   if(sp.toll&&S.p[0].base.hp<=sp.toll){say('본부의 체력이 '+sp.toll+'보다 많아야 쓸 수 있습니다.');return}
   if(sp.graves&&gravesIn(p.x,p.y,sp.r).length<sp.graves){say(sp.graves>1?'범위 안에 무덤이 '+sp.graves+'개 이상 있어야 합니다. (지금 '+gravesIn(p.x,p.y,sp.r).length+'개)':'범위 안에 무덤이 없습니다. 무덤 근처를 누르세요.');return}
   if(sp.foe&&!cursed(0,aim.k,p.x,p.y)){say(sp.foe=='unit'?'근처에 보이는 적 유닛이 없습니다. 적 유닛 근처를 누르세요.':sp.foe=='any'?'근처에 보이는 적 유닛이나 건물이 없습니다. 본부에는 쓸 수 없습니다.':'근처에 보이는 적 건물이 없습니다. 설치물에는 쓸 수 없습니다.');return}

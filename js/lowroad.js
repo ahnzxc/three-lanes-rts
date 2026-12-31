@@ -2,7 +2,7 @@
 // ring: 한가운데의 둥근 공터(가운데는 드래곤 자리)의 반지름, zone: 한가운데까지 길을 따라 이만큼 남으면 진형의 자리로 감, sight: 이 안의 적에게 다가감
 // 대기 진형은 드래곤 자리를 두 진영이 양쪽에서 둘러싸는 둥근 줄. hold: 맨 앞줄이 가운데에서 떨어진 거리, arc: 줄이 자기 진영 쪽에서 양옆으로 벌어지는 각도, gap: 줄 간격, side: 옆 간격
 // gate: 관문이 한가운데에서 떨어진 거리(후퇴하는 적은 상대 관문 앞까지만 쫓음), thick: 관문 두께의 절반
-const LOW={lane:2,hold:100,arc:Math.PI/3,zone:360,sight:200,gate:460,thick:12,gap:24,side:26,ring:260};
+const LOW={lane:2,hold:100,arc:Math.PI/3,zone:360,sight:200,chase:700,gate:850,thick:12,gap:24,side:26,ring:260};
 const RING={x:DRAGON.x,y:DRAGON.y,r:LOW.ring},inRing=(p,more=0)=>dist(p,RING)<=RING.r+more;
 const LOW_LEN=len(LOW.lane),LOW_MID=LOW_LEN/2;
 const buildable=l=>l!==LOW.lane;
@@ -12,10 +12,10 @@ const lowDeep=(side,p)=>{const s=project(LOW.lane,p);return side?LOW_LEN-s:s};
 const ringExit=dir=>lowPoint(dir>0?1:0,LOW_MID-LOW.zone-20);
 const lowPoint=(side,s)=>point(LOW.lane,side?LOW_LEN-s:s);
 const GATES=[0,1].map(side=>({side,...lowPoint(side,LOW_MID-LOW.gate)}));
-// 비늘갉이의 둥지: 진영마다 하나. 관문과 공터 사이의 길옆(지도 안쪽)
-const DENS=[0,1].map(side=>{const q=lowPoint(side,LOW_MID-385);return side?{x:q.x-88,y:q.y}:{x:q.x,y:q.y-88}});
-// u가 다가가도 되는 적인지. 아랫길에서는 상대 본부와, 상대 관문 뒤로 물러난 적을 쫓지 않음
-const lowReach=(u,f)=>u.lane!==LOW.lane||!!f.neutral||!f.base&&lowDeep(u.side,f)<LOW_MID+LOW.gate;
+// 비늘갉이의 둥지: 진영마다 하나. 공터 입구 쪽 길옆(지도 안쪽)
+const DENS=[0,1].map(side=>{const q=lowPoint(side,LOW_MID-340);return side?{x:q.x-88,y:q.y}:{x:q.x,y:q.y-88}});
+// u가 다가가도 되는 적인지. 보상을 든 적(f.chest)은 상대 관문 앞까지 추격 가능, 일반 적은 공터까지만(더 나가지 않음)
+const lowReach=(u,f)=>u.lane!==LOW.lane||!!f.neutral||!f.base&&(f.chest?lowDeep(u.side,f)<LOW_MID+LOW.gate:lowDeep(u.side,f)<=LOW_MID||inRing(f));
 // 한가운데까지 왔거나 넘어간 유닛마다 진형의 자리(u.post)를 정함. 근접 유닛이 앞줄, 원거리 유닛이 뒷줄. 유닛이 많으면 줄 간격을 좁힘
 function lowStep(){
  for(const u of S.units)u.post=null;
@@ -44,5 +44,5 @@ function lowGates(){
 // 턴이 시작되고 TURN초가 지나면 드래곤과의 싸움이나 걸어오는 유닛도 기다려 주지 않음(드래곤과 상자를 끝없이 되풀이하는 것을 막음). 상자를 나르는 중이거나 양쪽이 싸우는 중이면 계속됨
 function lowDone(){
  const left=S.units.filter(u=>u.hp>0&&!isOrb(u)),late=standOver(),both=left.some(u=>u.side)&&left.some(u=>!u.side);
- return left.every(u=>u.lane===LOW.lane&&!u.chest&&!u.retreat&&(u.fighting?late&&!!u.at?.neutral:late&&!both||!!u.halt));
+ return left.every(u=>u.lane===LOW.lane&&!u.chest&&!(u.grab>0)&&!u.retreat&&(u.fighting?late&&!!u.at?.neutral:late&&!both||!!u.halt));
 }

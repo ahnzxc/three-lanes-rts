@@ -382,6 +382,8 @@ function draw(){
   if(u.charge>0)ring(u.x,u.y,u.r+9,SPELLS.charge.line,SPELLS.charge.fill);
   if(u.duelCrit>0)ring(u.x,u.y,u.r+10,'#ffb03a','#ffb03a38');
   if(u.tSlow>0)ring(u.x,u.y,u.r+8,'#c9b0ff','#7e22ce28');
+  if(u.chest)ring(u.x,u.y,u.r+12+3*Math.sin(now*.55),u.egg?'#f2e6c0':'#ffd24c',u.egg?'#f2e6c033':'#ffd24c38'); // 운반 중(위치 노출 강조)
+  if(u.grab>0){const r=u.r+14;ring(u.x,u.y,r,'#ffe08a88','#ffe08a22');ring(u.x,u.y,r*clamp01(u.grab/CARRY.grab),'#ffe08a')} // 상자·알 줍기 진행 원
   if(u.haste>0)drawHaste(u,now);
   const fight=u.fighting,still=fight&&!u.trail||paused||u.root>0&&!(u.rush>0)||u.halt||stopped(u),walk=still?0:Math.sin(now+u.off.x);
   l.rotation.x=walk*.6;r.rotation.x=-walk*.6;body.position.y=Math.abs(walk)*.09;
@@ -541,6 +543,8 @@ function draw(){
  for(const u of S.units)if(u.duelCrit>0&&(!u.side||vis(u)))label(u,headOf(u)*1.15,'치명타 ×'+u.duelCrit);
  for(const u of S.units)if(u.edge>0&&(!u.side||vis(u)))label(u,headOf(u)*1.2,'강화'+Math.round(u.edge/UNITS[u.kind].skill.empower.crit)); // 비전 검사: 스킬을 쓴 횟수
  for(const u of S.units)if(u.count>0&&(!u.side||vis(u)))label(u,headOf(u),'골렘 x'+u.count);
+ for(const u of S.units)if(u.grab>0&&(!u.side||vis(u)))label(u,headOf(u)*1.2,'줍는 중');
+ for(const u of S.units)if(u.chest&&(!u.side||vis(u)))label(u,headOf(u)*1.3,u.egg?'알 운반':'보물 운반');
  for(const P of S.p)for(const t of P.towers)if(t.rot>0&&t.lane!==null&&(!t.side||vis(t))){ring(t.x,t.y,t.r+12,SPELLS.rot.line,SPELLS.rot.fill);drawRot(t,now);label(t,2.3*buildingSize(t.kind),'부패')}
  for(const P of S.p)for(const t of P.towers)if(t.haste>0&&t.lane!==null&&(!t.side||vis(t)))drawHaste(t,now);
  if(D&&vis(D)&&scaleOf(D)<1)label(D,3.7,'용의 비늘 · 피해 -'+Math.round((1-scaleOf(D))*100)+'%');

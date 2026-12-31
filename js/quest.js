@@ -75,7 +75,7 @@ const questTurn=side=>{autoQuest(side);questStep(side,(g,n,id)=>g.type=='planets
 // foeHides: 건물을 놓아야 나타나는 것과 그 연계는 나타난 것만으로 건물이 드러나므로 통째로 숨김
 // foeBlurs: 누구에게나 나타나지만 채운 수로 건물이 드러나는 것(공양의 맹세의 건물, 마나 압축의 마나 샘)과 상대의 신앙심이 드러나는 것(절대선의 맹세)은 이름만 보여 줌
 const foeHides=id=>{const q=QUESTS[id];return(q.needs||[]).some(k=>BUILDINGS[k])||!!q.after&&foeHides(q.after)};
-const foeBlurs=id=>QUESTS[id].goals.some(g=>['keep','planets','mana','well','basehp','mend','offer','faith','wstock','wgold'].includes(g.type));
+const foeBlurs=id=>QUESTS[id].goals.some(g=>['keep','planets','mana','well','basehp','mend','craft','structDmg','offer','faith','wstock','wgold'].includes(g.type));
 const foeView=P=>({quests:Object.fromEntries(Object.entries(P.quests).filter(([id])=>!foeHides(id)).map(([id,q])=>[id,foeBlurs(id)?{done:q.done,got:q.got.map(()=>0)}:q])),
  boons:Object.fromEntries(Object.entries(P.boons).filter(([id])=>!foeHides(id)&&!foeBlurs(id)))});
 const planetCount=(P,kinds)=>kinds.filter(k=>P.towers.some(t=>t.kind==k&&built(t))).length; // 놓아 둔 행성의 종류 수

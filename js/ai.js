@@ -69,9 +69,9 @@ function aiNeed(l){
 function aiLane(k){
  const P=S.p[1],M=S.mind,ok=l=>l!==undefined&&l!==null&&laneOpen(l)&&l!==M.lone;
  if(k=='wagon')return M.lone===0?1:0; // 윗길로 (아랫길로는 가지 못함)
- if(k=='sapper'){const w=P.towers.find(t=>t.dir&&ok(t.lane));if(w)return w.lane}
+ if(k=='sapper'){const w=P.towers.find(t=>t.build===1&&ok(t.lane));if(w)return w.lane}
  if(k=='squire'){const s=P.towers.find(t=>t.kind=='school'&&ok(t.lane));if(s)return s.lane}
- if(k=='artisan'){const w=P.towers.find(t=>BUILDINGS[t.kind].work&&!t.pupils&&ok(t.lane))||P.towers.find(t=>!t.dir&&t.hp<t.max&&ok(t.lane));if(w)return w.lane} // 빈 대장간이나 다친 건물이 있는 길로
+ if(k=='artisan'){const w=P.towers.find(t=>BUILDINGS[t.kind].work&&!t.pupils&&t.want!==0&&ok(t.lane))||P.towers.find(t=>t.hp<t.max&&ok(t.lane));if(w)return w.lane} // 빈 대장간이나 다친 구조물이 있는 길로
  if(k=='pilgrim'){const l=[0,1].filter(ok).sort((a,b)=>aiThreat(a)-aiThreat(b))[0];if(l!==undefined)return l} // 순례자: 거점이 있는 길 중 적이 적은 쪽으로
  if(k=='hero'&&P.rank==1&&S.dragon&&ok(2))return 2; // 성검 찾기: 깨어난 용사를 드래곤에게 보냄
  return openLanes().filter(ok).map(l=>[(aiForce(l)+worth(k)/2)/aiNeed(l)*aiJam(l,k)*(.85+Math.random()*.3),l]).sort((a,b)=>a[0]-b[0])[0][1];
@@ -155,8 +155,8 @@ function aiWeight(k,e,bought){
  if(STAR_PLANETS.includes(k)&&!n&&!P.quests.stars?.done&&planetCount(P,STAR_PLANETS)>=1)w*=2.5; // 별 헤는 밤: 서로 다른 행성 3종 채움
  if(ORBIT.includes(k)&&!n&&S.round>1&&!P.quests.align?.done&&planetCount(P,ORBIT)>=2)w*=3; // 행성 정렬: 모자란 행성을 채움
  if(k=='squire')w=!P.quests.squires?.done&&n<6?14:owned(P,'school')&&n<8?14:3;
- if(k=='sapper'&&(n>=2||!P.towers.some(t=>t.dir&&t.lane!==null)))return 0;
- if(k=='artisan'){const empty=P.towers.some(t=>BUILDINGS[t.kind].work&&!t.pupils&&t.lane!==null);if(n>=2||!empty&&P.base.hp>P.base.max*.8&&!P.towers.some(t=>!t.dir&&t.lane!==null&&t.hp<t.max))return 0;if(empty)w*=3}
+ if(k=='sapper'&&(n>=2||!P.towers.some(t=>t.build===1&&t.lane!==null)&&P.base.hp>=P.base.max*.9))return 0;
+ if(k=='artisan'){const empty=P.towers.some(t=>BUILDINGS[t.kind].work&&!t.pupils&&t.want!==0&&t.lane!==null);if(n>=2||!empty&&P.base.hp>P.base.max*.8&&!P.towers.some(t=>t.lane!==null&&t.hp<t.max))return 0;if(empty)w*=3}
  if(k=='engineer'&&P.nation=='kingdom'&&!P.quests.bulwark?.done)w*=1.7; // 도시 설계와 최선의 공격은 방어: 본부의 체력을 늘림
  if(ITEMS[k]&&P.roster.filter(u=>fitsGear(k,u)).length<=P.items.filter(o=>o.kind==k).length)return 0; // 빗자루를 줄 유닛이 있을 때만
  if(k=='pilgrim'&&n>=almsMost(1))return 0; // 한 턴에 보상을 받는 인원까지만
@@ -272,9 +272,9 @@ function aiTrove(watch){
  const P=S.p[1],h=P.hoard;if(!h||h.pick)return;
  const lost=lostRate(P.base),seen=S.units.filter(u=>u.side===1||seenBy(watch,u)),foes=seen.filter(u=>!u.side&&u.hp>0),deep=u=>troveDeep(1,u),l=foes.filter(u=>u.lane!==LOW.lane).sort((a,b)=>deep(a)-deep(b))[0]?.lane??1,sum=list=>list.reduce((n,u)=>n+worth(u.kind),0);
  const score={
-  dEye:()=>150+sum(foes.filter(u=>dist(u,P.base)<600))*.8+lost*400,dFear:()=>sum(foes)*(.35+lost*.5),dMolt:()=>moltList(1).reduce((n,t)=>n+COST[t.kind],0),
-  dPact:()=>600+lost*300,dClaw:()=>Object.values(S.mind.towers).length*90,dBreath:()=>sum(foes.filter(u=>u.lane===l&&deep(u)<len(l)/2))*.9,
-  dScale:()=>scaleHeal(1)*(.8+lost),dBlood:()=>armyWorth(1,seen)*bloodGain(1)*1.5,dFang:()=>fangCount(1,seen)*75};
+  dEye:()=>150+sum(foes.filter(u=>dist(u,P.base)<600))*.8+lost*400,dFear:()=>sum(foes)*(.3+lost*.45),dMolt:()=>{const rev=moltList(1);return rev.reduce((n,t)=>n+COST[t.kind],0)+moltRepairList(1,TROVE.cards.dMolt.count-rev.length).reduce((n,t)=>n+(COST[t.kind]||0)*.4,0)},
+  dPact:()=>300+lost*450,dClaw:()=>Object.values(S.mind.towers).length*65,dBreath:()=>sum(foes.filter(u=>u.lane===l&&deep(u)<len(l)/2))*1.1,
+  dScale:()=>Math.min(scaleHeal(1),P.base.max-P.base.hp)*(.8+lost),dBlood:()=>armyWorth(1,seen)*bloodGain(1),dFang:()=>fangCount(1,seen)*75};
  pickTrove(1,h.cards.map(k=>[score[k](),k]).sort((a,b)=>b[0]-a[0])[0][1]);
 }
 // 전투 중 AI_THINK초마다: 보고, 전술과 주문을 씀
@@ -285,13 +285,41 @@ function aiWorkshop(){
   if(t.hp<t.max*.6||(t.stock||0)+(remote(t)?OUTSKIRT.k:1)>v.max||S.round<3&&S.turn>=10)cashWorkshop(1,t);
  }
 }
-// 대기 칸에 들어온 드래곤/비늘갉이 보상은 라운드 중에 AI가 바로 사용함
-function aiRewards(){const P=S.p[1];while(P.rewards.length)if(!useReward(1,P.rewards[0].id))break}
+// 대기 칸에 들어온 드래곤/비늘갉이 보상은 라운드 중에 AI가 사용함 (용의 보물 쿨다운 중에도 비늘갉이는 계속 사용)
+function aiRewards(){const P=S.p[1];for(const o of[...P.rewards]){if(o.k!='gnawer'&&P.troveWait>0)continue;useReward(1,o.id)}}
+// 비늘갉이 알 등으로 얻은 교역소 1회용 주문(P.bag) 활용
+function aiBag(watch){
+ const P=S.p[1];if(!P.bag.length||S.phase!='round')return;
+ const allies=S.units.filter(u=>u.side===1&&u.hp>0&&!u.phantom&&!isOrb(u));
+ const foes=S.units.filter(u=>u.side===0&&u.hp>0&&!isOrb(u)&&seenBy(watch,u));
+ for(let bi=0;bi<P.bag.length;bi++){
+  const k=P.bag[bi].k;let at=null;
+  if(k=='m_gust'){
+   const car=foes.find(u=>u.chest&&!airUnit(u)&&!(u.miracle>0));
+   at=car||foes.find(u=>!airUnit(u)&&!(u.miracle>0)&&foes.filter(o=>!airUnit(o)&&dist(u,o)<SPELLS.m_gust.r).length>=2);
+  }else if(k=='m_ward'){
+   at=allies.find(u=>u.fighting||u.hp<u.max*.85);
+  }else if(k=='m_cleanse'){
+   at=allies.find(u=>[...HAMPERS,'flame','tSlow'].some(h=>u[h]>0));
+  }else if(k=='m_duel'){
+   at=allies.filter(u=>u.fighting&&!(u.duelCrit>0)).sort((a,b)=>worth(b.kind)-worth(a.kind))[0];
+  }else if(k=='m_drain'){
+   at=foes.find(u=>UNITS[u.kind].skill&&(u.energy||0)>=45);
+  }else if(k=='m_drop'){
+   const t=foes.find(u=>u.chest&&lowDeep(1,u)<LOW_MID+LOW.ring*.8)||allies.find(u=>u.fighting);
+   if(t&&typeof dropSpot(1,t.x,t.y)!=='string')at=t;
+  }else if(k=='m_flare'){
+   if(S.round>1&&lowPrize()&&!seenBy(watch,RING))at=RING;
+   else if(foes.length)at=foes[0];
+  }
+  if(at&&cast(1,k,at.x,at.y,BAG+bi))return;
+ }
+}
 function aiStep(){
  if(S.learn)return;
  const M=S.mind;if(clock()<M.next)return;M.next=clock()+AI_THINK;
  aiWorkshop();aiRewards();
- const watch=eyes(1);aiWatch(watch);aiTrove(watch);const b=aiBuildNow(),h=b||aiPlanNow();if(b||h&&h.hold)aiHold(h);else aiTactics(watch);if(b&&b.weave)aiWeave(watch);else aiCast(watch);
+ const watch=eyes(1);aiWatch(watch);aiTrove(watch);aiBag(watch);const b=aiBuildNow(),h=b||aiPlanNow();if(b||h&&h.hold)aiHold(h);else aiTactics(watch);if(b&&b.weave)aiWeave(watch);else aiCast(watch);
 }
 // 마나로 쓰는 주문은 하나를 골라(P.plan) 그 마나를 남겨 둠. 싼 주문만 쓰다가 유성 낙하를 못 쓰는 것을 막음. 마나가 가득 차면 무엇이든 씀
 // 과부하가 걸리지 않는 속성을 먼저 고름. 마나탄은 BOLT_SAVE만큼 모은 뒤 이어 쏘아(M.volley) 피해를 키우고, 그동안 다른 주문은 쓰지 않음

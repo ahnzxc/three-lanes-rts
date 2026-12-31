@@ -56,8 +56,8 @@ const QUESTS={
   goals:[{type:'monster',kind:'hero',r:150,n:1,text:'깨어난 용사 근처에서 드래곤 처치'},{type:'chest',n:1,text:'보물 상자 가져오기'}]},
  fortify:{nation:'kingdom',name:'축성 명령',needs:['tower','cannon','furnace','supply','engineer','wall','rampart','school','smithy','bombard'],unlock:'sapper',next:'craftsoul',goals:[{type:'keep',min:4,n:5,text:'구조물 4개 이상으로 턴 시작'}]},
  // basehp는 본부의 지금 체력(한 번 달성하면 유지), mend는 공병과 장인이 회복시킨 구조물의 체력 (craft.js)
- cityplan:{nation:'kingdom',name:'도시 설계',needs:['engineer'],unlock:'smithy',next:'bulwark',goals:[{type:'basehp',n:2000,text:'본부의 체력'}]},
- craftsoul:{nation:'kingdom',name:'장인 정신',after:'fortify',unlock:'mastersmith',goals:[{type:'mend',n:1500,text:'구조물 수리량'}]},
+ cityplan:{nation:'kingdom',name:'도시 설계',needs:['engineer'],unlock:'artisan',next:'bulwark',goals:[{type:'basehp',n:2000,text:'본부의 체력'}]},
+ craftsoul:{nation:'kingdom',name:'장인 정신',after:'fortify',any:true,unlock:'mastersmith',goals:[{type:'craft',n:4,text:'장인 아이템 완성'},{type:'structDmg',n:3000,text:'구조물과 본부가 받은 피해'}]},
  // fort: 우리 구조물(건물과 설치물)의 r 안에서 쓰러진 적 유닛. rebuild: 완료한 뒤 매 턴 되살아나는 구조물의 체력 비율 (siege.js의 rebuildTurn)
  bulwark:{nation:'kingdom',name:'최선의 공격은 방어',after:'cityplan',any:true,rebuild:.5,unlock:'siegetower',perk:'매 턴 부서진 구조물 1개 재건',goals:[{type:'fort',r:150,n:60,text:'구조물 근처에서 적 유닛 처치'},{type:'basehp',n:2500,text:'본부의 체력'}]},
  // offer는 공양 제단이 처치한 아군 유닛. unlock은 여러 개일 수 있음. gift: 이 중 하나를 무작위로 바로 받음(티어와 관계없음)
@@ -143,14 +143,14 @@ const UNITS={
  marshal:{name:'왕실기사단장',hp:450,atk:60,cd:1.5,range:8,r:13,limit:1,sole:true,rage:10,rally:{r:150,kind:'knight',hp:100}},
  // 소수 정예. plate: 치명타로 늘어난 피해(밀집, 주문 극대화로 더 늘어난 것 포함)를 줄이는 비율. bash: 싸우는 적 1명을 방패로 밀쳐 time초 기절시킴 (실제 게임에서 1초)
  heavyinf:{name:'중갑 보병',hp:350,atk:42,cd:1.5,range:8,r:12,plate:.5,skill:{gain:[20,30],bash:{time:1/PACE}}},
- archer:{name:'쇠뇌병',hp:75,atk:16,cd:1.5,range:110},
+ archer:{name:'쇠뇌병',hp:75,atk:16,cd:1.5,range:110,airBonus:.33}, // airBonus: 공중 유닛에게 주는 추가 피해 비율
  // limit: 게임 내내 살 수 있는 수. stack: near 안에서 적 유닛이 죽을 때마다 1씩 쌓이고, 1당 hp와 atk가 늘어남.
  // 퀘스트로 진화하면(단계는 S.p[side].rank) names의 이름으로 바뀜. 1단계부터 reach(몸 가장자리 사이 거리) 안의 적을 targets명까지 함께 공격
  // 2단계부터 wave: 공격할 때마다 앞쪽 len x 2*half 범위의 다른 적에게 공격력의 rate배. tough: 방해 효과의 지속 시간 배수
  hero:{name:'시골 용사',hp:100,atk:15,cd:1,range:8,limit:1,stack:{near:50,hp:5,atk:1,names:['깨어난 용사','궁극의 용사'],targets:3,reach:45,wave:{len:150,half:30,rate:.5},tough:.5}},
- sapper:{name:'공병',hp:70,atk:8,cd:1,range:8,fix:{hp:8,r:300,stand:150}}, // fix: 같은 길의 r 안(앞뒤 모두)에 다친 아군 설치물이 있으면 그 뒤에 서서 1초에 hp만큼 수리. stand: 위치 사수 중에 자기 자리에서 수리하러 가는 거리
- // tend: 같은 길의 r 안(앞뒤 모두)에 다친 아군 건물(설치물 제외)이 있으면 옆에 붙어 1초에 hp만큼 수리. stand: 위치 사수 중에 자기 자리에서 수리하러 가는 거리
- artisan:{name:'장인',hp:120,atk:10,cd:1,range:8,tend:{hp:7,r:300,stand:150}},
+ sapper:{name:'공병',hp:70,atk:8,cd:1,range:8,fix:{hp:1.5,maxBase:2,boost:.25,r:300,stand:150}}, // fix: 같은 길의 r 안(앞뒤 모두)에 건설 중인 구조물이 있으면 우선 참여(진행 속도 +boost, 건물당 1명). 없으면 본부 수리(최대 maxBase기, 초당 hp). stand: 위치 사수 중 거리
+ // tend: 같은 길의 r 안(앞뒤 모두)에 다친 아군 구조물(건물, 설치물 모두)이 있으면 옆에 붙어 1초에 hp만큼 수리. 공격 건물을 수리하면 공속 +haste(건물당 1명). stand: 위치 사수 중에 자기 자리에서 수리하러 가는 거리
+ artisan:{name:'장인',hp:120,atk:10,cd:1,range:8,tend:{hp:7,haste:.15,r:300,stand:150}},
  // breath: 바라보는 쪽의 원뿔(길이 r, 절반 각도 arc)에 time초 동안 every초마다 dmg. 끝나면 장인 아이템 하나를 만듦
  mastersmith:{name:'전설의 대장장이',hp:850,atk:25,cd:1.75,range:8,r:13,skill:{gain:[20,30],breath:{r:130,arc:Math.PI*2/9,time:3,every:.5,dmg:50}}},
  // armor: 공격받을 때마다 줄어드는 피해. dash: 적이 가장 많이 겹치는 쪽으로 len까지, 너비 2*half로 돌진해 지나간 적 유닛에게 dmg. 적이 least명은 있어야 씀. speed: 1초에 가는 거리(PACE와 관계없음)
@@ -235,7 +235,7 @@ const UNITS={
  gladebow:{name:'숲그늘 궁수',hp:75,atk:17,cd:1.5,range:110,col:'#c8ff7a',skill:{gain:[15,25],pierce:{len:200,half:14,dmg:25}}}, // pierce: 앞쪽 len x 2*half 범위의 적 유닛을 모두 꿰뚫고 사냥감으로 표시
  rogue:{name:'도적',hp:90,atk:22,cd:1,range:8,sneak:true}, // sneak: 은신한 채 출격하고, 드러났다가도 스스로 다시 은신
  // 용의 보물 카드로 나오는 유닛 (trove.js). value: 가격 대신 쓰는 가치. gentle: 본부에 주는 피해의 배수(화상도 입히지 않음). splash, sear는 작열의 마녀와 같음
- wyrm:{name:'맹약의 용',hp:1800,atk:45,cd:1.2,range:70,r:20,summon:true,value:800,gentle:.5,sear:true,splash:{r:45,atk:45},skill:{gain:[12,20],inferno:{len:200,arc:.6,dmg:70}}},
+ wyrm:{name:'맹약의 용',hp:600,atk:45,cd:1.2,range:70,r:20,summon:true,value:800,gentle:.5,sear:true,splash:{r:45,atk:45},skill:{gain:[12,20],inferno:{len:200,arc:.6,dmg:70}}},
  // 알을 본부로 가져오면 나오는 길들인 비늘갉이 (gnawer.js). sweep: every번째 공격마다 꼬리로 reach 안의 앞쪽 적 유닛을 모두 most명까지 때림. 야생도 같음
  gnawer:{name:'길들인 비늘갉이',hp:270,atk:20,cd:1.2,range:8,r:14,summon:true,value:150,sweep:{every:3,most:4,reach:26}},
  fang:{name:'용아병',hp:120,atk:16,cd:1,range:8,summon:true,value:75},
@@ -253,7 +253,7 @@ const BUILDINGS={
  supply:{name:'보급고',hp:200,income:10}, // income: 매 턴 시작에 받는 골드
  engineer:{name:'공병대 기지',hp:90,baseHp:18}, // baseHp: 매 턴 시작에 늘려 주는 본부 체력(최대 체력도 함께)
  school:{name:'기사 학교',hp:250,drill:{r:150,from:'squire',to:'knight'}}, // drill: 같은 길의 r 안에 있는 아군 from이 들어오고, 다음 턴 시작에 to가 되어 출격
- smithy:{name:'대장간',hp:300,work:{r:150,from:'artisan',rate:.25}}, // work: 체력이 가득할 때 r 안의 아군 from 1명이 들어오고, 그 뒤로 매 턴 시작에 rate의 확률로 장인 아이템을 만듦
+ smithy:{name:'대장간',hp:300,work:{r:150,from:'artisan',solo:12,crew:25}}, // work: 비어 있고 토글이 켜져 있으면 r 안의 아군 from 1명이 들어옴. 매 턴 종료 시 확률 게이지가 solo(장인 투입 시 crew)%씩 오르고, 성공 시 아이템 완성 후 0 초기화
  wall:{name:'목책',hp:400,wall:true,low:true,thick:3}, // thick: 두께의 절반 (없으면 WALL_T). low: 낮아서 공중 유닛이 넘어감
  rampart:{name:'성벽',hp:1000,wall:true,armor:5}, // armor: 피해를 받을 때마다 줄어드는 양 (주문 포함)
  wardstone:{name:'결계석',hp:200,ward:60}, // ward: 결계를 만드는 곳까지의 거리 (길을 따라 앞쪽)
@@ -310,6 +310,7 @@ const MARKET_ITEMS={
  m_ink:{name:'비술 잉크',cost:50,cat:'주문'}
 };
 const MARKET_KINDS=Object.keys(MARKET_ITEMS);
+const MARKET_SPELLS=MARKET_KINDS.filter(k=>MARKET_ITEMS[k].spell); // 1회용 주문 7종 (비늘갉이 알 본부 도착 시 무작위 1개 추가 지급)
 // single: 범위 안에서 가장 가까운 아군 1명에게만 쓰는 주문
 // 주문. cd는 다시 쓸 수 있을 때까지의 턴 수(학회의 주문은 cd 대신 mana: 쓸 때마다 드는 진영의 마나), r은 범위, ally는 아군 유닛에게 쓰는 주문
 // 전술: 사지 않아도 처음부터 가지고 있고 재사용 대기가 없음. 가진 세력은 NATIONS의 tactics에 적음
@@ -457,20 +458,22 @@ const RING_IN=170; // 아랫길 한가운데의 공터(lowroad.js의 RING)와 �
 // scales: 용의 비늘. 전투가 시작된 뒤 [실제 초까지, 받는 피해의 배수]. calm: 실제로 이만큼 공격하지도 받지도 않으면 전투가 끝난 것으로 봄. skill: 에너지가 가득 차면 쓰는 겁화 (trove.js의 inferno)
 const DRAGON={x:FAR-RING_IN,y:FAR-RING_IN,r:30,hp:1200,atk:50,cd:1,range:120,scales:[[15,.25],[30,.75]],calm:8,skill:{gain:[12,20],inferno:{len:220,arc:.6,dmg:60}}};
 const CHEST_SIGHT=150;
+// 상자·알 운반 및 줍기 규칙 (모두 PACE로 바뀌지 않는 실제 값): 아랫길 가속 미적용 + 이동 속도 0.75배, 받는 피해 1.25배, 줍기 지연 1.8초(피격·방해 시 중단)
+const CARRY={speed:.75,vuln:1.25,grab:1.8};
 // 야생 비늘갉이 (gnawer.js). stats: 라운드마다의 세기, near: 둥지에서 이 안에 들어온 유닛을 공격, leash: 맞았을 때 둥지에서 쫓아가는 거리, mad: 맞은 뒤 쫓는 시간(실제 초), wait: 쓰러진 뒤 다시 나타날 때까지의 턴
 const GNAWER={stats:{2:{hp:450,atk:20,cd:1.2},3:{hp:600,atk:26,cd:1.3}},r:14,range:8,near:100,leash:190,mad:3,wait:2,sweep:UNITS.gnawer.sweep};
 // 용의 보물 (trove.js). 드래곤의 상자를 주우면 갈래(set)마다 한 장씩 나옴. wait: 상자를 전달한 뒤 드래곤이 다시 나타날 때까지의 턴, show: 발동했을 때 큰 글과 빛이 보이는 시간
 // 여기의 시간은 모두 실제 게임의 초 (PACE로 바뀌지 않음)
-const TROVE={wait:2,show:3.4,cards:{
+const TROVE={wait:3,cool:2,show:3.4,cards:{
  dEye:{set:'수비',name:'용의 눈',omen:'본부가 넓은 범위를 한꺼번에 공격합니다',r:300,time:TURN}, // r: 본부에서 잰 범위
- dFear:{set:'수비',name:'용의 공포',omen:'모든 적이 겁에 질려 달아납니다',flee:4,time:8,weak:.7}, // weak: 달아난 뒤 time초 동안의 공격력 배수
- dMolt:{set:'수비',name:'용의 허물',omen:'부서진 건물이 되살아납니다',count:3,hp:.5},
+ dFear:{set:'수비',name:'용의 공포',omen:'모든 적이 겁에 질려 달아납니다',flee:3,time:6,weak:.75}, // weak: 달아난 뒤 time초 동안의 공격력 배수
+ dMolt:{set:'수비',name:'용의 허물',omen:'부서진 건물이 되살아나고 다친 건물이 회복됩니다',count:3,hp:.5,repair:.4},
  dPact:{set:'반격',name:'용의 맹약',omen:'용이 전장에 내려옵니다'},
- dClaw:{set:'반격',name:'용의 발톱',omen:'모든 건물이 찢기고 멈춥니다',rate:.4,time:10},
- dBreath:{set:'반격',name:'용의 숨결',omen:'용이 길을 따라 불을 뿜습니다',dmg:120,speed:560},
- dScale:{set:'역전',name:'용의 저울',omen:'기울어진 본부의 체력이 되돌아옵니다',rate:.5},
- dBlood:{set:'역전',name:'용의 피',omen:'모든 유닛이 강해지고 피를 마십니다',time:TURN,atk:.2,more:.05,drain:.1}, // more: 본부가 잃은 체력 10%마다 더해지는 공격력
- dFang:{set:'역전',name:'용아병',omen:'용의 이빨에서 병사가 일어납니다',rate:.5,most:12} // rate: 양쪽 유닛의 가격 차이 중 병사로 바뀌는 비율
+ dClaw:{set:'반격',name:'용의 발톱',omen:'모든 건물이 찢기고 멈춥니다',rate:.25,time:6},
+ dBreath:{set:'반격',name:'용의 숨결',omen:'용이 길을 따라 날며 불을 뿜습니다',dmg:160,speed:560},
+ dScale:{set:'역전',name:'용의 저울',omen:'기울어진 본부의 체력이 되돌아옵니다',rate:.5,min:200},
+ dBlood:{set:'역전',name:'용의 피',omen:'모든 유닛이 강해지고 피를 마십니다',time:15,atk:.15,more:.06,drain:.1}, // more: 본부가 잃은 체력 10%마다 더해지는 공격력
+ dFang:{set:'역전',name:'용아병',omen:'용의 이빨에서 병사가 일어납니다',rate:.5,min:2,most:12} // rate: 양쪽 유닛의 가격 차이 중 병사로 바뀌는 비율
 }};
 const SPELL_WAIT=5,SPELL_REFILL=10; // 주문은 쓰면 다음 턴 시작까지 기다림. 마지막 턴에는 SPELL_WAIT초. SPELL_REFILL턴마다 쓸 수 있는 횟수가 모두 회복 (3라운드)
 const SPELL_SHOW=1; // 주문을 썼을 때 범위가 보이는 시간(초). 배속과 관계없이 같음

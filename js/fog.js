@@ -25,8 +25,10 @@ function spyStep(){
 const SPY_COL='#ffd166';
 // '적진 정찰'을 완료한 진영이 표시한 건물이면 받는 피해가 늘어남
 const spyHit=t=>{const P=S.p[1-t.side];return P&&P.quests.recon?.done&&P.spied.some(e=>e.id===t.id)?1+QUESTS.recon.mark:1};
-// 은신한 유닛은 시야 안이어도 보이지 않고, 사냥감으로 표시된 유닛은 안개 속이어도 보임 (hunt.js). 상대의 것인지는 부르는 쪽에서 먼저 확인함
-const seenBy=(list,o)=>!(o.veil>0)&&(o.prey>0||list.some(e=>dist(e,o)<=e.v));
+// 은신한 유닛은 시야 안이어도 보이지 않고, 사냥감이나 상자·알을 운반 중인 유닛은 안개 속이어도 보임. 상대의 것인지는 부르는 쪽에서 먼저 확인함
+const seenBy=(list,o)=>!(o.veil>0)&&(o.prey>0||!!o.chest||list.some(e=>dist(e,o)<=e.v));
+// 지점 시야 판정: 시야 안이거나, 반경 r 안에 적 운반병이 있으면 주문 저격 허용
+const seenSpot=(side,at,r=0)=>seenBy(eyes(side),at)||r>0&&S.units.some(u=>u.side!==side&&u.hp>0&&u.chest&&dist(u,at)<=r+u.r);
 // 지난 SPELLS.firewall.lit초 동안의 시야(S.lit)를 LIT_GAP초마다 기록해, 한 곳이 그동안 계속 보였는지 판정. 준비 시간의 시야도 셈
 const LIT_GAP=.25,LIT_N=Math.ceil(SPELLS.firewall.lit/LIT_GAP)+1;
 function watchLit(dt){

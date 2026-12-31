@@ -43,24 +43,33 @@ function wildFor(u,far){
  const tg=live(old)&&!old.asleep&&close(old)?old:live(own)&&(u.post||close(own))?own:live(foe)&&(u.post?!live(own)&&calm():close(foe))?foe:live(D)&&gap(D)<=(u.post?RING.r*2:near)?D:null;
  if(tg&&close(tg))u.quarry=tg;return tg;
 }
-// 바닥의 보물 상자와 알마다, 진영마다 가장 가까운 유닛 한 명이 주우러 감(u.fetch). 적과 싸우는 유닛은 제외
+// 바닥의 보물 상자와 알마다, 진영마다 가장 가까운 유닛 한 명이 주우러 감(u.fetch). 적과 싸우는 유닛과 상대 관문 너머의 대상은 제외
 function fetchStep(){
  const items=[...(S.chest?[S.chest]:[]),...S.eggs];for(const u of S.units)u.fetch=null;if(!items.length)return;
- for(const side of[0,1])for(const o of items){let who=null,best=1e9;
+ for(const side of[0,1])for(const o of items){
+  if(lowDeep(side,o)>=LOW_MID+LOW.gate)continue; // 상대 관문 너머에 떨어진 보상은 줍지 못함
+  let who=null,best=1e9;
   for(const u of S.units){if(u.side!==side||u.lane!==LOW.lane||u.hp<=0||u.fetch||u.phantom||u.chest||u.stand||u.retreat||stopped(u)||UNITS[u.kind].star||UNITS[u.kind].dart||u.at&&!u.at.neutral)continue;
-   const d=dist(u,o);if(d<best&&d<=(u.post?RING.r*2:CHEST_SIGHT)){best=d;who=u}}
+   const d=u.grabAt===o?-1:dist(u,o);if(d<best&&(u.grabAt===o||d<=(u.post?RING.r*2:CHEST_SIGHT))){best=d;who=u}}
   if(who)who.fetch=o}
 }
 function pickEgg(u,egg){
- u.chest=u.egg=true;S.eggs=S.eggs.filter(o=>o!==egg);reveal(u);
- tell(u.side,'비늘갉이의 알을 주웠습니다. 본부에 도착하면 우리 편 비늘갉이가 나옵니다.');
- tell(1-u.side,'상대가 비늘갉이의 알을 주웠습니다. 나르는 유닛을 쓰러뜨리면 빼앗을 수 있습니다.');
+ u.chest=u.egg=true;u.grab=0;u.grabAt=null;S.eggs=S.eggs.filter(o=>o!==egg);reveal(u);
+ tell(u.side,'비늘갉이의 알을 주웠습니다. 본부에 도착하면 길들인 비늘갉이와 교역소 1회용 주문을 얻습니다.');
+ tell(1-u.side,'상대가 비늘갉이의 알을 주웠습니다! 위치가 드러나며 방해 효과나 처치로 빼앗을 수 있습니다.');
 }
 const dropEgg=o=>S.eggs.push({id:newId(),x:o.x,y:o.y});
-// 알이 본부에 도착함: 대기 칸(P.rewards)에 넣어 원할 때 쓸 수 있게 함
+// 알이 본부에 도착함: 대기 칸(P.rewards)에 길들인 비늘갉이 + 교역소 1회용 주문 7종 중 무작위 1개(P.bag, 최대 6칸) 지급
 function hatch(side){
- S.p[side].rewards.push({id:newId(),k:'gnawer'});
- tell(side,'비늘갉이의 알이 부화해 대기 칸에 들어왔습니다. 라운드 중에 원할 때 누르세요!');tell(1-side,'상대가 비늘갉이의 알을 본부로 가져갔습니다.');
+ const P=S.p[side];
+ P.rewards.push({id:newId(),k:'gnawer'});
+ let extra='';
+ if(P.bag.length<6){
+  const k=MARKET_SPELLS[rand(MARKET_SPELLS.length)];
+  P.bag.push({id:newId(),k});
+  extra=` 교역소 1회용 주문 '${MARKET_ITEMS[k].name}'도 대기 칸에 들어왔습니다!`;
+ }else extra=' (교역소 주문 칸이 가득 차 추가 주문은 받지 못했습니다.)';
+ tell(side,'비늘갉이의 알이 부화해 대기 칸에 들어왔습니다. 라운드 중에 원할 때 누르세요!'+extra);tell(1-side,'상대가 비늘갉이의 알을 본부로 가져갔습니다.');
 }
 // 대기 칸의 비늘갉이 보상을 사용함: 적이 본부에 가장 가까이 온 길(윗길과 가운데 길 중)로 우리 편 비늘갉이가 나옴
 function hatchNow(side){

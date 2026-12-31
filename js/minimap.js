@@ -38,7 +38,7 @@ function drawMini(){
  for(const b of beasts())if(vis(b))dot(b,24,'#c58bff');
  for(const o of S.eggs)if(vis(o))dot(o,14,'#f2e6c0');
  if(S.chest&&vis(S.chest))sq(S.chest,20,'#f2c14e');
- for(const u of S.units)if(!u.side||vis(u))dot(u,20,COL[u.side]);
+ for(const u of S.units)if(!u.side||vis(u)){dot(u,u.chest?28:20,COL[u.side]);if(u.chest)dot(u,15,u.egg?'#f2e6c0':'#ffd24c')}
  // 지금 화면에 보이는 범위
  mg.beginPath();[[0,0],[VW,0],[VW,VH],[0,VH]].forEach(([x,y])=>{const p=ground({x,y});mg.lineTo(p.x,p.y)});mg.closePath();
  mg.lineWidth=9*MK;mg.strokeStyle='#fff';mg.stroke();

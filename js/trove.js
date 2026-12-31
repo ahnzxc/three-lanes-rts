@@ -14,13 +14,15 @@ function openTrove(side){
  tell(side,(lucky?'카드를 고르지 않아 무작위로 정해졌습니다. ':'')+`용의 보물 '${c.name}'${josa(c.name,'이','가')} 대기 칸에 들어왔습니다. 라운드 중에 원할 때 누르세요!`);
  tell(1-side,'상대가 용의 보물을 본부로 가져갔습니다!');
 }
-// 대기 칸에 보관한 드래곤/비늘갉이 보상을 사용함
+// 대기 칸에 보관한 드래곤/비늘갉이 보상을 사용함 (용의 보물은 사용 시 다음 턴까지 사용 불가)
 function useReward(side,rid){
  if(S.over||S.phase!='round')return false;
  const P=S.p[side],idx=P.rewards.findIndex(o=>o.id===rid);if(idx<0)return false;
- const [{k}]=P.rewards.splice(idx,1);
- if(k=='gnawer'){hatchNow(side);return true}
+ const {k}=P.rewards[idx];
+ if(k=='gnawer'){P.rewards.splice(idx,1);hatchNow(side);return true}
+ if(P.troveWait>0){tell(side,`용의 보물은 다음 턴까지 사용할 수 없습니다. (${P.troveWait}턴 뒤 사용 가능)`);return false}
  const c=TROVE.cards[k],b=P.base;if(!c)return false;
+ P.rewards.splice(idx,1);P.troveWait=TROVE.cool;
  const got=TROVE_FX[k](side,c),life=TROVE.show*(S.pvp?1:speed||1);
  S.fx.push({id:newId(),trove:k,side,x:b.x,y:b.y,life,full:life});
  tell(side,`'${c.name}' 발동! ${got}`);
@@ -31,14 +33,15 @@ function useReward(side,rid){
 const troveDeep=(side,o)=>{const s=project(o.lane,o);return side?len(o.lane)-s:s}; // 우리 본부에서 길을 따라 잰 거리
 function pressedLane(side){let l=1,best=1e9;for(const u of S.units){if(u.side===side||u.hp<=0||u.lane===LOW.lane||isOrb(u))continue;const d=troveDeep(side,u);if(d<best){best=d;l=u.lane}}return l}
 const lostRate=b=>Math.max(0,Math.min(1,1-b.hp/b.max));
-// 용의 저울이 회복하는 양, 용의 피의 공격력 배수
-const scaleHeal=side=>Math.max(0,(S.p[1-side].base.hp-S.p[side].base.hp)*TROVE.cards.dScale.rate);
+// 용의 저울이 회복하는 양(최소 200 보장), 용의 피의 공격력 배수
+const scaleHeal=side=>{const c=TROVE.cards.dScale;return Math.max(c.min,(S.p[1-side].base.hp-S.p[side].base.hp)*c.rate)};
 const bloodGain=side=>{const c=TROVE.cards.dBlood;return c.atk+c.more*Math.floor(lostRate(S.p[side].base)*10+1e-6)};
 const bloodOf=u=>UNITS[u.kind]&&S.p[u.side]?.blood>0?1+bloodGain(u.side):1;
-// 용아병의 수: 전장에 있는 유닛의 가격 차이로 정함. list: 셀 유닛 (화면과 AI는 보이는 것만 셈)
+// 용아병의 수: 전장에 있는 유닛의 가격 차이로 정함 (최소 2기 보장). list: 셀 유닛 (화면과 AI는 보이는 것만 셈)
 const armyWorth=(side,list)=>list.reduce((n,u)=>n+(u.side===side&&u.hp>0&&!u.phantom?worth(u.kind)*(u.count||1)/(UNITS[u.kind].pack||1):0),0);
-const fangCount=(side,list=S.units)=>{const c=TROVE.cards.dFang,d=armyWorth(1-side,list)-armyWorth(side,list);return d>0?Math.max(1,Math.min(c.most,Math.round(d*c.rate/worth('fang')))):0};
+const fangCount=(side,list=S.units)=>{const c=TROVE.cards.dFang,d=Math.max(0,armyWorth(1-side,list)-armyWorth(side,list));return Math.max(c.min,Math.min(c.most,Math.round(d*c.rate/worth('fang'))))};
 const moltList=side=>[...S.p[side].fallen].sort((a,b)=>COST[b.kind]-COST[a.kind]).slice(0,TROVE.cards.dMolt.count);
+const moltRepairList=(side,left)=>left<=0?[]:S.p[side].towers.filter(t=>built(t)&&t.hp<t.max-1e-6&&!BUILDINGS[t.kind].outpost&&t.kind!='barrier').sort((a,b)=>(COST[b.kind]||0)-(COST[a.kind]||0)).slice(0,left);
 // 카드마다의 효과. 무슨 일이 일어났는지 글로 돌려줌
 const TROVE_FX={
  dEye(side,c){S.p[side].eye=c.time;return'본부의 공격이 넓은 범위의 적을 한꺼번에 맞힙니다.'},
@@ -46,8 +49,12 @@ const TROVE_FX={
   let n=0;const mul=mercyMul(side);for(const u of S.units)if(u.side!==side&&u.hp>0&&!(u.miracle>0)){n++;if(u.stand)leavePost(u);u.dread=c.flee*mul;u.cowed=(c.flee+c.time)*mul;u.whirl=u.spun=u.breath=0;reveal(u)}
   return n?'모든 적이 겁에 질려 달아납니다.':'전장에 적이 없어 효과가 없습니다.'},
  dMolt(side,c){
-  const list=moltList(side);for(const o of list)revive(side,o,c.hp); // siege.js
-  return list.length?`부서진 ${josa(list.map(t=>BUILDINGS[t.kind].name).join(', '),'이','가')} 되살아났습니다.`:'이번 라운드에 부서진 건물이 없어 효과가 없습니다.'},
+  const list=moltList(side),reps=moltRepairList(side,c.count-list.length);
+  for(const o of list)revive(side,o,c.hp); // siege.js
+  for(const t of reps){const got=Math.min(t.max-t.hp,t.max*c.repair*healRate(t));if(got>0){t.hp+=got;note(t,'+'+Math.ceil(got),'#8df09a')}}
+  const msg=[];if(list.length)msg.push(`부서진 ${josa(list.map(t=>BUILDINGS[t.kind].name).join(', '),'이','가')} 되살아났습니다.`);
+  if(reps.length)msg.push(`다친 건물 ${reps.length}채를 수리했습니다.`);
+  return msg.length?msg.join(' '):'되살리거나 수리할 건물이 없어 효과가 없습니다.'},
  dPact(side){
   const b=S.p[side].base,l=pressedLane(side),p=point(l,side?len(l)-110:110);sortie(side,'wyrm',l,p.x,p.y);const u=S.units.at(-1);u.hp=u.max=UNITS.wyrm.hp+Math.max(0,b.max-b.hp);u.off={x:0,y:0};
   return`용이 우리 편으로 ${NAMES[l]}에 나타났습니다.`},
@@ -56,7 +63,7 @@ const TROVE_FX={
   for(const t of list){t.hp*=1-c.rate;t.numb=c.time;S.fx.push({id:newId(),claws:true,x:t.x,y:t.y,life:1,full:1})}
   return list.length?`적 건물과 설치물 ${list.length}개를 할퀴었습니다.`:'적의 건물이 없어 효과가 없습니다.'},
  dBreath(side,c){const l=pressedLane(side);S.flights.push({id:newId(),side,lane:l,s:0,mark:0,hit:new Set(),...point(l,side?len(l):0)});return`용이 ${NAMES[l]}을 따라 날며 불을 뿜습니다.`},
- dScale(side){const n=scaleHeal(side),b=S.p[side].base,got=n?healBase(side,n):0;return got?`본부의 체력이 ${Math.ceil(got)} 회복되었습니다.`:b.hp>=b.max?'본부의 체력이 가득 차 있어 효과가 없습니다.':'본부의 체력이 상대보다 낮지 않아 효과가 없습니다.'},
+ dScale(side){const n=scaleHeal(side),b=S.p[side].base,got=n?healBase(side,n):0;return got?`본부의 체력이 ${Math.ceil(got)} 회복되었습니다.`:'본부의 체력이 가득 차 있어 효과가 없습니다.'},
  dBlood(side,c){S.p[side].blood=c.time;return`모든 아군의 공격력이 ${Math.round(bloodGain(side)*100)}% 늘고, 준 피해의 일부만큼 회복합니다.`},
  dFang(side){
   const n=fangCount(side),l=pressedLane(side);

@@ -27,15 +27,23 @@ function carry(u,dt){
  walk(u,nextSpot(u,u.side?1:-1)||home,dt);
 }
 function pickUp(u){
- u.chest=true;S.chest=null;reveal(u);S.p[u.side].hoard={cards:dealTrove(),pick:null};
+ u.chest=true;u.grab=0;u.grabAt=null;S.chest=null;reveal(u);S.p[u.side].hoard={cards:dealTrove(),pick:null};
  tell(u.side,'용의 보물을 주웠습니다! 본부에 도착하기 전에 카드를 고르세요. 고르지 않으면 무작위로 발동합니다.');
- tell(1-u.side,'상대가 용의 보물을 주웠습니다. 본부에 도착하기 전에 나르는 유닛을 쓰러뜨리세요!');
+ tell(1-u.side,'상대가 용의 보물을 주웠습니다! 위치가 드러나며 방해 효과나 처치로 빼앗을 수 있습니다.');
+}
+// 기절·수면·속박·밀치기·공포 등 방해 효과에 걸리면 운반 중인 상자나 알을 바닥에 떨어뜨림
+function dropCarry(u){
+ if(!u.chest)return;
+ const egg=!!u.egg;u.chest=u.egg=false;u.grab=0;u.grabAt=null;
+ if(egg){dropEgg(u);tell(u.side,'방해 효과에 걸려 비늘갉이의 알을 떨어뜨렸습니다.');tell(1-u.side,'상대가 비늘갉이의 알을 떨어뜨렸습니다!')}
+ else{S.chest={x:u.x,y:u.y};if(S.p[u.side].hoard)S.p[u.side].hoard=null;tell(u.side,'방해 효과에 걸려 용의 보물을 떨어뜨렸습니다.');tell(1-u.side,'상대가 용의 보물을 떨어뜨렸습니다!')}
+ note(u,egg?'알 떨어뜨림!':'보물 떨어뜨림!','#ffe08a');
 }
 // 드래곤이 죽거나 상자를 든 유닛이 죽으면 그 자리에 상자가 생김
 function dropChests(){
- denFall();for(const u of S.units)if(u.egg&&u.hp<=0){u.chest=u.egg=false;dropEgg(u);tell(u.side,'알을 나르던 유닛이 쓰러져 알을 떨어뜨렸습니다.')}
+ denFall();for(const u of S.units)if(u.egg&&u.hp<=0){u.chest=u.egg=false;u.grab=0;u.grabAt=null;dropEgg(u);tell(u.side,'알을 나르던 유닛이 쓰러져 알을 떨어뜨렸습니다.')}
  if(S.dragon&&S.dragon.hp<=0){questMonster(S.dragon);S.chest={x:S.dragon.x,y:S.dragon.y};S.dragon=null}
- for(const u of S.units)if(u.chest&&u.hp<=0){u.chest=false;S.chest={x:u.x,y:u.y};if(S.p[u.side].hoard){S.p[u.side].hoard=null;tell(u.side,'용의 보물을 나르던 유닛이 쓰러져 상자를 떨어뜨렸습니다.')}}
+ for(const u of S.units)if(u.chest&&u.hp<=0){u.chest=false;u.grab=0;u.grabAt=null;S.chest={x:u.x,y:u.y};if(S.p[u.side].hoard){S.p[u.side].hoard=null;tell(u.side,'용의 보물을 나르던 유닛이 쓰러져 상자를 떨어뜨렸습니다.')}}
 }
 // 길목 거점: 유닛이 적 본부 쪽으로 길 한가운데를 넘으면 그 진영이 차지함. 라운드가 바뀌어도 유지
 // u.past: 이미 넘었는지. 30 넘게 되돌아가야 다시 통과할 수 있음(경계에서 흔들릴 때마다 차지하는 것을 막음). 환영은 차지하지 못함

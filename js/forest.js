@@ -123,7 +123,7 @@ function dropSpot(side,x,y){
  if(!n||n.d>SPELLS.m_drop.r*laneK(n.l))return'시야가 있는 길 위를 누르세요.';
  const l=n.l,q=point(l,n.s);
  if(l===LOW.lane&&lowDeep(side,q)>LOW_MID+LOW.ring*.85)return'아랫길은 공터까지만 투입할 수 있습니다.';
- if(!seenBy(eyes(side),{x,y}))return'시야가 닿는 곳에만 투입할 수 있습니다.';
+ if(!seenSpot(side,{x,y},SPELLS.m_drop.r))return'시야가 닿는 곳에만 투입할 수 있습니다.';
  if(nulled(side,{x,y}))return'상대의 무효화 영역 안에는 사용할 수 없습니다.';
  return{lane:l,x:q.x,y:q.y};
 }

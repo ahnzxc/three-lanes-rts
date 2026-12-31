@@ -19,26 +19,36 @@ function ungear(side,u){if(u.items&&u.items.length)S.p[side].items.push(...u.ite
 // 무작위 아이템 하나를 대기 칸에 만듦. o: 만든 대장간이나 대장장이
 function craft(side,o){
  const kinds=Object.keys(ITEMS).filter(k=>!COST[k]),kind=kinds[rand(kinds.length)],name=ITEMS[kind].name;
- S.p[side].items.push({id:newId(),kind,lane:null});note(o,name+' 완성!','#ffe08a');
+ S.p[side].items.push({id:newId(),kind,lane:null});note(o,name+' 완성!','#ffe08a');questCraft(side);
  tell(side,`'${name}'${josa(name,'이','가').slice(name.length)} 완성되었습니다. 대기 칸에서 배치한 유닛에게 끌어다 놓으세요.`);
 }
-// 턴 시작: 장인이 일하는 대장간마다 (외곽이면 확률 +50%)
-function smithyTurn(side){for(const t of S.p[side].towers){const w=BUILDINGS[t.kind].work;if(w&&t.pupils>0&&built(t)&&Math.random()<Math.min(1,w.rate*(remote(t)?OUTSKIRT.k:1)))craft(side,t)}}
-// 장인: 같은 길의 가까운, 다친 아군 건물 옆에 붙어 수리. 다친 건물이 없으면 가까운 우리 본부를 수리. 둘 다 없으면 false. 고르는 것은 battle.js의 mendPick
-function hurtBase(u){ // 장인이 지금 수리할 수 있는 다친 본부 (거리는 건물과 같음). 마지막 턴이 길어지면 라운드가 끝나도록 본부는 더 수리하지 않음
- const{r,stand}=UNITS[u.kind].tend,b=S.p[u.side].base;
+// 턴 종료: 완성된 대장간마다 게이지 증가(단독 solo%, 장인 투입 crew%, 외곽 x1.5, 상한 100%). 확률로 아이템 생성 후 게이지 0
+function smithyTurn(side){
+ for(const t of S.p[side].towers){const w=BUILDINGS[t.kind].work;if(!w||!built(t))continue;
+  const add=(t.pupils>0?w.crew:w.solo)*(remote(t)?OUTSKIRT.k:1);
+  t.gauge=Math.min(100,Math.round(((t.gauge||0)+add)*10)/10);
+  if(Math.random()*100<t.gauge){t.gauge=0;craft(side,t)}}
+}
+// 장인 배치 토글 (대장간 정보 창)
+function setSmithyWant(side,t,v){if(!t||t.side!==side||!BUILDINGS[t.kind].work)return false;t.want=v?1:0;return true}
+// 장인: 같은 길의 가까운, 다친 아군 구조물(건물, 설치물 모두) 옆에 붙어 수리. 공격 건물을 수리하면 공속 버프(건물당 1명). 다친 구조물이 없으면 가까운 우리 본부를 수리. 둘 다 없으면 false
+function hurtBase(u,cfg){ // 지금 수리할 수 있는 다친 본부 (거리는 구조물과 같음). 마지막 턴이 길어지면 라운드가 끝나도록 본부는 더 수리하지 않음
+ const{r,stand}=cfg,b=S.p[u.side].base;
  return b.hp>0&&b.hp<b.max-1e-6&&!standOver()&&gapTo(u,b)<=r&&(!u.stand||gapTo({...postOf(u),r:u.r},b)<=stand)?b:null;
 }
 function tend(u,towers,dt){
- const{hp}=UNITS[u.kind].tend;if(u.phantom)return false;
- const t=mendPick(u,towers,UNITS[u.kind].tend,t=>!t.dir)||hurtBase(u);if(!t)return false;
+ const cfg=UNITS[u.kind].tend,{hp}=cfg;if(u.phantom)return false;
+ const t=mendPick(u,towers,cfg,()=>true)||hurtBase(u,cfg);if(!t)return false;
  u.fix=t;leavePost(u);if(gapTo(u,t)>6){walk(u,t,dt);return true}
- u.halt=true;u.face={x:t.x,y:t.y};const n=Math.min(t.max-t.hp,hp*mendRoll(u,'fix',dt)*healRate(t));t.hp+=n;u.mended=(u.mended||0)+n;if(t.base)grow(u.side,n);else questMend(u.side,n); // 본부는 구조물이 아니므로 '장인 정신'의 회복량에 세지 않음
+ u.halt=true;u.face={x:t.x,y:t.y};if(!t.base&&!t.build&&gunOf(t).atk)t.tuned=true; // 수리 중인 공격 건물 공속 증가(건물당 1명만 적용)
+ const n=Math.min(t.max-t.hp,hp*mendRoll(u,'fix',dt)*healRate(t));t.hp+=n;u.mended=(u.mended||0)+n;if(t.base)grow(u.side,n);else questMend(u.side,n);
  u.fixed=(u.fixed||0)+dt;if(u.fixed>=PACE-.001){note(t,'수리 +'+Math.ceil(u.mended),'#8df09a');if(t.base)questBase(u.side);u.fixed=u.mended=0}
  return true;
 }
-// 구조물을 회복한 양과 본부의 지금 체력을 퀘스트에 셈
+// 구조물을 회복한 양, 아이템 완성 횟수, 구조물+본부 받은 피해, 본부의 지금 체력을 퀘스트에 셈
 const questMend=(side,n)=>questStep(side,(g,v)=>g.type=='mend'?v+n:v);
+const questCraft=side=>questStep(side,(g,v)=>g.type=='craft'?v+1:v);
+const questStructDmg=(side,n)=>n>0&&questStep(side,(g,v)=>g.type=='structDmg'?v+n:v);
 const questBase=side=>questStep(side,(g,v)=>g.type=='basehp'?Math.max(0,S.p[side].base.hp):v);
 // 전설의 대장장이의 불 뿜기. u.breath: 남은 시간, u.blow: 불을 뿜는 방향(쓸 때 정해지고 바뀌지 않음)
 // 원뿔 안의 적 유닛, 건물, 설치물이 맞고 본부와 드래곤은 맞지 않음

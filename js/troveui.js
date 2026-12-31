@@ -5,10 +5,10 @@ const troveSet=k=>'용의 보물 · '+TROVE.cards[k].set;
 // 지금 발동하면 어떻게 되는지. 병력의 차이는 보이는 적만으로 어림함
 function troveNow(k){
  const P=S.p[0],b=P.base,seen=S.units.filter(u=>!u.side||seenBy(eyes(0),u));
- if(k=='dMolt')return P.fallen.length?`부서진 것 ${P.fallen.length}개`:'부서진 것 없음';
- if(k=='dScale'){const n=Math.min(scaleHeal(0),b.max-b.hp)*healRate(b);return n>0?'지금 체력 +'+Math.ceil(n):'지금은 효과 없음'}
+ if(k=='dMolt'){const rev=Math.min(TROVE.cards.dMolt.count,P.fallen.length),rep=moltRepairList(0,TROVE.cards.dMolt.count-rev).length;return rev&&rep?`부활 ${rev} · 수리 ${rep}`:rev?`부서진 것 ${rev}개 부활`:rep?`다친 건물 ${rep}채 수리`:'대상 건물 없음'}
+ if(k=='dScale'){const n=Math.min(scaleHeal(0),b.max-b.hp)*healRate(b);return n>0?'지금 체력 +'+Math.ceil(n):'본부 체력 가득'}
  if(k=='dBlood')return'지금 공격력 +'+Math.round(bloodGain(0)*100)+'%';
- if(k=='dFang'){const n=fangCount(0,seen);return n?`보이는 적 기준 ${n}기`:'보이는 적 기준 없음'}
+ if(k=='dFang'){const n=fangCount(0,seen);return`보이는 적 기준 ${n}기`}
  if(k=='dPact')return'지금 체력 '+Math.round(UNITS.wyrm.hp+Math.max(0,b.max-b.hp));
  return'';
 }
@@ -21,7 +21,7 @@ function troveUi(){
    `<p><b>용의 보물</b> 하나를 고르세요 · <span class="eta"></span></p><div>${h.cards.map(k=>`<button data-trove="${k}" data-info="${k}" class="${dealt?'deal ':''}${h.pick==k?'on':''}" style="--set:rgb(${TROVE_LIGHT[TROVE.cards[k].set]})"><small>${TROVE.cards[k].set}</small>${icon(k)}<b>${TROVE.cards[k].name}</b><span>${shortOf(k)}</span><em data-now="${k}"></em></button>`).join('')}</div>`}
  if(!h)return;
  const set=(o,t)=>{if(o&&o.textContent!==t)o.textContent=t},u=S.units.find(u=>!u.side&&u.chest&&!u.egg);
- set(box.querySelector('.eta'),u?`약 ${Math.max(1,Math.ceil(troveDeep(0,u)/(SPEED*SIDE_SPEED)))}초 뒤 본부에서 발동`:'본부에 도착하면 발동');
+ set(box.querySelector('.eta'),u?`약 ${Math.max(1,Math.ceil(troveDeep(0,u)/(SPEED*CARRY.speed)))}초 뒤 대기 칸에 보관`:'본부에 도착하면 대기 칸에 보관');
  box.querySelectorAll('[data-now]').forEach(o=>set(o,troveNow(o.dataset.now)));
 }
 $('#trove').addEventListener('click',e=>{
