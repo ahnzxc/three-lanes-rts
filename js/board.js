@@ -68,6 +68,7 @@ function towerAt(t,p){
  const wall=!!BUILDINGS[t.kind].wall,q=toSide(t.side,p),own=spotLane(t.kind,q,t.side);if(own===null)return null;
  const l=sideLane(t.side,own),at=wall?wallSpot(t.side,l,project(l,p)):{x:p.x,y:p.y};
  if(!laneOpen(l)||S.p[t.side].towers.some(o=>o!==t&&o.lane!==null&&!!o.dir==wall&&(!wall||o.lane==l)&&dist(homeOf(o),at)<(wall?30:TOWER_GAP-.5)))return null; // .5: 딱 붙여 놓은 건물이 반올림 때문에 막히지 않게 함
+ if(BUILDINGS[t.kind].onePerLane&&S.p[t.side].towers.some(o=>o!==t&&o.kind===t.kind&&o.lane===l))return null;
  return{l,at}}
 // 건물이 서는 줄: 길가 줄과 그 바깥 줄. 가운데 길은 양쪽에 두 줄씩, 윗길은 안쪽에 두 줄, 바깥쪽에 한 줄. 두 줄의 간격이 건물 간격보다 넓어 어디서든 나란히 두 채가 들어감
 // rowSpots: 내 진영에서 줄 위의 자리 모두 [{l, k(길의 어느 쪽), off(길 가운데에서의 거리), s, x, y}]. 처음 부를 때 한 번만 계산
@@ -92,7 +93,7 @@ function placeTower(t,p){
 const planClash=(t,at)=>S.p[t.side].towers.some(o=>o!==t&&o.ghost&&!!BUILDINGS[o.kind].wall===!!BUILDINGS[t.kind].wall&&dist(o,at)<(BUILDINGS[t.kind].wall?30:TOWER_GAP-.5));
 function planTower(t){
  const b=BUILDINGS[t.kind],guard=b.atk||b.wall||b.ward||b.knell||b.avenge||b.stun||b.shove;t.ghost=false;
- for(const l of[1,0]){
+ for(const l of[1,0]){if(BUILDINGS[t.kind].onePerLane&&S.p[t.side].towers.some(o=>o!==t&&o.kind===t.kind&&o.lane===l))continue;
   const want=b.wall?230:guard?180:60,rows=[];for(let s=60;s<=endOf(TOWER_S,l);s+=ROW_STEP)rows.push(s);rows.sort((a,b)=>Math.abs(a-want)-Math.abs(b-want));
   const[d,far]=TOWER_ROWS.map(v=>v+laneMore(l)),offs=b.wall?[0]:guard?[d,far]:[far,d];
   const spots=guard?rows.flatMap(s=>b.wall?[[s,1]]:[[s,1],[s,-1]]):[1,-1].flatMap(k=>rows.map(s=>[s,k])); // 지원 건물은 성에 가려지지 않는 쪽(화면 아래쪽)을 먼저 채움

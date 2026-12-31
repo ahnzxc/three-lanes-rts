@@ -55,7 +55,7 @@ function aiFit(k,e=aiRead()){
 // ---- 길 고르기와 배치 ----
 // 주로 공격할 길: 상대의 유닛과 건물이 적은 길. 상대가 골드를 많이 키운 윗길 거점은 탈환 보상이 커서 더 고름. 빼앗을 거점이나 드래곤, 보물 상자가 있으면 조금 더 고름
 function aiAim(){
- const M=S.mind,score=l=>aiThreat(l)+aiForts(l)*100+rand(150)-POSTS.reduce((n,q,i)=>q.lane!==l||S.posts[i].owner===1?n:n+60+(q.loot&&S.posts[i].owner===0?2*q.gold*postRun(0,i):0),0);
+ const M=S.mind,score=l=>aiThreat(l)+aiForts(l)*100+rand(150)-POSTS.reduce((n,q,i)=>q.lane!==l||S.posts[i].owner===1?n:n+60+(q.loot&&S.posts[i].owner===0?2*postBase(i)*postRun(0,i):0),0);
  M.main=warLanes().filter(l=>l!==M.lone).map(l=>[score(l),l]).sort((a,b)=>a[0]-b[0])[0][1];
 }
 // 길마다 필요한 전력. 상대가 많이 오는 길일수록, 주로 공격하는 길일수록 큼
@@ -161,7 +161,7 @@ function aiWeight(k,e,bought){
  if(ITEMS[k]&&P.roster.filter(u=>fitsGear(k,u)).length<=P.items.filter(o=>o.kind==k).length)return 0; // 빗자루를 줄 유닛이 있을 때만
  if(k=='pilgrim'&&n>=almsMost(1))return 0; // 한 턴에 보상을 받는 인원까지만
  if(k=='wagon'&&(n||P.roster.filter(u=>canRide(u.kind)).length<5))return 0; // 태우고도 근접 유닛이 남을 때만 1대
- if(k=='scout'&&owned(P,'bombard'))w*=3; // 왕립 거포는 척후병이 찾아야 쏠 수 있음
+ if(k=='scout'&&owned(P,'bombard'))w*=3; // 천둥포는 척후병이 찾은 적 건물을 최우선으로 쏨
  if(k=='scout'&&n)return 0; // 전투력이 거의 없으므로 1명만
  if(k=='manapot'&&n>=6)return 0; // 너무 많으면 마나가 넘치고 전투력이 모자람
  if(k=='golem'&&!P.quests.golemry?.done)w*=1.4;

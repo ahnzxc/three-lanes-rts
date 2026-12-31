@@ -23,6 +23,14 @@ function spyStep(){
  }
 }
 const SPY_COL='#ffd166';
+// 적 공중 유닛(공중부양 빗자루·그물로 추락한 상태 포함)을 시야에서 처음 발견하면 P.sawAir를 켜 '대공 경계' 칙령을 시작함
+function airSpot(){
+ for(const side of[0,1]){
+  const P=S.p[side];if(P.sawAir)continue;
+  const foes=S.units.filter(u=>u.side!==side&&u.hp>0&&flyer(u));if(!foes.length)continue;
+  const list=eyes(side);if(foes.some(u=>seenBy(list,u))){P.sawAir=true;autoQuest(side)}
+ }
+}
 // '적진 정찰'을 완료한 진영이 표시한 건물이면 받는 피해가 늘어남
 const spyHit=t=>{const P=S.p[1-t.side];return P&&P.quests.recon?.done&&P.spied.some(e=>e.id===t.id)?1+QUESTS.recon.mark:1};
 // 은신한 유닛은 시야 안이어도 보이지 않고, 사냥감이나 상자·알을 운반 중인 유닛은 안개 속이어도 보임. 상대의 것인지는 부르는 쪽에서 먼저 확인함

@@ -87,7 +87,7 @@ function viewStats(u){
 // 상대의 것은 보이지 않는 지휘관이나, 상대가 차지한 줄 모르는 거점의 효과를 빼고 셈
 const auraOn=u=>S.units.some(c=>c.aura>0&&c.side==u.side&&c.hp>0&&(!c.side||seenBy(eyes(0),c))&&dist(c,u)<=UNITS[c.kind].skill.aura.r);
 const hillOn=u=>hillTempo(u)>1&&(!u.side||POSTS.some((q,i)=>S.posts[i].known[0]===1&&dist(q,u)<=QUESTS.hillking.rally.r));
-const viewTempo=u=>(u.chill>0&&!(u.rush>0)?CHILL.slow:1)*(u.haste>0?SPELLS.haste.rate:1)*(auraOn(u)?1+UNITS.commander.skill.aura.haste:1)*(hillOn(u)?hillTempo(u):1)*(u.reborn===2?1+UNITS.beast.revive.haste:1)*(inBloodSea(u,true)?UNITS.beast.bloodSea.allyHaste:1);
+const viewTempo=u=>(u.chill>0&&!(u.rush>0)?CHILL.slow:1)*(u.haste>0?SPELLS.haste.rate:1)*(auraOn(u)?1+UNITS.commander.skill.aura.haste:1)*(hillOn(u)?hillTempo(u):1)*airTempo(u)*(u.reborn===2?1+UNITS.beast.revive.haste:1)*(inBloodSea(u,true)?UNITS.beast.bloodSea.allyHaste:1);
 // 걸려 있는 효과: [이름, 종류(good, bad, 그 밖은 빈 글), 남은 시간]. 새 효과를 만들면 여기에도 추가할 것
 // PvP의 참가자는 걸렸는지만 받으므로(값이 1) 남은 시간을 적지 않음
 const VIEW_FX=[
@@ -98,7 +98,7 @@ function viewFx(u){
  if(waiting(u)){(u.items||[]).forEach(o=>add(true,nameOf(o.kind),'gear'));return list}
  add(st.stack&&P.stacks>0,'스택','good',P.stacks);add(u.rage>0,'공격력','good','+'+u.rage);add(u.edge>0,'강화','good',st.skill?.empower&&Math.round(u.edge/st.skill.empower.crit));add(u.count>0,'합친 골렘','good',u.count);
  (u.items||[]).forEach(o=>add(true,nameOf(o.kind),'gear'));
- add(u.solo,'일당백','good',lone(u)?'':'쉬는 중');add(auraOn(u),'지휘 오라','good');add(hillOn(u),'언덕의 왕','good');add(P.blood>0,'용의 피','good');add(u.runed,'룬 충전','good');
+ add(u.solo,'일당백','good',lone(u)?'':'쉬는 중');add(auraOn(u),'지휘 오라','good');add(hillOn(u),'언덕의 왕','good');add(airTempo(u)>1,'대공 경계','good','공속 +'+pct(QUESTS.skywatch.haste));add(P.blood>0,'용의 피','good');add(u.runed,'룬 충전','good');
  add(u.duelCrit>0,'확정 치명타','good','×'+u.duelCrit);add(u.tSlow>0,'감시탑 둔화','bad','-'+Math.round((u.tSlowRate||0)*100)+'%');add(P.horn>0,'행군 피리','good','+'+pct(MARKET_ITEMS.m_horn.speed));
  add(u.chest,u.egg?'알 운반 중':'보물 운반 중','bad','이속↓ · 피해 +'+pct(CARRY.vuln-1)+' · 노출');
  add(u.reborn===1,'치명상 치유 중','good',!isGuest()&&u.reviveT?Math.ceil(u.reviveT)+'초':'무적');
@@ -125,15 +125,20 @@ function siteStats(t){
  else if(g.nova)add('공격',venusAtk(t),starDone(t.side)?1:0);
  else if(g.atk)add('공격',g.atk);
  if(g.cd)add('간격',sec(g.cd/towerRate(t)),t.haste>0?1:0);
- if(b.bomb){add('공격',b.bomb.dmg);add('간격',sec(b.bomb.every/towerRate(t)),t.haste>0?1:0)}
- if(g.range||b.bomb||b.mendAura||t.as=='moon')add(b.knell||b.avenge||b.wake||b.shove||b.mendAura||t.as=='moon'?'범위':'사거리',Math.round(rangeOf(t)));
+ if(b.bomb){add('공격',b.bomb.dmg);add('간격',sec(b.bomb.every/towerRate(t)),t.haste>0?1:0);add('에너지',Math.floor(t.charge||0)+'/'+ENERGY.max);add('사거리','무제한');add('폭발 반경',b.bomb.splash)}
+ if(g.range||b.mendAura||t.as=='moon')add(b.knell||b.avenge||b.wake||b.shove||b.mendAura||t.as=='moon'?'범위':'사거리',Math.round(rangeOf(t)));
  if(b.ground)add('공격 대상','지상 전용');
  if(b.sight)add('시야',b.sight);
  if(b.mendAura)add('회복',sec(b.mendAura.every)+'마다 '+b.mendAura.most+'명 +'+b.mendAura.hp);
  if(b.tollGold)add('턴마다',b.tollGold+'골드');
  if(b.shove||t.as=='moon')add('밀어내기',BUILDINGS.moon.shove.d);
  if(b.avenge)add('되돌리는 피해',b.avenge);if(b.knell)add('기절',sec(b.stun));if(b.pulse)add('반격',b.pulse.dmg);if(b.armor)add('피해 감소',b.armor);
- if(b.income)add('턴마다',y(b.income)+'골드',up);if(b.baseHp)add('턴마다','본부 체력 +'+y(b.baseHp),up);
+ if(b.income)add('턴마다',y(b.income)+'골드',up);
+ if(b.interest)add('턴마다','보유 골드 '+pct(far?b.interest*OUTSKIRT.k:b.interest),up);
+ if(b.customs){const est=t.lane!==null?Math.max(1,Math.round(dist(t,S.p[t.side].base)/100*b.customs.per)):0;add('예상 보상',est+'골드');add('약탈 비율',pct(b.customs.loot))}
+ if(b.requisition){add('보상 비율','최대 거리 100당 '+b.requisition.per+'골드');add('약탈 비율',pct(b.requisition.loot))}
+ if(b.command){add('발동 주기',sec(b.command.every/towerRate(t)),t.haste>0?1:0);add('에너지',Math.floor(t.charge||0)+'/'+ENERGY.max)}
+ if(b.boil){add('끓는 기름',b.boil.dmg+' / '+sec(b.boil.every/towerRate(t)));add('감속','-'+pct(1-b.boil.rate)+' ('+sec(b.boil.slow)+')')}if(b.baseHp)add('턴마다','본부 체력 +'+y(b.baseHp),up);
  if(b.faith){const n=y(b.faith+(mine?BOON.faith*boon(0,'offering'):0));add('턴마다',(hasForbidden(t.side)?'죄악 ':'신앙심 ')+n,n>b.faith?1:0)}
  if(b.mana)add('턴마다','마나 '+b.mana.map(y).join('~'),up);
  if(b.bank&&mine)add('중첩',near1(t.stock||0)+'/'+b.bank.n);if(b.bank)add('보상',b.bank.gold+'골드');
