@@ -26,40 +26,69 @@ function volley(u,tg){
  const v=UNITS[u.kind].volley,{dir}=onLane(u.lane,tg),dmg=atkOf(u);
  for(let i=0;i<v.n;i++){const o=(i-(v.n-1)/2)*v.gap,x=tg.x+dir.x*o,y=tg.y+dir.y*o;
   S.shells.push({u,side:u.side,x,y,r:v.r,dmg,t:v.fall});S.fx.push({id:newId(),lob:v.fall,r:v.r,n:i,side:u.side,x,y,tx:u.x,ty:u.y,life:v.fall})}
- u.cd=UNITS[u.kind].cd;avenge(u,tg);
+ u.cd=UNITS[u.kind].cd;gainEnergy(u);avenge(u,tg);
+}
+// 공성탑의 스킬 '과열 포격': 가까이 있고 지금 보이는 적 건물마다 포탄 하나. 솟았다가(rise) 건물 바로 위에서 떨어짐(fall). 보이는 건물이 없으면 에너지가 가득 찬 채로 기다림
+// 포탄은 겨눈 건물 하나에만 피해를 주고, 그 전에 건물이 사라지면 헛되이 떨어짐. 공성탑이 쓰러져도 떨어짐
+function overheat(u,s){
+ const near=S.p[1-u.side].towers.filter(t=>t.lane!==null&&t.hp>0&&!BUILDINGS[t.kind].wall&&!BUILDINGS[t.kind].outpost&&gapTo(u,t)<=s.seek);if(!near.length)return false;
+ const see=eyes(u.side),list=near.filter(t=>seenBy(see,t));if(!list.length)return false;
+ const time=s.rise+s.fall,dmg=skillDmg(u,UNITS[u.kind].atk*s.rate);
+ for(const t of list){S.shells.push({hot:t,side:u.side,x:t.x,y:t.y,r:0,dmg,t:time});S.fx.push({id:newId(),plunge:s.fall,r:t.r+14,side:u.side,x:t.x,y:t.y,life:time,full:time})}
+ note(u,'과열 포격!','#ff9d5a');return castFx(u,'overheat',{n:list.length});
 }
 // 천둥포: 사거리 무제한. every초에 걸쳐 에너지(t.charge)를 충전해 가득 차면 발사.
-// 우선순위: ① 척후병이 표시한 적 건물(고가 우선) ② 시야 안의 적 건물/설치물(고가 우선) ③ 시야 안의 적 유닛 밀집 지점. 본부는 쏘지 않음
+// 우선순위: ① 척후병이 표시한 적 건물(고가 우선) ② 시야 안의 적 건물/설치물(고가 우선) ③ 락온된 적 본부 ④ 시야 안의 적 유닛 밀집 지점
 function pickBombTarget(side,g){
  const P=S.p[side],foe=S.p[1-side],see=eyes(side),sr=g.splash;
  const spied=[...P.spied].sort((a,b)=>(COST[b.kind]||0)-(COST[a.kind]||0));
  if(spied.length)return{x:spied[0].x,y:spied[0].y,id:spied[0].id,spied:true};
  const towers=foe.towers.filter(t=>t.lane!==null&&t.hp>0&&seenBy(see,t)).sort((a,b)=>(COST[b.kind]||0)-(COST[a.kind]||0));
  if(towers.length)return{x:towers[0].x,y:towers[0].y,id:towers[0].id,spied:false};
+ if(P.lock.on)return{x:foe.base.x,y:foe.base.y,id:null,spied:false,base:true};
  const units=S.units.filter(u=>u.side!==side&&u.hp>0&&!isOrb(u)&&seenBy(see,u));
  if(!units.length)return null;
  let best=null,cnt=0;
  for(const u of units){const n=units.filter(v=>dist(u,v)<=sr).length;if(n>cnt){cnt=n;best=u}}
  return best?{x:best.x,y:best.y,id:null,spied:false}:null;
 }
+// 천둥포의 본부 락온. P.lock: {on, t}. t는 락온 전이면 끊기지 않고 보인 시간, 락온 뒤면 이어서 보이지 않은 시간. 한 순간이라도 끊기면 0부터
+// 완성된 천둥포가 없으면 세지 않고, 락온도 바로 풀림
+const newLock=()=>({on:false,t:0});
+function lockStep(towers,dt){
+ const L=BUILDINGS.bombard.bomb.lock;
+ for(const side of[0,1]){
+  const P=S.p[side],base=S.p[1-side].base,k=P.lock;
+  if(!towers.some(b=>b.side===side&&BUILDINGS[b.kind].bomb&&built(b))){if(k.on||k.t)P.lock=newLock();continue}
+  const seen=seenBy(eyes(side),base);k.t=seen===k.on?0:k.t+dt;
+  if(k.t<(k.on?L.off:L.on)-1e-6)continue;
+  k.on=!k.on;k.t=0;
+  tell(side,k.on?'천둥포가 적 본부를 락온했습니다.':'시야를 잃어 적 본부의 락온이 풀렸습니다.');if(k.on)tell(1-side,'상대의 천둥포가 우리 본부를 락온했습니다.');
+ }
+}
 function bombStep(towers,dt){
+ lockStep(towers,dt);
  for(const b of towers){const g=BUILDINGS[b.kind].bomb;if(!g||!built(b)||b.numb>0)continue;
   b.charge=Math.min(ENERGY.max,(b.charge||0)+dt*towerRate(b)*(ENERGY.max/g.every)*leadEnergyMul(b));
   if(b.charge<ENERGY.max-1e-6)continue;
   const tg=pickBombTarget(b.side,g);if(!tg){b.aim=null;continue}
   b.charge=0;b.aim={x:tg.x,y:tg.y,hp:1};
-  S.shells.push({b,side:b.side,id:tg.id,spied:tg.spied,x:tg.x,y:tg.y,r:g.splash,dmg:g.dmg,t:g.fall});
+  S.shells.push({b,side:b.side,id:tg.id,spied:tg.spied,base:!!tg.base,x:tg.x,y:tg.y,r:g.splash,dmg:g.dmg,t:g.fall});
   // 쏜 자리와 떨어질 자리의 이펙트를 나눔: 상대는 맞을 지점만 보이고, 천둥포가 어디 있는지는 시야 안일 때만 알 수 있음
   S.fx.push({id:newId(),muzzle:.9,side:b.side,x:b.x,y:b.y,life:.9,a:Math.atan2(tg.y-b.y,tg.x-b.x)},{id:newId(),drop:g.fall,r:g.splash,side:b.side,x:tg.x,y:tg.y,life:g.fall});
  }
 }
 function shellStep(dt){
  for(const s of S.shells){s.t-=dt;if(s.t>1e-6)continue;
+  if(s.hot){ // 과열 포격
+   S.fx.push({boom:true,x:s.x,y:s.y,r:34,life:.5,side:s.side},{id:newId(),clash:'blast',res:'hit',w:1,a:0,to:0,side:s.side,x:s.x,y:s.y,life:.3,full:.3});
+   if(S.p[1-s.side].towers.includes(s.hot))scorch(s.hot,s.dmg,true,'',{k:'shell',from:{x:s.hot.x,y:s.hot.y-1},side:s.side});continue}
   const foe=S.p[1-s.side],big=!!s.b,r=s.r||52;
   S.fx.push({boom:true,x:s.x,y:s.y,r,life:.6,side:s.side},{id:newId(),clash:'blast',res:'hit',w:big?1.5:1,a:0,to:0,side:s.side,x:s.x,y:s.y,life:.3,full:.3});
   if(big){
    // 안개 속에서 이미 사라진 표시 건물은 떨어진 뒤 표시를 지움
    if(s.spied&&s.id!==null){const t=foe.towers.find(t=>t.id===s.id&&t.hp>0);if(!t)S.p[s.side].spied=S.p[s.side].spied.filter(e=>e.id!==s.id)}
+   if(s.base&&foe.base.hp>0)shot(s.b,foe.base,s.dmg*BUILDINGS.bombard.bomb.lock.rate,false,'',{x:s.x,y:s.y-1}); // 락온해서 겨눈 본부. 옆에 떨어진 포탄은 본부에 닿지 않음
    for(const t of foe.towers)if(t.lane!==null&&t.hp>0&&dist(t,s)<=r)shot(s.b,t,s.dmg,false,'',{x:t.x,y:t.y-1});
    for(const u of S.units)if(u.side!==s.side&&u.hp>0&&!isOrb(u)&&dist(u,s)<=r)shot(s.b,u,s.dmg,false,'',{x:u.x,y:u.y-1});
    continue;

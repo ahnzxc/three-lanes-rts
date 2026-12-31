@@ -822,7 +822,7 @@ function makeApocBeast(side,ghost){
  }};
  return g;
 }
-const make=(kind,side,ghost)=>kind=='beast'?makeApocBeast(side,ghost):kind=='gnawer'?makeGnawer(side,ghost):kind=='wyrm'?makeDragon(side,ghost):kind=='moon'?makeMoon(side,ghost):plainParts[kind]?makeSupply(side,ghost,kind):BUILDINGS[kind]&&BUILDINGS[kind].wall?makeWall(side,ghost,kind):BUILDINGS[kind]?makeTower(side,ghost,kind):makeSoldier(side,ghost,kind);
+const make=(kind,side,ghost)=>kind=='beast'?makeApocBeast(side,ghost):kind=='gnawer'?makeWhelp(side,ghost):kind=='wyrm'?makeDragon(side,ghost):kind=='moon'?makeMoon(side,ghost):plainParts[kind]?makeSupply(side,ghost,kind):BUILDINGS[kind]&&BUILDINGS[kind].wall?makeWall(side,ghost,kind):BUILDINGS[kind]?makeTower(side,ghost,kind):makeSoldier(side,ghost,kind);
 // 유닛 모형 크기. 지도를 가까이서 보는 넓은 화면에서는 줄임 (판정과 사거리에는 영향 없음)
 const UNIT_SCALE=.32,UNIT_SCALE_NARROW=.8,unitSize=()=>WIDE?UNIT_SCALE:UNIT_SCALE_NARROW;
 // 건물도 같은 이유로 줄임. 목책은 길을 막는 너비를 보여 줘야 하므로 그대로
@@ -833,7 +833,7 @@ function mountBroom(m,on){
  d.broom.visible=on;d.fly.position.y=on?AIR_H:0;if(!on)d.l.rotation.x=d.r.rotation.x=0;
 }
 // u: 모형이 나타내는 유닛 (가진 아이템에 따라 모습이 바뀜)
-function sizeUnit(m,kind,side,u){if(kind=='gnawer'){m.scale.setScalar(gnawerSize());return} // 길들인 비늘갉이 (gnawer-model.js)
+function sizeUnit(m,kind,side,u){if(kind=='gnawer'){m.scale.setScalar(whelpSize());return} // 길들인 새끼 용 (gnawer-model.js)
  if(kind=='wyrm'){m.scale.setScalar(WYRM_SIZE);return} // 맹약의 용 (dragon-model.js)
  if(u)mountBroom(m,gearOf(u,'air')>0);const glow=m.userData.glow,rank=glow?S.p[side].rank:0;if(glow)glow.forEach((o,i)=>o.visible=rank>(i<2?0:1));m.scale.setScalar(unitSize()*(glow?HERO_SIZE[rank]:kind=='beast'?1.35:kind=='king'||kind=='marshal'||kind=='mastersmith'||kind=='seraph'||kind=='fallen'||kind=='pope'?1.2:kind=='fiend'?1.4:GOLEM_SIZE[kind]||1))}
 // 무기가 얼굴을 가리지 않게 바깥으로 조금 기울여 드는 유닛

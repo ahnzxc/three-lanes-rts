@@ -111,7 +111,7 @@ $('#tray').addEventListener('pointerdown',e=>{
   say(nameOf(k)+(!canTry(S.p[0],k)?': 이미 주문 '+spellMax(S.p[0])+'종류를 써서 쓸 수 없습니다.':S.phase=='prep'?': 라운드 중에 쓸 수 있습니다.':!spellLeft(S.p[0],k)&&SPELLS[k].recharge?': 신앙심을 '+(SPELLS[k].recharge-S.p[0].verdict)+' 더 얻으면 다시 쓸 수 있습니다.':!spellLeft(S.p[0],k)?': 이번 라운드에 쓸 수 있는 횟수를 모두 썼습니다.':': 지금은 쓸 수 없습니다.')+' 판매 칸으로 끌어다 놓으면 +'+sellPrice(item)+'골드에 팔립니다.');return}
  if(SPELLS[k]){
   const again=aim&&aim.k==k&&aim.i==i;aim={k,i};sel=null;drag={type:k,spell:true,item:once?null:{kind:k,lane:null},again,sx:e.clientX,sy:e.clientY,moved:false,at:null};
-  say(nameOf(k)+(SPELLS[k].foe?SPELLS[k].foe=='unit'?': 보이는 적 유닛 근처로':SPELLS[k].foe=='any'?': 보이는 적 유닛이나 건물 근처로':': 보이는 적 건물 근처로':SPELLS[k].graves?': 무덤 근처로':k=='ascend'?': 무덤이나 언데드 유닛 근처로':k=='judgment'?': 보이는 적 유닛들 위로':k=='banish'?': 언데드, 악마, 천사 적 유닛 근처로':k=='portal'?': 아군이 전진 중인 길로':k=='stargaze'?': 밝히고 싶은 길 위로':k=='decoy'?': 환영을 보낼 길로':k=='forge'?': 합칠 골렘들의 가운데로':k=='push'?': 먼저 옮길 아군 유닛 근처로':k=='fire'?': 시야가 닿는 곳으로':k=='m_drop'?': 시야가 닿는 길 위로':k=='m_flare'?': 밝히고 싶은 곳으로':k=='m_drain'?': 스킬이 있는 적 유닛 근처로':k=='whirl'?': 아군 근접 유닛 근처로':k=='sacrifice'?': 체력이 가득 찬 아군 유닛 근처로':SPELLS[k].ally?': 지도의 아군 유닛 근처로':': 사용할 곳으로')+' 끌어다 놓거나 그곳을 누르세요.');return}
+  say(nameOf(k)+(taboo(0,k)?` [금칙: 쓰면 '${QUESTS.nonlethal.name}' 영구 실패]`:S.p[0].modgate&&PEACE.harm.includes(k)?` [쓰면 '${SPELLS.modgate.name}'이 사라짐]`:k=='modgate'?` [마나 최대치가 ${PEACE.mana}로 영구 감소, 마나 압축 중단]`:'')+(SPELLS[k].foe?SPELLS[k].foe=='unit'?': 보이는 적 유닛 근처로':SPELLS[k].foe=='any'?': 보이는 적 유닛이나 건물 근처로':': 보이는 적 건물 근처로':SPELLS[k].graves?': 무덤 근처로':k=='ascend'?': 무덤이나 언데드 유닛 근처로':k=='judgment'?': 보이는 적 유닛들 위로':k=='banish'?': 언데드, 악마, 천사 적 유닛 근처로':k=='portal'||k=='modgate'?': 아군이 전진 중인 길로':k=='stargaze'?': 밝히고 싶은 길 위로':k=='decoy'?': 환영을 보낼 길로':k=='forge'?': 합칠 골렘들의 가운데로':k=='push'?': 먼저 옮길 아군 유닛 근처로':k=='fire'?': 시야가 닿는 곳으로':k=='m_drop'?': 시야가 닿는 길 위로':k=='m_flare'?': 밝히고 싶은 곳으로':k=='m_drain'?': 스킬이 있는 적 유닛 근처로':k=='whirl'?': 아군 근접 유닛 근처로':k=='sacrifice'?': 체력이 가득 찬 아군 유닛 근처로':SPELLS[k].ally?': 지도의 아군 유닛 근처로':': 사용할 곳으로')+' 끌어다 놓거나 그곳을 누르세요.');return}
  aim=false;
  if(ITEMS[k]){const o=S.p[0].items[i];if(!o)return;const again=!!sel&&sel.item===o;sel={type:k,item:o};drag={type:k,item:o,gear:true,again,sx:e.clientX,sy:e.clientY,moved:false,at:null};
   say(nameOf(k)+': 배치한 유닛에게 끌어다 놓거나 그 유닛을 누르세요.');return}
@@ -157,14 +157,14 @@ function castAt(p){
  if(S.phase=='round'&&sp){
   if(!once&&!hasMana(S.p[0],aim.k)){say('마나가 부족합니다. (필요 '+manaCost(S.p[0],aim.k)+', 지금 '+S.p[0].mana+')');return}
   if(aim.k=='m_drop'){const r=dropSpot(0,p.x,p.y);if(typeof r=='string'){say(r);return}}
-  if(aim.k!='portal'&&aim.k!='decoy'&&aim.k!='stargaze'&&aim.k!='m_drop'&&!aimed().length&&nulled(0,p)){say('상대의 무효화 영역 안에는 주문을 쓸 수 없습니다.');return}
+  if(aim.k!='portal'&&aim.k!='modgate'&&aim.k!='decoy'&&aim.k!='stargaze'&&aim.k!='m_drop'&&!aimed().length&&nulled(0,p)){say('상대의 무효화 영역 안에는 주문을 쓸 수 없습니다.');return}
   if(aim.k=='banish'&&!banishList(0,p.x,p.y).some(u=>seenBy(eyes(0),u))){say('범위 안에 보이는 언데드, 악마, 천사 적 유닛이 없습니다.');return}
   if(aim.k=='judgment'&&!judged(0,p.x,p.y).some(u=>seenBy(eyes(0),u))){say('십자가 안에 보이는 적 유닛이 없습니다. 적 유닛 근처를 누르세요.');return}
   if(aim.k=='judgment'&&S.p[0].faith<1){say('신앙심이 없어 피해를 줄 수 없습니다.');return}
   if(aim.k=='ascend'&&!canAscend(0,p.x,p.y)){say('범위 안에 무덤이나 보이는 언데드 유닛이 없습니다.');return}
   if(aim.k=='push'){castWarp(p);return}
-  if(aim.k=='portal'){const r=portalAt(0,p.x,p.y);if(typeof r=='string'){say(r);return}
-   if(act.cast('portal',p.x,p.y,aim.i)){aim=false;say(NAMES[r]+'에 차원문을 열었습니다. 다음 턴에 그 길의 유닛이 가장 앞선 아군이 있는 곳에서 출격합니다.')}else say('지금은 쓸 수 없습니다.');return}
+  if(aim.k=='portal'||aim.k=='modgate'){const r=portalAt(0,p.x,p.y),mod=aim.k=='modgate';if(typeof r=='string'){say(r);return}
+   if(act.cast(aim.k,p.x,p.y,aim.i)){aim=false;say(NAMES[r]+'에 '+(mod?`마개조된 차원문을 열었습니다. '${QUESTS.nonlethal.name}' 연구가 시작되고 마나 최대치가 ${PEACE.mana}가 되었습니다.`:'차원문을 열었습니다.')+' 다음 턴에 그 길의 유닛이 가장 앞선 아군이 있는 곳에서 출격합니다.')}else say('지금은 쓸 수 없습니다.');return}
   if(aim.k=='decoy'&&decoyLane(p.x,p.y)===null){say('환영을 보낼 길 위를 누르세요.'+(laneOpen(2)?'':' 1라운드에는 아랫길로 보낼 수 없습니다.'));return}
   if(aim.k=='stargaze'&&!orbGoal(0,p.x,p.y)){say('구체를 보낼 길 위를 누르세요.'+(laneOpen(2)?'':' 1라운드에는 아랫길로 보낼 수 없습니다.'));return}
   if(aim.k=='firewall'){const q=firewallSpot(0,p.x,p.y);if(typeof q=='string'){say(q);return}}
@@ -181,7 +181,10 @@ function castAt(p){
   if(act.tactic(aim.k,p.x,p.y)){say(S.phase!='prep'?'':aim.k=='stand'?'위치 사수를 놓았습니다. 라운드가 시작되면 범위에 들어온 아군이 멈춥니다. 지우려면 그곳에 전진 명령을 쓰세요.':'위치 사수를 지웠습니다.');aim=false}
   else say(aim.k=='advance'&&S.phase=='prep'?'범위 안에 지울 위치 사수가 없습니다. 깃발 근처를 누르세요.':aim.k=='advance'?'범위 안에 위치 사수로 멈춘 아군이 없습니다. 멈춘 유닛 근처를 누르세요.':standOver()?'마지막 턴이 길어져 더는 위치 사수를 쓸 수 없습니다.':S.orders.filter(o=>!o.side).length>=TACTICS.stand.max?'위치 사수는 한 번에 '+TACTICS.stand.max+'곳까지 쓸 수 있습니다.':'길 근처를 누르세요.');
   return}
- if(act.cast(aim.k,p.x,p.y,aim.i)){aim=false;say('')}
+ // '아무튼 비살상임'을 지키는 동안의 직접 피해 주문: 처음에는 묻기만 하고, 한 번 더 눌러야 씀
+ if(S.phase=='round'&&taboo(0,aim.k)&&!aim.sure){aim.sure=true;say(`금칙! ${josa(nameOf(aim.k),'을','를')} 쓰면 '${QUESTS.nonlethal.name}' 연구가 영구히 실패하고 효과가 모두 사라집니다. 그래도 쓰려면 한 번 더 누르세요.`);playWide('cast');return}
+ const broke=!!peaceOn(S.p[0]),held=S.p[0].modgate;
+ if(act.cast(aim.k,p.x,p.y,aim.i)){aim=false;if(!(broke&&!peaceOn(S.p[0]))&&!(held&&!S.p[0].modgate)&&!(!held&&S.p[0].modgate))say('')} // 연구가 실패하거나 완료된 안내는 지우지 않음
  else say(aim.k=='m_drain'?'범위 안에 보이는, 스킬이 있는 적 유닛이 없습니다.':aim.k=='m_duel'?'범위 안에 적용할 아군 유닛이 없습니다. 유닛 근처를 누르세요.':aim.k=='forge'&&S.phase=='round'?'범위 안에 소모할 아군 골렘이 없습니다. 골렘 근처를 누르세요.':aim.k=='whirl'?'범위 안에 휠윈드를 쓸 수 있는 아군 근접 유닛이 없습니다. 근접 유닛 근처를 누르세요.':aim.k=='sacrifice'?'근처에 체력이 가득 찬 아군 유닛이 없습니다. 다치지 않은 유닛 근처를 누르세요.':aim.k=='shield'&&blessed(0,'shield',p.x,p.y).length?'범위 안의 아군은 이미 방어막이 가득합니다.':aim.k=='vanish'&&S.phase=='round'?'범위 안에 숨을 수 있는 아군이 없습니다. 공중 유닛, 적 건물 가까이에 있거나 빙결 같은 방해 효과에 걸린 유닛은 숨지 못합니다.':SPELLS[aim.k].ally?'범위 안에 아군 유닛이 없습니다. 유닛 근처를 누르세요.':aim.k=='chain'&&S.phase=='round'?'근처에 보이는 적 유닛이 없습니다. 적 유닛 근처를 누르세요.':'지금은 쓸 수 없습니다.');
 }
 // 손가락 조작. 두 손가락: 확대, 축소, 시점 이동. 하던 조작은 없던 것으로 함. 한 손가락: 잘못 누르기 쉬우므로 쓰거나 놓는 일은 손을 뗄 때 함

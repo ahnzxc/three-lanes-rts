@@ -27,6 +27,8 @@ function noiseBuf(c){
 }
 // 스킬마다 소리. r은 이펙트의 장면에 소리를 맞추기 위한 배율(배속이면 짧아짐). 칼과 거울의 시각은 skillfx.js와 draw.js의 장면에 맞춤
 const SKILL_SOUNDS={
+ // 공성탑의 과열 포격: 끓어오르는 증기, 한꺼번에 쏘아 올리는 포성, 떨어지는 휘파람
+ overheat({tone,noise},r){noise({f:2600,to:5200,pass:'bandpass',q:2,dur:.4*r,vol:.16,rise:.05});for(let i=0;i<3;i++){const at=i*.05*r;tone({f:140,to:40,at,dur:.35,vol:.34});noise({f:900,to:180,at,dur:.3,vol:.3})}tone({f:1500,to:420,at:.6*r,dur:.4*r,vol:.08,rise:.05})},
  // 교황: 성가대의 화음과 큰 종
  absolve({tone},r){[262,330,392,523,659].forEach((f,i)=>tone({f,type:'triangle',at:i*.03*r,dur:1.5,vol:.1,rise:.2,wobble:[5,2.5]}));[196,784,1175].forEach((f,i)=>tone({f,at:.1*r,dur:1.5-i*.3,vol:.17/(i+1)}));[1047,1319,1568].forEach((f,i)=>tone({f,at:(.35+i*.1)*r,dur:.6,vol:.07}))},
  // 무덤 기사: 빨려 드는 바람과 낮은 신음, 쇠가 울리는 소리

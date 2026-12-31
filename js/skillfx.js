@@ -24,6 +24,13 @@ function crossMark(p,s,col){s*=fxPx;g.fillStyle=col;g.fillRect(p.x-s*.17,p.y-s*.
 function chip(p,s,rot,col){const c=Math.cos(rot)*s*fxPx,d=Math.sin(rot)*s*fxPx;path([{x:p.x+c,y:p.y+d},{x:p.x-d*.7,y:p.y+c*.7},{x:p.x-c,y:p.y-d},{x:p.x+d*.7,y:p.y-c*.7}],col)}
 
 const SKILL_FX={
+ // 공성탑의 과열 포격: 탑이 붉게 달아오르고 연기를 뿜으며, 포탄들이 곧장 하늘로 솟구침. 떨어지는 포탄은 draw.js의 drawPlunge
+ overheat(f,k){
+  const top=HEAD.siegetower*unitSize()*.8,s=WIDE?1:.5,q=k*f.full/UNITS.siegetower.skill.overheat.rise,n=Math.min(7,f.n||1),a=(1-k)*1.7;fade(a);
+  ring(f.x,f.y,24+34*easeOut(k*1.6),'#ff7a2e','#ff3a1e33');const m=scr(f.x,f.y,top*.5),h=scr(f.x,f.y,top);glow(m,46,'255,70,25',.8);glow(h,34*(1-k*.5),'255,190,90',.95);
+  for(let i=0;i<12;i++){const t=clamp01(k*1.5-i*.04);if(!t)continue;fade((1-t)*.75);const p=scr(f.x+Math.sin(i*2.4)*(8+t*22),f.y,top*(.5+i%3*.2)+t*2.4);dot(p,6+t*13,i%3?'#6a6260':'#a35238')}
+  if(q<1)for(let i=0;i<n;i++){const x=f.x+(i-(n-1)/2)*9;drawBall(v=>scr(x,f.y,top+(1-(1-v)**2)*PEAK()),Math.max(0,q-i%2*.06),9.5*s,'#ff7a3a')}
+ },
  // 교황: 금빛 문양과 하늘빛이 온 범위를 덮고, 십자가들이 떠오름. 머리 위에는 커다란 삼중관의 빛
  absolve(f,k){
   const o=easeOut(k*2.2),s=fxPx,p=up(f.x,f.y,84);fade((1-k)*1.9);ring(f.x,f.y,f.r*o,'#fff8dc','#ffe08a2a');ring(f.x,f.y,f.r*easeOut(k*2.2-.3),'#ffd65a');sigil(f.x,f.y,f.r*.94*o,12,5,k*.7,'#ffe9a0',2.4);sigil(f.x,f.y,f.r*.5*o,4,1,Math.PI/4-k,'#ffffff',2);

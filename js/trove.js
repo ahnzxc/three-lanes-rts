@@ -72,7 +72,7 @@ const TROVE_FX={
 };
 // 매 순간: 지속 시간, 날아가는 용, 드래곤의 재등장
 function troveStep(towers,dt){
- for(const P of S.p){if(P.eye>0)P.eye=Math.max(0,P.eye-dt);if(P.blood>0)P.blood=Math.max(0,P.blood-dt)}
+ for(const P of S.p){if(P.fine>0)P.fine=Math.max(0,P.fine-dt);if(P.eye>0)P.eye=Math.max(0,P.eye-dt);if(P.blood>0)P.blood=Math.max(0,P.blood-dt)}
  for(const t of towers)if(t.numb>0)t.numb-=dt;
  const c=TROVE.cards.dBreath;
  for(const f of S.flights){

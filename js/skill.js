@@ -14,7 +14,7 @@ function useSkill(u,foes,towers){
  const type=Object.keys(SKILLS).find(k=>s[k]);if(SKILLS[type](u,s[type],foes,towers)){u.energy=0;reveal(u)}
 }
 // 스킬 이펙트를 남김. 모양은 skillfx.js의 SKILL_FX, 숫자는 보이는 시간(초). o의 x, y는 이펙트의 중심(없으면 유닛의 자리), tx, ty는 이어지는 곳
-const FX_TIME={aura:1.2,heal:1.1,self:1,raise:1.3,swords:1,hell:1.1,quake:1,mirror:1,empower:1,seize:1.3,echo:1.2,breath:1,pour:.9,pierce:.8,inferno:1.5,bash:.7,dash:.8,absolve:1.4,devour:1.1,seal:1.6};
+const FX_TIME={aura:1.2,heal:1.1,self:1,raise:1.3,swords:1,hell:1.1,quake:1,mirror:1,empower:1,seize:1.3,echo:1.2,breath:1,pour:.9,pierce:.8,inferno:1.5,bash:.7,dash:.8,absolve:1.4,devour:1.1,seal:1.6,overheat:1.2};
 function castFx(u,skill,o){S.fx.push({id:newId(),skill,side:u.side,x:u.x,y:u.y,life:FX_TIME[skill],full:FX_TIME[skill],...o});return true}
 // 교황의 스킬이 회복시키는 체력(평균). 가진 신앙심이 많을수록 큼
 const absolveHeal=side=>{const{hp,per,most}=UNITS.pope.skill.absolve;return Math.min(most,hp+per*Math.floor(S.p[side].faith/100))};
@@ -82,7 +82,7 @@ const SKILLS={
  empower(u,s){u.shield=(u.shield||0)+s.shield;u.edge=(u.edge||0)+s.crit;return castFx(u,'empower')},
  // 마나 화수분: 진영의 마나를 채움. 마나가 이미 가득하면 에너지가 찬 채로 기다림. 싸우지 않을 때도 바로 씀
  pour(u,s){const[lo,hi]=s.mana,got=gainPool(u.side,lo+rand(hi-lo+1));if(!got)return false;questWell(u.side,got);note(u,'마나 +'+got,'#8fc8ff');return castFx(u,'pour')},
- mirror:makePhantom,seize,echo,bash,dash,breath:openBreath,pierce,inferno:(u,s,foes,towers)=>inferno(u,s,towers) // openBreath는 craft.js, pierce는 hunt.js
+ mirror:makePhantom,seize,echo,bash,overheat,dash,breath:openBreath,pierce,inferno:(u,s,foes,towers)=>inferno(u,s,towers) // openBreath는 craft.js, overheat는 siege.js, pierce는 hunt.js
 };
 // 중갑 보병: 겨눈 적을 방패로 밀쳐 기절시킴. 이미 기절하거나 자는 적이면 바로 앞의 다른 적을 고르고, 없으면 기다림. 피해는 없음. 건물, 본부, 드래곤에는 쓰지 못함
 function bash(u,{time},foes){

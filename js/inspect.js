@@ -81,6 +81,7 @@ function viewStats(u){
  if(st.atk&&!st.cycle){const n=wait?atkOf(u):atkOf(u)*bloodOf(u)*(u.cowed>0?TROVE.cards.dFear.weak:1)*(u.wither>0?SPELLS.wither.weak:1)*power();list.push([st.blast?'자폭':'공격',near1(n),vs(n,st.atk)])}
  if(st.cd&&(st.atk||st.cycle)&&!st.blast){const q=wait?1:viewTempo(u);list.push(['간격',Math.round(st.cd/q*100)/100+'초',vs(q*10,10)])}
  if(st.range>=30)list.push(['사거리',Math.round(st.range),0]);
+ if(st.siegeFar)list.push(['건물 사거리',Math.round(st.siegeFar),0]);
  if(!u.side&&st.atk&&!st.blast){const c=CRIT+(traitOf(u,'crit')||0)+(u.edge||0)+gearOf(u,'crit')+BOON.crit*boon(0,'justice')+(st.race=='undead'?BOON.undead*boon(0,'forbidden'):0);list.push(['치명타',pct(c),vs(c*100,CRIT*100)])}
  return list;
 }
@@ -91,7 +92,7 @@ const viewTempo=u=>(u.chill>0&&!(u.rush>0)?CHILL.slow:1)*(u.haste>0?SPELLS.haste
 // 걸려 있는 효과: [이름, 종류(good, bad, 그 밖은 빈 글), 남은 시간]. 새 효과를 만들면 여기에도 추가할 것
 // PvP의 참가자는 걸렸는지만 받으므로(값이 1) 남은 시간을 적지 않음
 const VIEW_FX=[
- ['bound','깨어나는 중',''],['span','남은 시간',''],['miracle','불멸','good'],['shield','방어막','good',u=>Math.ceil(u.shield)],['charge','돌격 진형','good'],['whirl','휠윈드','good',()=>''],['breath','불 뿜기','good'],['haste','시간 가속','good'],['rush','전력 질주','good'],['ignite','점화','good'],['regen','치유','good'],['recover','회복','good'],['veil','은신','good'],
+ ['bound','깨어나는 중',''],['span','남은 시간',''],['miracle','불멸','good'],['shield','방어막','good',u=>Math.ceil(u.shield)],['charge','돌격 진형','good'],['whirl','휠윈드','good',()=>''],['breath','불 뿜기','good'],['haste','시간 가속','good'],['swift','기습','good'],['rush','전력 질주','good'],['ignite','점화','good'],['regen','치유','good'],['recover','회복','good'],['veil','은신','good'],
  ['stun','기절','bad'],['sleep','수면','bad'],['net','그물','bad'],['root','속박','bad'],['dread','공포','bad'],['cowed','위축','bad'],['chill','빙결','bad'],['flame','화상','bad'],['wither','노쇠','bad'],['hush','침묵','bad'],['silence','에너지 봉인','bad'],['plague','역병','bad'],['siphon','마나 표식','bad'],['prey','사냥감','bad']];
 function viewFx(u){
  const list=[],add=(on,name,type,more='')=>{if(on)list.push([name,type,more])},P=S.p[u.side||0],st=UNITS[u.kind];
@@ -106,7 +107,7 @@ function viewFx(u){
  add(u.reborn===2,'상처 각성','good','공속 +'+pct(UNITS.beast.revive.haste));
  add(u.kind=='beast','다음 인장','gear',['전쟁','기근','죽음'][(u.seal||0)%3]);
  add(inBloodSea(u,true),'피바다 강화','good');add(inBloodSea(u,false),'피바다 둔화','bad');
- add(typeof leadSuppressed=='function'&&leadSuppressed(u),'에너지 억제','bad','-'+pct(BUILDINGS.leadtower.lead.suppress));
+ add(typeof hasLeadWard=='function'&&hasLeadWard(u),'차폐막','good',u.leadWard>=2?'마법·속성·CC 면역':'마법·CC 면역');
  for(const[k,name,type,more]of VIEW_FX)add(u[k]>0,name,type,more?more(u):!isGuest()&&u[k]<600?Math.ceil(u[k])+'초':'');
  return list;
 }
@@ -127,7 +128,7 @@ function siteStats(t){
  else if(g.nova)add('공격',venusAtk(t),starDone(t.side)?1:0);
  else if(g.atk)add('공격',g.atk);
  if(g.cd)add('간격',sec(g.cd/towerRate(t)),t.haste>0?1:0);
- if(b.bomb){add('공격',b.bomb.dmg);add('간격',sec(b.bomb.every/towerRate(t)),t.haste>0?1:0);add('에너지',Math.floor(t.charge||0)+'/'+ENERGY.max);add('사거리','무제한');add('폭발 반경',b.bomb.splash)}
+ if(b.bomb){add('공격',b.bomb.dmg);add('간격',sec(b.bomb.every/towerRate(t)),t.haste>0?1:0);add('에너지',Math.floor(t.charge||0)+'/'+ENERGY.max);add('사거리','무제한');add('폭발 반경',b.bomb.splash);if(S.p[t.side].lock.on)add('적 본부','락온',1)}
  if(g.range||b.mendAura||t.as=='moon')add(b.knell||b.avenge||b.wake||b.shove||b.mendAura||t.as=='moon'?'범위':'사거리',Math.round(rangeOf(t)));
  if(b.ground)add('공격 대상','지상 전용');
  if(b.sight)add('시야',b.sight);
@@ -150,13 +151,14 @@ function siteStats(t){
  if(doomOf(t)){add('운석 피해',Math.round(stoneDmg(t)),far||t.stock?1:0);add('중첩',t.stock||0)}
  if(b.sun){add('본부 동시 타격',y(b.sun.targets)+'명',up);add('본부 사거리','+'+y(b.sun.range),up)}
  if(b.tide){add('해일 피해',y(b.tide.dmg),up);add('밀어냄',y(b.tide.push),up)}if(b.flock)add('턴마다',nameOf(b.flock)+' '+(far?OUTSKIRT.k:1)+'기',up);
- if(b.drill&&mine)add('종자',(t.pupils||0)+'명');if(b.work){const inc=near1((t.pupils>0?b.work.crew:b.work.solo)*(far?OUTSKIRT.k:1));add('완성 확률',Math.round(t.gauge||0)+'%');add('턴당 증가','+'+inc+'%',up);if(mine)add('장인',t.pupils?'있음':'없음')}
+ if(b.drill&&mine)add('종자',(t.pupils||0)+(b.drill.cap?'/'+b.drill.cap:'')+'명');if(b.work){const inc=near1((t.pupils>0?b.work.crew:b.work.solo)*(far?OUTSKIRT.k:1));add('완성 확률',Math.round(t.gauge||0)+'%');add('턴당 증가','+'+inc+'%',up);if(mine)add('장인',t.pupils?'있음':'없음')}
  return list;
 }
 function siteFx(t){
  const list=[],P=S.p[t.side],open=!t.side||seenBy(eyes(0),t),add=(on,name,type,more='')=>{if(on)list.push([name,type,more])},left=n=>isGuest()?'':Math.ceil(n)+'초';
  if(t.base){
   add(baseGuard()<1,'피해 감소','good',guardText());if(aegisOn())add(true,P.wall>=AEGIS.cap?'방벽 발동':'방벽',P.wall>=AEGIS.cap?'good':'',P.wall>=AEGIS.cap?'-'+pct(1-AEGIS.left):Math.floor(P.wall)+'/'+AEGIS.cap);
+  add(S.p[1-t.side].lock.on,'천둥포 락온','bad');
   add(open&&baseFlanked(t.side),'양면 포위','bad','피해 +'+pct(BASE_FLANK));
   const sun=sunOf(t.side);add(sun,'태양 각성','good',sun?'동시 '+sun.targets+'명 · 화상':'');
   add(P.eye>0,'용의 눈','good',Math.ceil(P.eye)+'초');add(open&&P.genesis>0,'만물 창조','good',Math.ceil(P.genesis)+'초');
@@ -167,8 +169,7 @@ function siteFx(t){
  add(t.brace>0,'비계 보강','good',left(t.brace));
  add(t.haste>0,'시간 가속','good',left(t.haste));add(t.tuned,'장인 정비','good','공속 +'+pct(UNITS.artisan.tend.haste));
  add(t.rot>0,'부패','bad',left(t.rot));add(t.numb>0,'작동 불가','bad',left(t.numb));add(t.chill>0,'빙결','bad',left(t.chill));add(t.flame>0,'화상','bad',left(t.flame));
- add(t.kind=='leadtower'&&typeof leadMax=='function'&&leadMax(t),'과부하 억제','good','에너지 -'+pct(BUILDINGS.leadtower.lead.suppress));
- add(typeof leadSuppressed=='function'&&leadSuppressed(t),'에너지 억제','bad','-'+pct(BUILDINGS.leadtower.lead.suppress));
+ add(t.kind=='leadtower'&&built(t),'차폐탑 공유','good','충전 '+Math.round(t.charge||0)+'%');
  add(t.side&&spyHit(t)>1,'적진 정찰','bad','피해 +'+pct(QUESTS.recon.mark));
  return list;
 }

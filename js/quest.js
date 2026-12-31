@@ -8,7 +8,8 @@ const josa=(w,a,b)=>w+((w.charCodeAt(w.length-1)-0xAC00)%28?a:b); // 받침이 �
 const owned=(P,k)=>[...P.roster,...P.towers].filter(o=>o.kind==k).length;
 // 왼쪽 창에 보일지: 이미 시작했거나, 필요한 유닛이나 건물을 배치해 둔 경우. 연계 퀘스트는 앞의 퀘스트를 완료해 시작된 뒤에만 보임
 function questShown(side,id){
- const P=S.p[side],q=QUESTS[id];if(P.quests[id])return true;if(q.vow)return P.vows.includes(id);
+ const P=S.p[side],q=QUESTS[id];if(P.quests[id])return true;if(id=='condense'&&P.capped)return false; // 마개조된 차원문을 쓰면 마나 압축은 다시 시작되지 않음
+ if(q.vow)return P.vows.includes(id);
  return q.nation==P.nation&&!q.after&&(!q.sawAir||!!P.sawAir)&&(!q.spellTrig||!!P.sawSpellCC)&&(!q.needs||[...P.roster,...P.towers].some(o=>o.lane!==null&&q.needs.includes(o.kind)));
 }
 // 함께 진행할 수 없는 퀘스트가 진행 중이면 그 이름 (없으면 null). 이미 완료한 것은 막지 않음
@@ -39,9 +40,10 @@ function autoQuest(side){
 }
 // 퀘스트를 그만둠: 채운 수가 사라지고, 다시 시작하면 처음부터 셈
 // 저절로 시작된 퀘스트는 그만두어도 바로 다시 시작되므로, 직접 시작한 것만 그만둘 수 있음. 직접 고른 절대선과 금기의 맹세도 그만둘 수 있지만, 사라지고 다시 고를 수 없음. 금기를 그만두면 무작위 맹세가 나타남
-const canQuit=(side,id)=>{const q=S.p[side].quests[id];return!S.over&&!!q&&!q.done&&(!!QUESTS[id].manual||PATHS.includes(id))};
+const canQuit=(side,id)=>{const q=S.p[side].quests[id];return!S.over&&!!q&&(!!QUESTS[id].pledge||!q.done&&(!!QUESTS[id].manual||PATHS.includes(id)))};
 function quitQuest(side,id){
  if(!canQuit(side,id))return false;
+ if(QUESTS[id].pledge){breakPeace(side,'그만두어');return true}
  if(PATHS.includes(id))dropVow(side,id);else delete S.p[side].quests[id];tell(side,`'${QUESTS[id].name}' ${josa(questWord(side),'을','를')} 그만두었습니다.${vowNews(id)}`);return true;
 }
 // 진행 중인 퀘스트의 아직 달성하지 못한 목표마다 f(목표, 지금까지 채운 수)를 불러 새 값으로 바꾸고, 모두 달성했으면 완료
@@ -53,10 +55,36 @@ function questStep(side,f){
   const met=(g,i)=>q.got[i]>=g.n;if(any?goals.some(met):goals.every(met))(QUESTS[id].vow?finishVow:finishQuest)(side,id);
  }
 }
+// ---- 학회 '살상 금지 명령'과 '아무튼 비살상임' ----
+const peaceOn=P=>P.quests.nonlethal||null; // 진행 중이거나 완료한 동안. 어기거나 그만두면 없어짐
+const taboo=(side,k)=>PEACE.harm.includes(k)&&!!peaceOn(S.p[side]); // 쓰면 '아무튼 비살상임'이 실패하는 주문인지
+const peaceCut=(P,k)=>{const q=peaceOn(P);return q&&PEACE.calm.includes(k)?q.done?PEACE.cutDone:PEACE.cut:0}; // 비전투 주문의 마나 할인
+const razeUp=(side,t)=>BUILDINGS[t.kind]&&S.p[side]?.quests.nonlethal?.done?PEACE.raze:1; // 완료한 뒤 아군 유닛이 적 건물과 설치물에 주는 피해의 배수
+// 마개조된 차원문을 쓴 순간: 마나 압축이 끝나고, 마나 최대치가 영구히 줄고, '아무튼 비살상임'이 시작됨
+function openPeace(side){
+ const P=S.p[side],cut=P.quests.condense&&!P.quests.condense.done;if(cut)delete P.quests.condense;
+ P.capped=true;P.mana=Math.min(P.mana,PEACE.mana);openQuest(side,'nonlethal');
+ tell(side,`'${QUESTS.nonlethal.name}' 연구가 시작되었습니다. 마나 최대치가 ${PEACE.mana}로 영구히 줄었습니다.${cut?` '${QUESTS.condense.name}' 연구는 중단되었습니다.`:''}`);
+}
+// 주문 k를 쓴 뒤마다(1회용 포함. 마개조된 차원문 자신은 제외)
+function peaceCast(side,k){
+ const P=S.p[side];
+ if(PEACE.calm.includes(k)){questStep(side,(g,n)=>g.type=='calm'?n+1:n);return}
+ if(!PEACE.harm.includes(k))return;
+ questStep(side,(g,n)=>g.type=='calm'&&g.streak?0:n);
+ if(P.modgate){P.modgate=false;tell(side,`직접 피해 주문을 써서 '${SPELLS.modgate.name}'이 사라졌습니다.`)}
+ if(peaceOn(P))breakPeace(side,'어겨');
+}
+// 영구 실패: 보상이 모두 사라지고 한동안 과부하가 높아짐. 마나는 그대로이고, 줄어든 마나 최대치는 돌아오지 않음
+function breakPeace(side,why){
+ const P=S.p[side];delete P.quests.nonlethal;P.fine=PEACE.fine.time;note(P.base,'비살상 연구 실패','#ff8a8a');
+ tell(side,`'${QUESTS.nonlethal.name}' 연구를 ${why} 영구히 실패했습니다. 효과가 모두 사라지고 ${PEACE.fine.time}초 동안 과부하가 ${PEACE.fine.heat}단계 높아집니다.`);
+}
 function finishQuest(side,id){
  const P=S.p[side],{name,gold,next,gift,perk,reward,evolve}=QUESTS[id];P.quests[id].done=true;if(typeof balLogQuest==='function')balLogQuest(side,id);
  // 시골 용사의 진화: 이미 출격한 용사도 바로 바뀜
  if(evolve){P.rank=evolve;for(const h of S.units)if(h.side==side&&h.kind=='hero'&&h.hp>0){note(h,nameOf('hero',side)+'!','#ffe08a');S.fx.push({side,x:h.x,y:h.y,r:60,life:.6,line:'#ffe08a',fill:'#ffe08a55'})}}
+ if(id=='nokill')P.modgate=true;
  if(id=='stars')starBuff(side);
  if(id=='pension')wardWorkshops(side);
  let m=`'${name}' ${questWord(side)} 완료!`;

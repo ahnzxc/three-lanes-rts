@@ -22,7 +22,6 @@ function gainFaith(side,n,o){
  const P=S.p[side],was=P.faith;P.faith=Math.min(MIRACLE_COST,was+n);
  const got=P.faith-was;if(!(got>0))return 0;
  P.grace+=got;
- if(P.casts.judgment>0&&(P.verdict+=got)>=SPELLS.judgment.recharge){P.verdict=0;delete P.casts.judgment;tell(side,`신앙심이 모여 '${SPELLS.judgment.name}'을 다시 쓸 수 있습니다.`)}
  if(o)note(o,'신앙심 +'+(Math.round(got*10)/10),'#fff3b0');
  return got;
 }
@@ -43,7 +42,7 @@ function snared(side,t){if(!t.dazed&&!t.phantom)questStep(side,(g,n)=>g.type=='d
 const mercyMul=side=>1+BOON.daze*boon(side,'mercy'); // 자비의 맹세: 모든 방해 효과 시간 배수
 // 기절(stun)과 수면(sleep). fromTower: 공격 건물 기본 공격이면 '주문 돌파' 트리거에서 제외
 function daze(side,t,key,time,fromTower=false){
- if(t.miracle>0)return;
+ if(t.miracle>0||typeof hasLeadWard=='function'&&hasLeadWard(t))return;
  t[key]=time*mercyMul(side);snared(side,t);
  if(!fromTower&&UNITS[t.kind]&&t.side!==side)spellBreakTrigger(t.side);
 }
@@ -158,7 +157,22 @@ function openHell(u,{ahead:far,r,time,every,dmg}){
 // z.first: 전장 용광로의 용암 덩이가 떨어지는 순간의 피해. 한 번 준 뒤에는 z.dmg
 // S.hells: 타천사의 지옥불, 학회의 화염 장벽(dir), 거대 골렘의 지진(quake, 공중 유닛은 맞지 않음), 눈보라(ice, 건물과 설치물도 맞고 빙결에 걸림), 전장 용광로의 용암(lava, 공중 유닛은 맞지 않고, 빙결에 걸린 적은 건물의 공격처럼 반드시 치명타를 맞고 빙결이 풀림), 기름 웅덩이(oil), 영혼 수확(reap), 종말의 짐승 피바다(blood, 지상 적 피해·둔화, 아군 언데드·악마 강화)
 function hellStep(dt){
- for(const z of S.hells){z.t-=dt;if(z.oil||z.reap)continue;z.next-=dt;
+ const oilSeen=new Set();
+ for(const z of S.hells){z.t-=dt;if(z.reap)continue;
+  if(z.oil){
+   const tr=SPELLS.oil.trip,hit=z.tripped||(z.tripped=[]);
+   for(const u of S.units){
+    if(u.side===z.side||u.hp<=0||!UNITS[u.kind]||airUnit(u)||isOrb(u)||!inHell(z,u))continue;
+    if(oilSeen.has(u))continue;oilSeen.add(u);
+    if(hit.includes(u.id)||!u.moved||stopped(u)||u.root>0||u.sv>0||u.dash||u.rush>0||u.miracle>0||typeof hasLeadWard=='function'&&hasLeadWard(u))continue;
+    u.oilT=(u.oilT||0)+dt;
+    if(u.oilT<tr.every-1e-6)continue;
+    u.oilT-=tr.every;
+    if(Math.random()<tr.rate){hit.push(u.id);daze(z.side,u,'stun',tr.stun);note(u,'미끄러짐!',SPELLS.oil.line)}
+   }
+   continue;
+  }
+  z.next-=dt;
   if(z.next<=1e-6){z.next+=z.every;for(const o of[...S.units,...(z.ice?S.p[1-z.side].towers.filter(t=>t.lane!==null):[])])if(o.side!=z.side&&o.hp>0&&!((z.quake||z.lava||z.blood)&&airUnit(o))&&inHell(z,o)){if(z.lava){const n=z.first||z.dmg;if(o.chill>0){shot(z.from,o,n,true,'fire',z);thaw(o)}else scorch(o,n,!!z.first,'fire',{k:'fire',soft:!z.first});kindle(o);resent(o,z.from);continue}scorch(o,z.dmg,false,z.ice?'ice':z.dir?'fire':'',z.ice?{k:'frost',soft:true,side:z.side}:z.dir?{k:'fire',soft:true,side:z.side}:z.blood?{k:'dark',soft:true,side:z.side}:{k:z.quake?'rock':'fire',side:z.side,quake:!!z.quake});if(z.ice)chillUp(o);if(z.dir)kindle(o)}z.first=0}}
  S.hells=S.hells.filter(z=>z.t>1e-6);
 }
@@ -301,5 +315,7 @@ function useMiracle(side,k,x=0,y=0){
  }
  // 화면 전체의 빛과 글은 상대에게도 늘 보이고, 빛기둥은 상대의 시야 안일 때만 보임 (miraclefx.js)
  const life=MIRACLE_SHOW*(S.pvp?1:speed||1);S.fx.push({id:newId(),miracle:k,side,...at,life,full:life});
- P.faith-=MIRACLE_COST;questStep(side,(g,v)=>g.type=='miracle'?v+1:v);return true;
+ P.faith-=MIRACLE_COST;questStep(side,(g,v)=>g.type=='miracle'?v+1:v);
+ if(P.casts.judgment>0){P.verdict=0;delete P.casts.judgment;tell(side,`기적의 힘으로 '${SPELLS.judgment.name}'을 다시 쓸 수 있습니다.`)}
+ return true;
 }
