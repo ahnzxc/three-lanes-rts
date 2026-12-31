@@ -3,7 +3,7 @@
 // 학회가 주문에 쓰는 진영의 마나(S.p[side].mana)와는 별개
 const energyOf=u=>u.energy||0;
 // 정화에 걸린 동안(silence)에는 차지 않음
-function addEnergy(u,n){if(UNITS[u.kind].skill&&!(u.silence>0))u.energy=Math.min(ENERGY.max,energyOf(u)+n*(1+gearOf(u,'energy')))}
+function addEnergy(u,n){if(UNITS[u.kind].skill&&!(u.silence>0))u.energy=Math.min(ENERGY.max,energyOf(u)+n*(1+gearOf(u,'energy'))*(typeof leadEnergyMul=='function'?leadEnergyMul(u):1))}
 const chargeEnergy=(u,dt)=>addEnergy(u,ENERGY.regen*(UNITS[u.kind].energyMul||1)*(u.haste>0?SPELLS.haste.rate:1)*dt);
 // 아군이 주문을 쓸 때마다 에너지를 얻는 유닛(비전 검사)
 function attuneAll(side){for(const u of S.units){const n=traitOf(u,'attune');if(n&&u.side===side&&u.hp>0&&!stopped(u))addEnergy(u,n)}}

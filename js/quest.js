@@ -9,7 +9,7 @@ const owned=(P,k)=>[...P.roster,...P.towers].filter(o=>o.kind==k).length;
 // 왼쪽 창에 보일지: 이미 시작했거나, 필요한 유닛이나 건물을 배치해 둔 경우. 연계 퀘스트는 앞의 퀘스트를 완료해 시작된 뒤에만 보임
 function questShown(side,id){
  const P=S.p[side],q=QUESTS[id];if(P.quests[id])return true;if(q.vow)return P.vows.includes(id);
- return q.nation==P.nation&&!q.after&&(!q.sawAir||!!P.sawAir)&&(!q.needs||[...P.roster,...P.towers].some(o=>o.lane!==null&&q.needs.includes(o.kind)));
+ return q.nation==P.nation&&!q.after&&(!q.sawAir||!!P.sawAir)&&(!q.spellTrig||!!P.sawSpellCC)&&(!q.needs||[...P.roster,...P.towers].some(o=>o.lane!==null&&q.needs.includes(o.kind)));
 }
 // 함께 진행할 수 없는 퀘스트가 진행 중이면 그 이름 (없으면 null). 이미 완료한 것은 막지 않음
 const questRival=(side,id)=>{const r=(QUESTS[id].rival||[]).find(r=>r!==id&&S.p[side].quests[r]&&!S.p[side].quests[r].done);return r?QUESTS[r].name:null};
@@ -34,7 +34,7 @@ function startQuest(side,id){
 function autoQuest(side){
  const list=Object.keys(QUESTS).filter(id=>!QUESTS[id].manual&&!S.p[side].quests[id]&&questShown(side,id));if(!list.length)return;
  list.forEach(id=>openQuest(side,id));
- const news=list.filter(id=>QUESTS[id].needs||QUESTS[id].sawAir).map(id=>`'${QUESTS[id].name}'`);if(news.length)tell(side,`${news.join(', ')} ${josa(questWord(side),'이','가')} 시작되었습니다.`);
+ const news=list.filter(id=>QUESTS[id].needs||QUESTS[id].sawAir||QUESTS[id].spellTrig).map(id=>`'${QUESTS[id].name}'`);if(news.length)tell(side,`${news.join(', ')} ${josa(questWord(side),'이','가')} 시작되었습니다.`);
  questNow(side);
 }
 // 퀘스트를 그만둠: 채운 수가 사라지고, 다시 시작하면 처음부터 셈
@@ -54,7 +54,7 @@ function questStep(side,f){
  }
 }
 function finishQuest(side,id){
- const P=S.p[side],{name,gold,next,gift,perk,reward,evolve}=QUESTS[id];P.quests[id].done=true;
+ const P=S.p[side],{name,gold,next,gift,perk,reward,evolve}=QUESTS[id];P.quests[id].done=true;if(typeof balLogQuest==='function')balLogQuest(side,id);
  // 시골 용사의 진화: 이미 출격한 용사도 바로 바뀜
  if(evolve){P.rank=evolve;for(const h of S.units)if(h.side==side&&h.kind=='hero'&&h.hp>0){note(h,nameOf('hero',side)+'!','#ffe08a');S.fx.push({side,x:h.x,y:h.y,r:60,life:.6,line:'#ffe08a',fill:'#ffe08a55'})}}
  if(id=='stars')starBuff(side);
@@ -98,6 +98,19 @@ function questLone(side,list){
  const alone=[0,1,2].map(l=>list.filter(u=>u.lane===l)).filter(a=>a.length==1&&!a[0].cargo).map(a=>a[0]);
  questStep(side,(g,n)=>g.type=='lone'?n+(alone.length>0):n);
  if(S.p[side].quests.lonely?.done)for(const u of alone){u.solo=true;note(u,'일당백!',SOLO.line)}
+}
+// ---- 왕국 '주문 돌파' 칙령 헬퍼 ----
+const kingdomBuffed=u=>!!u&&UNITS[u.kind]&&(u.rush>0||u.charge>0||u.whirl>0||(u.shield>0&&!!u.kShield));
+function spellBreakTrigger(victimSide){
+ const P=S.p[victimSide];if(!P||P.nation!=='kingdom')return;
+ P.sawSpellCC=true;autoQuest(victimSide);
+ const q=P.quests.spellbreak;if(!q||q.done)return;
+ P.sbWin=QUESTS.spellbreak.window;
+}
+function spellBreakDmg(attackerSide,t,d){
+ if(!(d>0)||!t||t.neutral||t.base||BUILDINGS[t.kind]||!UNITS[t.kind])return;
+ const P=S.p[attackerSide];if(!P||!(P.sbWin>0))return;
+ questStep(attackerSide,(g,n)=>g.type=='sbDmg'?n+d:n);
 }
 // 중립 몬스터 d가 죽었을 때: 근처에 살아 있는 kind가 있으면 1 (누가 처치했든)
 function questMonster(d){for(let side=0;side<2;side++)questStep(side,(g,n)=>g.type=='monster'&&S.units.some(u=>u.side==side&&u.kind==g.kind&&u.hp>0&&dist(u,d)<=g.r)?n+1:n)}

@@ -26,7 +26,8 @@ function turretStep(dt){
  T.cd=OUTPOST.cd;T.aim={x:foes[0].x,y:foes[0].y};
  for(const u of foes){
   const dmg=cfg.flat+u.max*cfg.pct;
-  scorch(u,dmg,false,'',{k:'arcane',from:OUTPOST,side:T.owner});
+  const lag=Math.min(SHOTS.relic.slow,.1+dist(OUTPOST,u)/1600);
+  scorch(u,dmg,false,'',{k:'relic',from:OUTPOST,side:T.owner,lag},{tx:OUTPOST.x,ty:OUTPOST.y,src:'turret',tier:Math.min(3,Math.max(1,S.round))});
   if(u.hp>0&&!(u.miracle>0)){u.tSlow=OUTPOST.slowTime;u.tSlowRate=cfg.slow}
  }
 }

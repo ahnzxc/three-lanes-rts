@@ -52,6 +52,7 @@ function postStep(){
   const mid=project(q.lane,q);
   for(const u of S.units){if(u.lane!==q.lane||u.hp<=0||u.phantom)continue;
    const d=(project(u.lane,u)-mid)*(u.side?-1:1);
+   if(u.homeGuard&&d>=0){u.homeGuard=false;note(u,'수비 버프 종료','#cbd5e1')}
    if(u.past===undefined)u.past=d>=0;
    else if(!u.past&&d>=0){u.past=true;takePost(i,u.side);pilgrimage(u)}
    else if(u.past&&d<-30)u.past=false}
@@ -73,23 +74,24 @@ const postScale=()=>POST_ROUND[Math.min(POST_ROUND.length-1,Math.max(0,S.round-1
 const postBase=i=>POSTS[i].gold*postScale();
 // 선교의 계시를 완료할 때마다 커지는 거점의 골드. 상대가 완료한 횟수는 알 수 없으므로 지도의 글자(postLabel)에는 내 것만 반영
 const postBoost=side=>1+BOON.post*boon(side,'mission');
-// 이 진영이 다음에 골드를 받으면 몇 번째로 이어서 받는 것인지. 상대가 대신 받은 적이 있으면 1
-const postRun=(side,i)=>{const p=S.posts[i];return POSTS[i].climb&&p.paid===side?p.run+1:1};
-const postGold=(side,i)=>Math.round(postBase(i)*postRun(side,i)*postBoost(side));
-const postLabel=(i,owner)=>{const q=POSTS[i],s=owner===0?0:null,n=Math.round(postBase(i)*(owner===null?1:postRun(owner,i))*postBoost(s));return(q.climb?'다음 턴 +':'매 턴 +')+n+'G'};
+// 이 진영이 다음에 골드를 받으면 몇 번째로 이어서 받는 것인지. 상대가 대신 받은 적이 있으면 1 (cap이 있으면 최대 cap)
+const postRun=(side,i)=>{const p=S.posts[i],q=POSTS[i],raw=q.climb&&p.paid===side?p.run+1:1;return q.cap?Math.min(q.cap,raw):raw};
+const postGold=(side,i)=>POSTS[i].gold?Math.round(postBase(i)*postRun(side,i)*postBoost(side)):0;
+const postLabel=(i,owner)=>{const q=POSTS[i];if(!q.gold)return'고대 감시탑';const s=owner===0?0:null,n=Math.round(postBase(i)*(owner===null?1:postRun(owner,i))*postBoost(s));return(q.climb?'다음 턴 +':'매 턴 +')+n+'G'};
 // '언덕의 왕'을 완료한 진영: 차지한 거점 주변에 있는 1티어 유닛의 공격 속도 배수. 티어가 없는 유닛(왕실 보병)은 1티어로 침. 길은 상관없고, 두 거점에 함께 닿아도 한 번만
 function hillTempo(u){
  const{r,tier,haste}=QUESTS.hillking.rally;if(!UNITS[u.kind]||!S.p[u.side].quests.hillking?.done||(tierOf(u.kind,u.side)||1)!==tier)return 1;
  return POSTS.some((q,i)=>S.posts[i].owner===u.side&&dist(q,u)<=r)?1+haste:1;
 }
-// 탈환 보상: 상대의 중첩만큼 바로 받음. 뺏고 빼앗기를 되풀이해 여러 번 받지 못하게 진영마다 한 턴에 한 번. '선교의 계시'의 증가는 빼앗은 진영의 것을 적용
+// 탈환 보상: 상대가 다음 턴에 받을 예정이던 골드의 lootMul배(반올림)를 바로 받음. 진영마다 한 턴에 한 번. '선교의 계시'의 증가는 빼앗은 진영의 것을 적용
 function lootPost(i,side,was){
- const p=S.posts[i],q=POSTS[i],now=S.round*1000+S.turn;if(!q.loot||was===null||p.looted[side]===now)return 0;
- const n=Math.round(postBase(i)*postRun(was,i)*postBoost(side));p.looted[side]=now;S.p[side].gold+=n;return n}
+ const p=S.posts[i],q=POSTS[i],now=S.round*1000+S.turn;if(!q.loot||!q.gold||was===null||p.looted[side]===now)return 0;
+ const n=Math.round(postBase(i)*postRun(was,i)*postBoost(side)*(q.lootMul||1));p.looted[side]=now;S.p[side].gold+=n;return n}
 function takePost(i,side){
  const p=S.posts[i],q=POSTS[i],was=p.owner;if(was===side)return;
- p.owner=side;if(i===0)turretShift(side);const got=lootPost(i,side,was);S.fx.push({side,x:q.x,y:q.y,text:got?`탈환! +${got}G`:'점령!',col:'#ffe08a',life:1});
- tell(side,q.name+(got?`을 빼앗아 탈환 보상으로 ${got}골드를 받았습니다! `:'을 차지했습니다! ')+(i===0?`고대 감시탑이 ${OUTPOST.wait}초 뒤 우리 편으로 가동됩니다. `:'숲속 교역소에서 30% 할인을 받습니다. ')+(q.climb?`다음 턴 시작에 ${postGold(side,i)}골드를 받고, 이어서 받을 때마다 더 많이 받습니다.`:`매 턴 시작마다 ${postGold(side,i)}골드를 받습니다.`));
+ p.owner=side;if(i===0)turretShift(side);const got=lootPost(i,side,was);if(typeof balLogPost==='function')balLogPost(i,side,got);S.fx.push({side,x:q.x,y:q.y,text:got?`탈환! +${got}G`:'점령!',col:'#ffe08a',life:1});
+ const goldMsg=!q.gold?'':(q.climb?`다음 턴 시작에 ${postGold(side,i)}골드를 받고, 이어서 받을 때마다 더 많이 받습니다${q.cap?`(최대 ${q.cap}중첩)`:''}.`:`매 턴 시작마다 ${postGold(side,i)}골드를 받습니다.`);
+ tell(side,q.name+(got?`을 빼앗아 탈환 보상으로 ${got}골드를 받았습니다! `:'을 차지했습니다! ')+(i===0?`고대 감시탑이 ${OUTPOST.wait}초 뒤 우리 편으로 가동됩니다. `:'숲속 교역소에서 30% 할인을 받습니다. ')+goldMsg);
  if(was!==null){tell(was,q.name+'을 빼앗겼습니다.'+(got?` 상대가 탈환 보상으로 ${got}골드를 받았습니다.`:''));questLost(was,i)}
 }
 

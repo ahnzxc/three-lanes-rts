@@ -3,7 +3,7 @@ const $=s=>document.querySelector(s),cv=$('#c'),g=cv.getContext('2d');
 // 아래에 적힌 숫자는 PACE가 1일 때의 값이고, 이 파일의 맨 끝에서 한꺼번에 바뀜. 실제 게임에서 쓰이는 값은 바뀐 뒤의 값
 const PACE=1.3,stretch=n=>Math.round(n*PACE*1000)/1000;
 const SPEED=56.6,SIDE_SPEED=1.25,TURN=30,PREP=120,GOLD=[500,400,800];
-const COST={scout:40,wagon:150,siegetower:800,bombard:650,royalbank:300,customs:250,requisition:250,commandpost:550,greatgate:650,pilgrim:50,bell:100,plague:50,net:50,oil:50,decoy:50,stargaze:50,vanish:50,artisan:100,smithy:200,mastersmith:800,squire:50,sapper:50,whirl:50,school:200,marshal:500,inf:50,heavyinf:150,archer:75,hero:125,rampart:200,commander:225,tower:75,cannon:100,furnace:75,supply:40,engineer:30,wall:40,fire:50,rush:50,charge:50,knight:200,catapult:250,king:800,
+const COST={scout:40,wagon:150,siegetower:800,bombard:650,royalbank:300,customs:200,requisition:250,commandpost:550,greatgate:580,leadtower:275,pilgrim:50,bell:100,plague:50,net:50,oil:50,decoy:50,stargaze:50,vanish:50,artisan:100,smithy:200,mastersmith:800,squire:50,sapper:50,whirl:50,school:200,marshal:500,inf:50,heavyinf:150,archer:75,hero:125,rampart:200,commander:225,tower:75,cannon:100,furnace:75,supply:40,engineer:30,wall:40,fire:50,rush:50,charge:50,knight:200,catapult:250,king:800,
  templar:75,priest:100,zealot:50,paladin:250,inquisitor:200,necro:125,wardstone:60,statue:75,thorncrown:75,raise:50,dream:100,purge:100,angel:175,shield:100,prayer:35,altar:75,seraph:800,fallen:800,heal:50,recover:50,ascend:50,sanctum:100,wither:100,rot:50,sacrifice:100,reap:100,banish:100,nullify:100,
  pope:700,casket:700,graveknight:175,martyr:75,shepherd:200,hush:50,judgment:50,
  adept:75,spellblade:50,manapot:35,golem:100,runegolem:110,froster:100,skybroom:175,gargoyle:200,pyro:275,mirror:150,archmage:800,crystal:100,icespire:75,moon:40,manawell:25,mercury:75,workshop:60,jupiter:400,saturn:300,uranus:300,neptune:300,pluto:1000,runewall:125,firewall:50,ignite:50,blizzard:50,chain:100,freeze:50,bolt:50,push:100,portal:50,forge:100,haste:100,meteor:200,
@@ -11,7 +11,7 @@ const COST={scout:40,wagon:150,siegetower:800,bombard:650,royalbank:300,customs:
 // 세력마다 살 수 있는 것. 티어: 2티어는 1라운드가, 3티어는 2라운드가 끝난 뒤부터 구매 가능
 const NATIONS={
  kingdom:{name:'왕국',desc:'기사와 투석기, 국왕을 앞세운 정통 군대. 튼튼한 성벽과 다양한 건물로 버팁니다.',tactics:['stand','advance','retreat','muster'],quest:'칙령', // quest: 이 세력이 퀘스트를 부르는 이름
-  tiers:[['inf','scout','squire','heavyinf','archer','hero','sapper','tower','cannon','furnace','supply','engineer','wall','rush','charge','whirl','oil','net'],['knight','wagon','catapult','commander','artisan','rampart','school','smithy','shield'],['king','marshal','mastersmith','siegetower','bombard','royalbank','customs','requisition','commandpost','greatgate']]},
+  tiers:[['inf','scout','squire','heavyinf','archer','hero','sapper','tower','cannon','furnace','supply','engineer','wall','rush','charge','whirl','oil','net'],['knight','wagon','catapult','commander','artisan','rampart','school','smithy','leadtower','customs','shield'],['king','marshal','mastersmith','siegetower','bombard','royalbank','requisition','commandpost','greatgate']]},
  holy:{name:'성국',desc:'쓰러진 유닛이 무덤과 신앙심을 남깁니다. 무덤에서 해골 병사를 일으키고, 신앙심을 모아 기적을 일으킵니다.',quest:'계시',miracles:['genesis','revive','undying','beast'],
   tiers:[['templar','pilgrim','martyr','priest','zealot','necro','statue','wardstone','prayer','altar','bell','thorncrown','heal','recover','ascend','raise','rot','plague','hush','judgment'],['paladin','inquisitor','graveknight','angel','shepherd','purge','sanctum','banish','wither','sacrifice','reap','nullify'],['seraph','fallen','casket','pope','dream']]},
  academy:{name:'학회',desc:'마법을 연구하는 학자들의 도시. 빙결로 적을 늦추고, 빙결에 걸린 적을 화염으로 더 크게 태웁니다. 주문은 횟수 제한 없이 마나로 씁니다.',mana:{start:0,max:100,turn:15},quest:'연구', // mana: 진영이 함께 쓰는 마나. 처음 양, 최대치, 매 턴 시작에 얻는 양
@@ -48,19 +48,22 @@ const QUESTS={
   goals:[{type:'posts',post:1,n:3,starts:true,text:'가운데 거점을 연속으로 유지'}]},
  // spy: kind가 찾아낸 적 건물(설치물 제외)의 수. 표시는 라운드가 끝나면 사라지므로 다음 라운드에 다시 찾으면 다시 셈. mark: 완료한 뒤, 표시된 건물에 주는 피해가 늘어나는 비율 (fog.js의 spyStep, spyHit)
  recon:{nation:'kingdom',name:'적진 정찰',needs:['scout'],mark:.15,reward:'척후병이 찾은 건물에 주는 피해 +15%',goals:[{type:'spy',kind:'scout',n:4,text:'척후병으로 적 건물 발견'}]},
- // sawAir: 시야에서 적 공중 유닛(빗자루·그물 추락 포함)을 발견하면 시작. airKill: 적 공중 유닛 처치. haste: 완료 시 적 공중 유닛(그물 추락 포함) 공격 시 공격 속도 증가. netBonus: 포획 그물 라운드당 사용 횟수 추가
- skywatch:{nation:'kingdom',name:'대공 경계',sawAir:true,haste:.25,netBonus:1,next:'harmbird',reward:'적 공중 유닛(추락 포함) 공격 시 아군 유닛 공속 +25%, 포획 그물 +1회',
-  goals:[{type:'airKill',n:5,text:'아군 유닛이 공중 유닛 처치'}]},
- // netAirDmg: 포획 그물로 추락한 적 공중 유닛(빗자루 포함)에게 준 누적 피해. maxHp: 완료 시 아군 유닛이 적 공중 유닛(추락 포함)을 공격할 때 최대 체력 비례 추가 피해
- harmbird:{nation:'kingdom',name:'저 새는 해로운 새다',after:'skywatch',maxHp:.04,reward:'적 공중 유닛(추락 포함) 공격 시 적 최대 체력의 4% 추가 피해',
-  goals:[{type:'netAirDmg',n:750,text:'그물로 추락한 공중 유닛에게 준 피해'}]},
+ // sawAir: 시야에서 적 공중 유닛(빗자루·그물 추락 포함)을 발견하면 시작. airKill: 적 공중 유닛 처치(유닛+공격 건물). haste: 완료 시 적 공중 유닛(그물 추락 포함) 공격 시 공격 속도 증가. netBonus: 포획 그물 라운드당 사용 횟수 추가
+ skywatch:{nation:'kingdom',name:'대공 경계',sawAir:true,haste:.40,netBonus:2,next:'harmbird',reward:'적 공중 유닛(추락 포함) 공격 시 아군 유닛 공속 +40%, 포획 그물 +2회',
+  goals:[{type:'airKill',n:3,text:'유닛·건물로 적 공중 유닛 처치'}]},
+ // netAirDmg: 포획 그물로 추락한 적 공중 유닛(빗자루 포함)에게 준 누적 피해. maxHp/haste: 완료 시 아군 유닛이 적 공중 유닛(추락 포함)을 공격할 때 최대 체력 비례 추가 피해 및 공속 증가
+ harmbird:{nation:'kingdom',name:'저 새는 해로운 새다',after:'skywatch',maxHp:.05,haste:.20,reward:'추락 공중 유닛 공격 시 공속 +20%, 적 공중 유닛(추락 포함)에 적 최대 체력의 5% 추가 피해',
+  goals:[{type:'netAirDmg',n:600,text:'그물로 추락한 공중 유닛에게 준 피해'}]},
+ // spellTrig: 적 주문·유닛 스킬로 아군 유닛이 방해 효과나 화상에 걸리면 자동 시작(기본 공격 제외). window: 걸린 직후 피해 합산 시간(PACE 적용 전 5초 → 실제 6.5초). guard: 완료 시 버프 주문 지속 중 받는 주문·스킬 피해 감소율
+ spellbreak:{nation:'kingdom',name:'주문 돌파',spellTrig:true,window:5,guard:.20,reward:'왕국 버프 주문 지속 중 받는 주문·스킬 피해 -20%',
+  goals:[{type:'sbDmg',n:400,text:'방해·화상 직후 6.5초 내 적 유닛에 가한 피해'}]},
  // lone은 어느 한 길로 유닛이 딱 1기만 출격한 턴, stack은 시골 용사의 스택(시작하기 전에 쌓은 것도 셈), monster는 kind의 r 안에서 처치된 중립 몬스터, chest는 본부로 가져온 보물 상자
  // evolve: 완료하면 시골 용사가 이 단계(S.p[side].rank)로 진화. reward: 창에 보이는 보상 글
  lonely:{nation:'kingdom',name:'고독한 전사',reward:'혼자 출격한 유닛에게 \'일당백\' 발동',goals:[{type:'lone',n:5,text:'한 길에 유닛 1기만 출격'}]},
  herocall:{nation:'kingdom',name:'용사 찾기',needs:['hero'],evolve:1,next:'holysword',reward:'깨어난 용사로 진화',goals:[{type:'stack',n:40,text:'시골 용사의 스택'}]},
  holysword:{nation:'kingdom',name:'성검 찾기',after:'herocall',evolve:2,reward:'궁극의 용사로 진화',
   goals:[{type:'monster',kind:'hero',r:150,n:1,text:'깨어난 용사 근처에서 드래곤 처치'},{type:'chest',n:1,text:'보물 상자 가져오기'}]},
- fortify:{nation:'kingdom',name:'축성 명령',needs:['tower','cannon','furnace','supply','engineer','wall','rampart','school','smithy','bombard'],unlock:'sapper',next:'craftsoul',goals:[{type:'keep',min:4,n:5,text:'구조물 4개 이상으로 턴 시작'}]},
+ fortify:{nation:'kingdom',name:'축성 명령',needs:['tower','cannon','furnace','supply','engineer','wall','rampart','school','smithy','bombard','leadtower'],unlock:'sapper',next:'craftsoul',goals:[{type:'keep',min:4,n:5,text:'구조물 4개 이상으로 턴 시작'}]},
  // basehp는 본부의 지금 체력(한 번 달성하면 유지), mend는 공병과 장인이 회복시킨 구조물의 체력 (craft.js)
  cityplan:{nation:'kingdom',name:'도시 설계',needs:['engineer'],unlock:'artisan',next:'bulwark',goals:[{type:'basehp',n:2000,text:'본부의 체력'}]},
  craftsoul:{nation:'kingdom',name:'장인 정신',after:'fortify',any:true,unlock:'mastersmith',goals:[{type:'craft',n:4,text:'장인 아이템 완성'},{type:'structDmg',n:3000,text:'구조물과 본부가 받은 피해'}]},
@@ -134,10 +137,10 @@ const MIRACLE_SHOW=3.4; // 기적을 썼을 때의 이펙트가 보이는 시간
 const MAP=1840,HALF=MAP/2,LO=MAP*.2,HI=MAP*.8,EDGE=MAP*.05,FAR=MAP-EDGE;
 const LANES=[[[LO,HI],[EDGE,HI],[EDGE,EDGE],[HI,EDGE],[HI,LO]],[[LO,HI],[HI,LO]],[[LO,HI],[LO,FAR],[FAR,FAR],[FAR,LO],[HI,LO]]];
 // 길목 거점: 길 한가운데를 마지막으로 통과한 유닛의 진영이 차지함. gold: 매 턴 시작에 받는 골드
-// gold: 1라운드 기준 턴 시작 골드. POST_ROUND: 라운드별 배수(1R ×1, 2R ×1.5, 3R ×2). climb: 상대가 받기 전까지 이어서 받을 때마다 기본 골드만큼 더 받음. 라운드가 바뀌면 처음부터
-// loot: 상대에게서 빼앗으면, 상대가 다음 턴에 받을 예정이던 골드를 바로 받음 (neutral.js의 lootPost)
+// gold: 1라운드 기준 턴 시작 골드(0이면 골드 없음). POST_ROUND: 라운드별 배수(1R ×1, 2R ×1.5, 3R ×2). climb: 이어서 받을 때마다 기본 골드만큼 증가(cap이 있으면 최대 중첩). 라운드가 바뀌면 처음부터
+// loot: 상대에게서 빼앗으면, 상대가 다음 턴에 받을 예정이던 골드의 lootMul배(반올림)를 바로 받음 (neutral.js의 lootPost)
 const POST_ROUND=[1,1.5,2];
-const POSTS=[{lane:0,x:EDGE,y:EDGE,name:'윗길 거점',gold:10,climb:true,loot:true},{lane:1,x:HALF,y:HALF,name:'가운데 거점',gold:20}];
+const POSTS=[{lane:0,x:EDGE,y:EDGE,name:'윗길 거점',gold:0},{lane:1,x:HALF,y:HALF,name:'가운데 거점',gold:10,climb:true,cap:5,loot:true,lootMul:1.5}];
 const NAMES=['윗길','가운데','아랫길'];
 // 이동 속도는 모든 유닛이 같고(SPEED), 윗길과 아랫길에서는 SIDE_SPEED배 (battle.js의 walk). range는 몸 가장자리 사이의 거리. cd는 공격 간격(초). r은 몸 크기(없으면 11)
 const UNITS={
@@ -180,7 +183,7 @@ const UNITS={
  paladin:{name:'성기사',hp:300,atk:50,cd:1.5,range:8,skill:{gain:[30,50],self:{hp:60,r:100,shield:35}}},
  // seize: 상대가 이번 라운드에 쓴 주문 중 하나를 무작위로 1회용으로 얻음 (S.p[side].loan, 라운드가 끝날 때까지 유지)
  inquisitor:{name:'이단심문관',hp:230,atk:40,cd:1.5,range:8,skill:{gain:[25,35],seize:true}},
- necro:{name:'사령술사',hp:90,atk:10,cd:1/PACE,range:110,col:'#b48cff',skill:{gain:[45,65],raise:{r:150}}}, // cd: 실제 게임에서 1초
+ necro:{name:'사령술사',hp:90,atk:10,cd:1/PACE,range:110,col:'#b48cff',skill:{gain:[35,50],raise:{r:150}}}, // cd: 실제 게임에서 1초
  // relic: 쓰러지면(누가 처치했든, 희생도 포함) r 안의 아군 유닛 중 많이 다친 순서로 n명까지 hp만큼 회복하고, r 안의 적 유닛은 모두 root초(PACE로 바뀌지 않는 실제 값) 동안 속박 (faith.js의 relicStep)
  martyr:{name:'순교자',hp:160,atk:5,cd:1,range:8,relic:{r:100,n:6,hp:35,root:1}},
  // devour: r 안의 무덤 하나를 소모해 hp만큼 회복하고, 쓰러질 때까지 공격력(u.rage)이 atk씩, 모두 most만큼까지 늘어남
@@ -220,7 +223,7 @@ const UNITS={
  runegolem:{name:'룬 골렘',hp:185,atk:14,cd:1.5,range:8,r:14,golem:true,magic:true,dodge:.15,split:{r:120,kind:'minigolem',n:2}},
  minigolem:{name:'꼬마 골렘',hp:55,atk:7,cd:1.5,range:8,r:8,golem:true,magic:true,summon:true},
  // 체력과 공격력에 소모한 골렘 수(u.count)를 곱함. quake: 그 자리에 time초 동안 every초마다 dmg(+소모한 골렘 수)를 주는 지역
- giantgolem:{name:'거대 골렘',hp:250,atk:12,cd:1.5,range:8,r:17,golem:true,magic:true,summon:true,skill:{gain:[20,40],quake:{r:110,time:5,every:1,dmg:30}}},
+ giantgolem:{name:'거대 골렘',hp:250,atk:12,cd:1.5,range:8,r:17,golem:true,magic:true,summon:true,skill:{gain:[20,40],quake:{r:110,time:5,every:1,dmg:36}}},
  froster:{name:'서리 마법사',hp:80,atk:10,cd:.9,range:110,col:'#8fe3ff',chill:true},
  // immune: 마법 피해(주문과 스킬)를 받지 않음. 빙결이나 기절 같은 부가 효과는 그대로 걸림 (game.js의 scorch)
  gargoyle:{name:'가고일',hp:170,atk:20,cd:1.2,range:8,air:true,antiAir:true,immune:true,magic:true},
@@ -247,9 +250,9 @@ const UNITS={
  gnawer:{name:'길들인 비늘갉이',hp:270,atk:20,cd:1.2,range:8,r:14,summon:true,value:150,sweep:{every:3,most:4,reach:26}},
  fang:{name:'용아병',hp:120,atk:16,cd:1,range:8,summon:true,value:75},
  orb:{name:'관측 구체',hp:75,atk:0,cd:1,range:8,r:9,summon:true,value:1,orb:true}, // 학회의 천체 관측 (orb.js). 체력이 다 떨어지면 터짐
- cart:{name:'상단 수레',hp:250,atk:0,cd:1,range:8,r:13,summon:true,value:1,cart:true}, // 왕국 세관에서 본부로 가는 금화 수레
+ cart:{name:'상단 수레',hp:200,atk:0,cd:1,range:8,r:13,summon:true,value:1,cart:true}, // 왕국 세관에서 본부로 가는 금화 수레
  tribute:{name:'징발 수레',hp:250,atk:0,cd:1,range:8,r:13,summon:true,value:1,tribute:true}, // 왕국 징발 기지에서 전선(최대 거점)까지 다녀오는 수레
- skeleton:{name:'해골 병사',hp:50,atk:5,cd:.5,range:8,race:'undead',summon:true} // summon: 살 수 없고 소환으로만 나옴. 무덤을 남기지 않음
+ skeleton:{name:'해골 병사',hp:45,atk:5,cd:.5,range:8,race:'undead',summon:true} // summon: 살 수 없고 소환으로만 나옴. 무덤을 남기지 않음 (P3: 체력 50→45, -10%)
 };
 // range는 중심 사이의 거리. wall은 길 위에 놓는 설치물
 const BUILDINGS={
@@ -261,10 +264,11 @@ const BUILDINGS={
  furnace:{name:'전장 용광로',hp:450,atk:10,cd:4,range:160,ground:true,pool:{hit:36,r:22,mid:44,time:3,every:.5,pour:.6}},
  supply:{name:'보급고',hp:200,income:10}, // income: 매 턴 시작에 받는 골드
  royalbank:{name:'왕실 은행',hp:250,limit:1,interest:.1}, // interest: 매 턴 시작 시 보유 골드의 이 비율만큼 이자 지급(상한 없음, 외곽 +50%)
- customs:{name:'세관',hp:350,limit:1,customs:{per:15,hp:250,speed:.75,loot:.6}}, // customs: 매 턴 본부로 가는 상단 수레 생성. 도착 시 거리 100당 per골드, 파괴 시 상대가 loot 비율 약탈
+ customs:{name:'세관',hp:290,limit:1,customs:{per:12,hp:200,speed:.75,loot:.6}}, // customs: 매 턴 본부로 가는 상단 수레 생성. 도착 시 거리 100당 per골드, 파괴 시 상대가 loot 비율 약탈
  requisition:{name:'징발 기지',hp:350,limit:1,requisition:{per:12,hp:250,speed:.85,loot:.6}}, // requisition: 매 턴 같은 길 아군 최전선(최대 거점)까지 다녀오는 징발 수레 생성. 귀환 시 최고 거리 100당 per골드, 파괴 시 약탈
  commandpost:{name:'지휘소',hp:450,onePerLane:true,command:{every:30,r:150}}, // command: 길목당 1채. every초마다 에너지가 가득 차면 최전방 아군에게 상황별 주문 효과 자동 발동
  greatgate:{name:'수도 성채',hp:1600,limit:1,wall:true,armor:8,boil:{r:90,every:4,dmg:35,slow:3,rate:.65}}, // boil: 주변 지상 적에게 주기적으로 끓는 기름 피해와 감속. 공중 유닛까지 막음. 진영당 1채
+ leadtower:{name:'납 차폐탑',hp:450,limit:2,lead:{r:100,base:.20,bonus:.20,cut:.50,gainUnit:10,gainStruct:5,idle:4,decay:8,suppress:.50}}, // lead: 범위 내 아군 유닛·건물·자신에게 주문·스킬 피해 저항 오라(중첩 불가). 저항 시 에너지 +10(유닛)/+5(건물·자신), idle초 미발동 시 초당 -decay, 100 유지 시 범위 내 적 에너지(마나) 회복량 -50%
  engineer:{name:'공병대 기지',hp:90,baseHp:18}, // baseHp: 매 턴 시작에 늘려 주는 본부 체력(최대 체력도 함께)
  school:{name:'기사 학교',hp:250,drill:{r:150,from:'squire',to:'knight'}}, // drill: 같은 길의 r 안에 있는 아군 from이 들어오고, 다음 턴 시작에 to가 되어 출격
  smithy:{name:'대장간',hp:300,work:{r:150,from:'artisan',solo:12,crew:25}}, // work: 비어 있고 토글이 켜져 있으면 r 안의 아군 from 1명이 들어옴. 매 턴 종료 시 확률 게이지가 solo(장인 투입 시 crew)%씩 오르고, 성공 시 아이템 완성 후 0 초기화
@@ -301,10 +305,10 @@ const BUILDINGS={
 };
 // 가운데 작은 공터와 무적 포탑(고대 감시탑, forest.js). 윗길 거점 점령 시 wait초(실제) 뒤 그 진영 편으로 작동. 지상 전용, 무적(어그로·주문 제외)
 const MID_CLEARING={x:HALF,y:HALF,r:135};
-const OUTPOST={x:1065,y:1065,r:24,range:295,sight:300,cd:1.6,wait:5,slowTime:2,tiers:[
- {targets:1,flat:9,pct:.03,slow:.15},   // 1라운드 (+50%)
- {targets:3,flat:15,pct:.045,slow:.22}, // 2라운드 (+50%)
- {targets:5,flat:24,pct:.075,slow:.30}  // 3라운드 (+50%)
+const OUTPOST={x:1065,y:1065,r:24,range:295,sight:300,cd:1.6,wait:8,slowTime:2,tiers:[
+ {targets:1,flat:9,pct:.03,slow:.15},   // 1라운드
+ {targets:2,flat:15,pct:.045,slow:.22}, // 2라운드
+ {targets:3,flat:24,pct:.075,slow:.30}  // 3라운드
 ]};
 // 숲속 교역소 (forest.js): 좌상단 숲 중앙. 1라운드 1턴 시작 시 3칸 개점, 매 턴 시작마다 각 칸 50% 확률로 교체/재입고. 가운데 거점 점령 시 -30% 할인
 const MARKET_AT={x:495,y:495,r:44,slots:3,discount:.3,swapRate:.5};
@@ -365,7 +369,7 @@ line:'#ffd27a',fill:'#ff9d2e99'},
  // 범위 안의 적 유닛의 방어막도 없앰. magic: 영역이 남아 있는 동안 그 안에 있는 적 마법생물(UNITS의 magic)이 받는 피해의 배수
  nullify:{name:'무효화',uses:2,r:160,time:10/PACE,magic:1.25,line:'#e4ecff',fill:'#8fa3c855'},
  // cap: 한 번에 되살리는 가장 많은 수 (가운데에서 가까운 무덤부터)
- raise:{name:'저주 : 되살리기',uses:3,curse:true,r:50,delay:10/PACE,graves:1,cap:6,toll:100,line:'#b48cff',fill:'#7a4fc066'},
+ raise:{name:'저주 : 되살리기',uses:3,curse:true,r:50,delay:13/PACE,graves:1,cap:6,toll:100,line:'#b48cff',fill:'#7a4fc066'},
  // foe: 범위 안에서 가장 가까운, 보이는 적 1명(unit) 또는 건물 1개(building)에게만 씀. any는 유닛, 건물, 설치물 중 하나. toll: 쓸 때 소모되는 내 본부의 체력
  wither:{name:'저주 : 노쇠',uses:4,curse:true,r:60,foe:'unit',toll:100,time:10,weak:.5,fragile:1.4,line:'#c58bff',fill:'#6a3f9066'}, // weak: 이동 속도와 공격력 배수, fragile: 받는 피해 배수
  rot:{name:'저주 : 부패',uses:3,curse:true,r:60,foe:'building',toll:100,time:6,weak:1.4,line:'#a8c04a',fill:'#6f803066'}, // weak: 받는 피해 배수
@@ -431,7 +435,7 @@ const MID_K=1.75,laneK=l=>l===1?MID_K:1,laneMore=l=>ROAD_W*(laneK(l)-1);
 // 건물의 사거리는 BUILDINGS의 range를 바로 쓰지 말고 rangeOf로 구할 것.
 const MID_REACH=22,reachMore=t=>t&&t.lane===1&&!t.dir&&!t.base?MID_REACH:0,mimicKind=b=>b&&b.kind=='mercury'&&b.as||b?.kind;
 const sunOf=side=>{const k=S.p[side]?.sun;if(!k)return null;const s=BUILDINGS.uranus.sun;return{targets:Math.round(s.targets*k),range:Math.round(s.range*k),burn:s.burn}};
-const rangeOf=b=>{if(b.base){const sun=sunOf(b.side),r=BASE_GUN.range+(sun?sun.range:0);return S.p[b.side].eye>0?Math.max(r,TROVE.cards.dEye.r):r}const st=BUILDINGS[mimicKind(b)];return st.bomb?.r||st.mendAura?.r||(st.range?st.range+reachMore(b):0)};
+const rangeOf=b=>{if(b.base){const sun=sunOf(b.side),r=BASE_GUN.range+(sun?sun.range:0);return S.p[b.side].eye>0?Math.max(r,TROVE.cards.dEye.r):r}const st=BUILDINGS[mimicKind(b)];return st.bomb?.r||st.mendAura?.r||st.lead?.r||(st.range?st.range+reachMore(b):0)};
 const flagSpot=q=>{const k=44+laneMore(q.lane)/2;return{x:q.x-k,y:q.y-k}}; // 길목 거점의 깃발이 서는 곳. 넓은 가운데 길을 가리지 않게 더 떨어짐
 const WALL_W=46,WALL_T=8; // 설치물 너비와 두께의 절반. 너비는 laneK를 곱하고, 두께는 wallT로 구할 것
 const wallT=t=>BUILDINGS[t.kind].thick||WALL_T;
@@ -473,10 +477,10 @@ const RING_IN=170; // 아랫길 한가운데의 공터(lowroad.js의 RING)와 �
 // scales: 용의 비늘. 전투가 시작된 뒤 [실제 초까지, 받는 피해의 배수]. calm: 실제로 이만큼 공격하지도 받지도 않으면 전투가 끝난 것으로 봄. skill: 에너지가 가득 차면 쓰는 겁화 (trove.js의 inferno)
 const DRAGON={x:FAR-RING_IN,y:FAR-RING_IN,r:30,hp:1200,atk:50,cd:1,range:120,scales:[[15,.25],[30,.75]],calm:8,skill:{gain:[12,20],inferno:{len:220,arc:.6,dmg:60}}};
 const CHEST_SIGHT=150;
-// 상자·알 운반 및 줍기 규칙 (모두 PACE로 바뀌지 않는 실제 값): 아랫길 가속 미적용 + 이동 속도 0.75배, 받는 피해 1.25배, 줍기 지연 1.8초(피격·방해 시 중단)
-const CARRY={speed:.75,vuln:1.25,grab:1.8};
-// 야생 비늘갉이 (gnawer.js). stats: 라운드마다의 세기, near: 둥지에서 이 안에 들어온 유닛을 공격, leash: 맞았을 때 둥지에서 쫓아가는 거리, mad: 맞은 뒤 쫓는 시간(실제 초), wait: 쓰러진 뒤 다시 나타날 때까지의 턴
-const GNAWER={stats:{2:{hp:450,atk:20,cd:1.2},3:{hp:600,atk:26,cd:1.3}},r:14,range:8,near:100,leash:190,mad:3,wait:2,sweep:UNITS.gnawer.sweep};
+// 상자·알 운반 및 줍기 규칙 (모두 PACE로 바뀌지 않는 실제 값): 아랫길 가속 미적용 + 이동 속도 0.85배, 받는 피해 1.25배, 줍기 지연 1.8초(피격·방해 시 중단)
+const CARRY={speed:.85,vuln:1.25,grab:1.8};
+// 야생 비늘갉이 (gnawer.js). egg: 알 본부 도착 보상 (골드 60 + 턴*10, 상한 200G / 기본 주문 1개 + 30% 확률 추가 1개, 칸 부족 시 개당 30G). homeGuard: 길들인 비늘갉이 첫 거점 도달 전 본부 수비 버프
+const GNAWER={stats:{2:{hp:450,atk:20,cd:1.2},3:{hp:600,atk:26,cd:1.3}},r:14,range:8,near:100,leash:190,mad:3,wait:2,sweep:UNITS.gnawer.sweep,egg:{goldBase:60,goldTurn:10,goldMax:200,extraRate:.30,fullGold:30},homeGuard:{dmg:.75,atk:1.15,speed:1.15}};
 // 용의 보물 (trove.js). 드래곤의 상자를 주우면 갈래(set)마다 한 장씩 나옴. wait: 상자를 전달한 뒤 드래곤이 다시 나타날 때까지의 턴, show: 발동했을 때 큰 글과 빛이 보이는 시간
 // 여기의 시간은 모두 실제 게임의 초 (PACE로 바뀌지 않음)
 const TROVE={wait:3,cool:2,show:3.4,cards:{
@@ -512,7 +516,7 @@ const VISION={base:320,building:230,unit:200};
   slow(b,'cd','stun');slow(b.pool,'time');slow(b.dup,'time');slow(b.mendAura,'every'); // 용암의 피해 간격은 그대로: 걸어서 지나가는 적이 용암에 머무는 시간은 늘지 않으므로
   if(b.range){const n=farther(b.range,41);b.range=b.range>VISION.building?n:Math.min(n,VISION.building)}} // 41: 건물에 붙은 근접 유닛까지의 거리. 대포 말고는 시야 밖까지 쏘지 않음
  for(const k in SPELLS){const s=SPELLS[k];if(s.market)continue;if(k!='dream')slow(s,'time');slow(s,'every','stun');slow(s.siphon,'time');slow(s.master,'root','time');if(['heal','sanctum','raise','reap'].includes(k))slow(s,'delay')}
- slow(MIRACLES.genesis,'delay');slow(MIRACLES.revive,'delay');slow(MIRACLES.undying,'time');slow(CHILL,'time');slow(BURN,'time');slow(FROST,'stun');
+ slow(MIRACLES.genesis,'delay');slow(MIRACLES.revive,'delay');slow(MIRACLES.undying,'time');slow(CHILL,'time');slow(BURN,'time');slow(FROST,'stun');slow(QUESTS.spellbreak,'window');
  slow(VEIL,'again','quick','ambush');slow(PREY,'time');slow(BUSH,'after');slow(BASE_GUN,'cd');slow(DRAGON,'cd');for(const s of Object.values(GNAWER.stats))slow(s,'cd');ENERGY.regen/=PACE;
  BASE_GUN.range=farther(BASE_GUN.range,69);DRAGON.range=farther(DRAGON.range,8); // 69: 본부에 붙은 근접 유닛까지의 거리
 }

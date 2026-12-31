@@ -101,10 +101,12 @@ function viewFx(u){
  add(u.solo,'일당백','good',lone(u)?'':'쉬는 중');add(auraOn(u),'지휘 오라','good');add(hillOn(u),'언덕의 왕','good');add(airTempo(u)>1,'대공 경계','good','공속 +'+pct(QUESTS.skywatch.haste));add(P.blood>0,'용의 피','good');add(u.runed,'룬 충전','good');
  add(u.duelCrit>0,'확정 치명타','good','×'+u.duelCrit);add(u.tSlow>0,'감시탑 둔화','bad','-'+Math.round((u.tSlowRate||0)*100)+'%');add(P.horn>0,'행군 피리','good','+'+pct(MARKET_ITEMS.m_horn.speed));
  add(u.chest,u.egg?'알 운반 중':'보물 운반 중','bad','이속↓ · 피해 +'+pct(CARRY.vuln-1)+' · 노출');
+ add(u.homeGuard&&u.kind=='gnawer','본부 수비','good','피해 -'+pct(1-GNAWER.homeGuard.dmg)+' · 공 +'+pct(GNAWER.homeGuard.atk-1)+' · 이속 +'+pct(GNAWER.homeGuard.speed-1));
  add(u.reborn===1,'치명상 치유 중','good',!isGuest()&&u.reviveT?Math.ceil(u.reviveT)+'초':'무적');
  add(u.reborn===2,'상처 각성','good','공속 +'+pct(UNITS.beast.revive.haste));
  add(u.kind=='beast','다음 인장','gear',['전쟁','기근','죽음'][(u.seal||0)%3]);
  add(inBloodSea(u,true),'피바다 강화','good');add(inBloodSea(u,false),'피바다 둔화','bad');
+ add(typeof leadSuppressed=='function'&&leadSuppressed(u),'에너지 억제','bad','-'+pct(BUILDINGS.leadtower.lead.suppress));
  for(const[k,name,type,more]of VIEW_FX)add(u[k]>0,name,type,more?more(u):!isGuest()&&u[k]<600?Math.ceil(u[k])+'초':'');
  return list;
 }
@@ -138,7 +140,8 @@ function siteStats(t){
  if(b.customs){const est=t.lane!==null?Math.max(1,Math.round(dist(t,S.p[t.side].base)/100*b.customs.per)):0;add('예상 보상',est+'골드');add('약탈 비율',pct(b.customs.loot))}
  if(b.requisition){add('보상 비율','최대 거리 100당 '+b.requisition.per+'골드');add('약탈 비율',pct(b.requisition.loot))}
  if(b.command){add('발동 주기',sec(b.command.every/towerRate(t)),t.haste>0?1:0);add('에너지',Math.floor(t.charge||0)+'/'+ENERGY.max)}
- if(b.boil){add('끓는 기름',b.boil.dmg+' / '+sec(b.boil.every/towerRate(t)));add('감속','-'+pct(1-b.boil.rate)+' ('+sec(b.boil.slow)+')')}if(b.baseHp)add('턴마다','본부 체력 +'+y(b.baseHp),up);
+ if(b.boil){add('끓는 기름',b.boil.dmg+' / '+sec(b.boil.every/towerRate(t)));add('감속','-'+pct(1-b.boil.rate)+' ('+sec(b.boil.slow)+')')}
+ if(b.lead){const ch=Math.floor(t.charge||0),cur=Math.round((b.lead.base+b.lead.bonus*(ch/ENERGY.max))*100);add('효과 범위',b.lead.r);add('저항 확률',cur+'%',ch>0?1:0);add('충전 에너지',ch+'/'+ENERGY.max,ch>=ENERGY.max?1:0);add('과부하 억제','적 에너지 -'+pct(b.lead.suppress))}if(b.baseHp)add('턴마다','본부 체력 +'+y(b.baseHp),up);
  if(b.faith){const n=y(b.faith+(mine?BOON.faith*boon(0,'offering'):0));add('턴마다',(hasForbidden(t.side)?'죄악 ':'신앙심 ')+n,n>b.faith?1:0)}
  if(b.mana)add('턴마다','마나 '+b.mana.map(y).join('~'),up);
  if(b.bank&&mine)add('중첩',near1(t.stock||0)+'/'+b.bank.n);if(b.bank)add('보상',b.bank.gold+'골드');
@@ -164,6 +167,8 @@ function siteFx(t){
  add(t.brace>0,'비계 보강','good',left(t.brace));
  add(t.haste>0,'시간 가속','good',left(t.haste));add(t.tuned,'장인 정비','good','공속 +'+pct(UNITS.artisan.tend.haste));
  add(t.rot>0,'부패','bad',left(t.rot));add(t.numb>0,'작동 불가','bad',left(t.numb));add(t.chill>0,'빙결','bad',left(t.chill));add(t.flame>0,'화상','bad',left(t.flame));
+ add(t.kind=='leadtower'&&typeof leadMax=='function'&&leadMax(t),'과부하 억제','good','에너지 -'+pct(BUILDINGS.leadtower.lead.suppress));
+ add(typeof leadSuppressed=='function'&&leadSuppressed(t),'에너지 억제','bad','-'+pct(BUILDINGS.leadtower.lead.suppress));
  add(t.side&&spyHit(t)>1,'적진 정찰','bad','피해 +'+pct(QUESTS.recon.mark));
  return list;
 }
@@ -225,7 +230,7 @@ function viewUi(){
   if(!WIDE){const p=scr(u.x,u.y);d.classList.toggle('low',p.y<VH*.5)}
   return;
  }
- const site=isSite(u),st=u.base?{}:UNITS[u.kind]||BUILDINGS[u.kind],power=site?!!(st.knell||st.pulse||st.shove||u.as=='moon')&&u.lane!==null:!!st.skill&&!waiting(u); // power: 에너지 막대가 있음
+ const site=isSite(u),st=u.base?{}:UNITS[u.kind]||BUILDINGS[u.kind],power=site?!!(st.knell||st.pulse||st.shove||st.lead||u.as=='moon')&&u.lane!==null:!!st.skill&&!waiting(u); // power: 에너지 막대가 있음
  const wait=!site&&waiting(u),name=u.base?'본부':nameOf(u.kind,u.side||0),key=[u.base?'base'+u.side+S.p[u.side].nation:u.id,u.kind,name,!site&&gearOf(u,'air')>0,wait,power].join();
  if(viewKey!==key){ // 버튼이 눌리는 도중에 바뀌지 않도록, 틀은 유닛이 바뀔 때만 새로 만듦
   viewKey=key;d.className=u.side?'foe':'';if(GUIDE[u.kind])d.dataset.info=u.kind;else delete d.dataset.info;

@@ -7,7 +7,7 @@ const WEAPONS={stab:'royal scout gladeguard',claw:'fiend gnawer hound gargoyle t
 const BASE_WEAPON={kingdom:'arrow',holy:'holy',academy:'fire',union:'arrow'}; // 본부의 공격
 // 날아가는 무기. slow: 맞기까지 걸리는 가장 긴 시간(초, 보통 .1), arc: 솟아오르는 높이(거리에 대한 비율), rgb: 빛, col: 색, r: 크기
 const SHOTS={arrow:{rgb:'255,240,200',col:'#ffe9b8',r:3},rock:{slow:.16,arc:.3,rgb:'216,200,168',col:'#a89a80',r:6},shell:{slow:.12,arc:.08,rgb:'255,190,90',col:'#3a3f4b',r:6},
- holy:{rgb:'255,240,170',col:'#fff3b0',r:4.5},dark:{rgb:'170,100,255',col:'#b48cff',r:5},arcane:{rgb:'255,215,120',col:'#ffe08a',r:4.5},frost:{rgb:'130,220,255',col:'#8fe3ff',r:4.5},fire:{rgb:'255,120,40',col:'#ff9d2e',r:6},volt:{slow:.05,rgb:'255,235,140',col:'#ffe08a',r:4}};
+ holy:{rgb:'255,240,170',col:'#fff3b0',r:4.5},dark:{rgb:'170,100,255',col:'#b48cff',r:5},arcane:{rgb:'255,215,120',col:'#ffe08a',r:4.5},relic:{slow:.28,arc:.22,rgb:'105,195,255',col:'#69c3ff',r:6.2},frost:{rgb:'130,220,255',col:'#8fe3ff',r:4.5},fire:{rgb:'255,120,40',col:'#ff9d2e',r:6},volt:{slow:.05,rgb:'255,235,140',col:'#ffe08a',r:4}};
 // 맞은 것의 재질. 적지 않은 유닛은 soft, 건물은 stone
 const MATTERS={metal:'heavyinf graveknight bell royal knight marshal king commander templar paladin seraph fallen mastersmith casket',stone:'golem runegolem minigolem giantgolem gargoyle',bone:'skeleton fang',
  wood:'catapult siegetower wagon thornsprite wall engineer supply altar smithy',ward:'barrier runewall wardstone pluto orb crusader emberling'};
@@ -88,6 +88,37 @@ const WEAPON_FX={
  dark(p,d,s,k,f){glow(p,20*s,'130,60,220',.8*(1-k));for(let i=0;i<9;i++){const q=1-k,a=d+i*.7+k*5;dot(off(p,a,(5+15*q*(.5+spray(f,i)*.5))*s),(1.4+2.2*q)*s,i%3?'#b48cff':'#3b1a5c')}halo(p,18*s*(1-easeOut(k)),1.8*s,'#d9b8ff')},
  // 비전: 터지는 별과 퍼지는 고리
  arcane(p,d,s,k,f){glow(p,18*s,'255,215,120',.75*(1-k));const e=easeOut(k*3);if(k<.6)starburst(p,(5+13*e)*s*(1-k),6,d+k,'#fff6d0');halo(p,(4+15*e)*s,2.2*s*(1-k),'#ffe08a');for(let i=0;i<5;i++)dot(off(p,i*1.257+d,(8+14*e)*s),2*s*(1-k),i%2?'#ffffff':'#ffd65a')},
+ // 고대 감시탑(relic): 진영 색 마법진 충격파 + 수직 마력 기둥 + 부서지는 수정 파편
+ relic(p,d,s,k,f){
+  const foe=f.side===1,main=foe?'#ff5b5b':'#4da3ff',hi=foe?'#ffd0c8':'#d2f1ff',gold='#ffe28a',rgb=foe?'255,95,95':'77,175,255';
+  const tier=f.tier||1,ts=s*(1+(tier-1)*.13),e=easeOut(k*2.4),e2=easeOut(k*1.7);
+  glow(p,28*ts,rgb,.85*(1-k));
+  // 지면에 퍼지는 진영색·금빛 이중 룬 고리
+  if(!f.air){
+   const r1=(10+30*e2)*ts,r2=(6+18*e)*ts;
+   g.strokeStyle=main;g.lineWidth=Math.max(1,3.2*ts*(1-k)*fxPx);circle(g,f.x,f.y,r1);g.stroke();
+   g.strokeStyle=gold;g.lineWidth=Math.max(.8,1.8*ts*(1-k)*fxPx);circle(g,f.x,f.y,r2);g.stroke();
+   // 지면 룬 십자 문양
+   if(k<.7){g.strokeStyle=hi;g.lineWidth=Math.max(.6,1.6*ts*(1-k/.7)*fxPx);
+    for(let i=0;i<4;i++){const a=i*Math.PI/2+k*.8,p1=up(f.x+Math.cos(a)*r2*.65,f.y+Math.sin(a)*r2*.65,2),p2=up(f.x+Math.cos(a)*r1*1.02,f.y+Math.sin(a)*r1*1.02,2);g.beginPath();g.moveTo(p1.x,p1.y);g.lineTo(p2.x,p2.y);g.stroke()}}
+  }
+  // 위로 솟구치는 마력 빛기둥
+  if(k<.68){
+   const pk=1-k/.68,bh=(36+tier*10)*ts*easeOut(k*3.2),bw=(7+tier*1.5)*ts*pk;
+   path([{x:p.x-bw,y:p.y+4*ts*fxPx},{x:p.x-bw*.35,y:p.y-bh*fxPx},{x:p.x,y:p.y-bh*1.2*fxPx},{x:p.x+bw*.35,y:p.y-bh*fxPx},{x:p.x+bw,y:p.y+4*ts*fxPx}],main+'cc');
+   path([{x:p.x-bw*.45,y:p.y+2*ts*fxPx},{x:p.x,y:p.y-bh*1.08*fxPx},{x:p.x+bw*.45,y:p.y+2*ts*fxPx}],'#ffffff');
+  }
+  // 중앙 별빛 섬광
+  if(k<.52){starburst(p,(9+20*e)*ts*(1-k),8,d+k*1.6,gold);starburst(p,(5+12*e)*ts*(1-k),8,d+k*1.6+.2,'#ffffff')}
+  // 빙글 돌며 튀는 고대 수정 파편과 불똥
+  const n=6+tier*2;
+  for(let i=0;i<n;i++){
+   const a=i*TAU/n+spray(f,i)*.5+k*.6,v=(10+18*e+spray(f,i+9)*12)*ts,q=off(p,a,v);
+   q.y+=(k*k*16-14*k)*ts*fxPx;
+   if(i%2)chip(q,(1-k)*(2.6+spray(f,i+17)*1.8)*ts,i+k*6,i%3?hi:main);
+   else lance(q,a,4*ts,5*ts*(1-k),1.4*ts*(1-k),gold);
+  }
+ },
  // 연쇄 번개: 줄기와 몸을 도는 전기는 ritefx.js의 chainArc가 그리므로 번쩍임만
  spark(p,d,s,k){glow(p,20*s,'150,175,255',.8*(1-k))},
  // 번개: 몸을 타고 흐르는 전기. 쏜 곳이 없으면 하늘에서 내리꽂힘
@@ -103,9 +134,56 @@ function zigzag(a,b,f,n,w,col){
 }
 // 투사체. q: 날아간 정도(0에서 1, 빗나가면 1을 넘어 지나침). a: 쏜 곳, b: 맞을 곳 (화면의 좌표가 아니라 게임 좌표와 높이)
 function drawShot(f,t,lag,s,h){
- const sh=SHOTS[f.clash],unit=(f.full-lag)/HIT_TIME,after=(t-lag)/(.12*unit),miss=f.res=='miss';if(after>=1)return; // 맞은 뒤에는 꼬리만 잠깐 남음
- const from=f.src=='unit'||f.src=='air'?(80+(f.src=='air'?AIR_H*50:0))*unitSize():f.src=='tower'?80*buildingSize('tower'):80,q=t<lag?t/lag:miss?1+after*.45:1,L=Math.hypot(f.x-f.tx,f.y-f.ty);
+ const sh=SHOTS[f.clash],unit=(f.full-lag)/HIT_TIME,after=(t-lag)/((f.clash=='relic'?.16:.12)*unit),miss=f.res=='miss';if(after>=1)return; // 맞은 뒤에는 꼬리만 잠깐 남음
+ const from=f.src=='turret'?(turret3d?turret3d.userData.core.position.y*50:142.5):f.src=='unit'||f.src=='air'?(80+(f.src=='air'?AIR_H*50:0))*unitSize():f.src=='tower'?80*buildingSize('tower'):80,q=t<lag?t/lag:miss?1+after*.45:1,L=Math.hypot(f.x-f.tx,f.y-f.ty);
  const at=v=>up(f.tx+(f.x-f.tx)*v,f.ty+(f.y-f.ty)*v,Math.max(0,from+(h-from)*v+Math.sin(Math.min(1,v)*Math.PI)*L*(sh.arc||0))),p=at(q),live=t<lag||miss,o=at(0),r=sh.r*s;
+ // 고대 감시탑 전용 투사체: 수정핵 발사 룬 링 + 나선 이중 궤적 + 별가루 + 날개 달린 수정창
+ if(f.clash=='relic'){
+  const foe=f.side===1,main=foe?'#ff5b5b':'#4da3ff',hi=foe?'#ffd0c8':'#d2f1ff',gold='#ffe28a',rgb=foe?'255,95,95':'77,175,255';
+  const tier=f.tier||1,ts=s*(1+(tier-1)*.13),dim=1-Math.max(0,after);
+  // 발사구(수정핵) 충전 플래시와 퍼지는 금빛·진영색 룬 고리
+  const m=t/(.22*unit);
+  if(m<1){const e=easeOut(m);fade((1-m)*.95);glow(o,(24+tier*3)*ts,rgb,.95);halo(o,(8+20*e)*ts,2.6*ts*(1-m),main);halo(o,(5+13*e)*ts,1.5*ts*(1-m),gold);starburst(o,(12+10*(1-m))*ts,6,m*1.2,'#ffffff')}
+  // 주 궤적(진영색 광선 + 흰 심)
+  const tail=Math.max(0,q-.62),segs=12;g.lineCap='round';
+  for(let i=0;i<segs;i++){
+   const u0=tail+(q-tail)*i/segs,u1=tail+(q-tail)*(i+1)/segs,k=(i+1)/segs,a=at(u0),b=at(u1);
+   fade(dim*k*.5);g.strokeStyle=main;g.lineWidth=Math.max(1.2,r*k*2.1*ts/s*fxPx);g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke();
+   fade(dim*k*.92);g.strokeStyle=hi;g.lineWidth=Math.max(.8,r*k*.85*ts/s*fxPx);g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke();
+  }
+  // 나선(헬릭스) 이중 황금 마력 리본
+  const phase=(f.id||1)*1.7;
+  for(const side of [-1,1]){
+   g.beginPath();
+   for(let i=0;i<=segs;i++){
+    const u=tail+(q-tail)*i/segs,pt=at(u),nx=at(Math.min(1,u+.02)),ang=Math.atan2(nx.y-pt.y,nx.x-pt.x)+Math.PI/2;
+    const amp=Math.sin(i/segs*Math.PI)*(6.5+tier*1.2)*ts*fxPx,w=Math.sin(u*16-phase)*amp*side;
+    const sx=pt.x+Math.cos(ang)*w,sy=pt.y+Math.sin(ang)*w;
+    i?g.lineTo(sx,sy):g.moveTo(sx,sy);
+   }
+   fade(dim*.72);g.strokeStyle=side>0?gold:main;g.lineWidth=Math.max(.7,1.8*ts*fxPx);g.stroke();
+  }
+  // 궤적 주변에 흩어지는 작은 별가루/마력 파편
+  for(let i=0;i<5+tier;i++){
+   const u=tail+(q-tail)*((i+.35)/(5+tier)),pt=at(u);
+   const a=spray(f,i+30)*TAU+q*4,rad=(4+spray(f,i+41)*9)*ts;
+   fade(dim*(i/(5+tier))*.85);dot(off(pt,a,rad),(1.3+spray(f,i+52)*1.3)*ts,i%2?gold:'#ffffff');
+  }
+  g.lineCap='butt';if(!live)return;
+  const b=at(Math.max(0,q-.045)),d=Math.atan2(p.y-b.y,p.x-b.x);
+  // 날아가는 선두: 글로우 + 2갈래 룬 날개 + 금테 마름모 수정창 + 순백 코어
+  fade(dim);glow(p,r*4.1*ts/s,rgb,.95);
+  for(const flip of [-1,1]){
+   const wa=d+Math.PI+flip*.58,wp=off(p,d+Math.PI,4*ts);
+   path([wp,off(wp,wa,12*ts),off(wp,d+Math.PI+flip*.18,16*ts),off(wp,d+Math.PI,9*ts)],main);
+   path([wp,off(wp,wa,9*ts),off(wp,d+Math.PI,7*ts)],gold);
+  }
+  lance(p,d,13*ts,14*ts,5.4*ts,gold);
+  lance(p,d,10*ts,12*ts,4*ts,main);
+  lance(p,d,7*ts,10*ts,2.1*ts,'#ffffff');
+  starburst(p,8*ts,4,d+q*7,'#ffffff');
+  return;
+ }
  // 쏘는 순간의 번쩍임. 대포는 연기도 뿜음
  const m=t/(.14*unit);if(m<1){fade((1-m)*.9);glow(o,(f.clash=='shell'?26:f.clash=='arrow'||f.clash=='rock'?9:16)*s,sh.rgb,.9);if(f.clash=='shell')for(let i=0;i<5;i++)dot(at(.03+i*.03+m*.05),(3+m*7)*s,'#b8b2aa88')}
  if(f.clash=='volt'){fade(1-Math.max(0,after));zigzag(o,at(1),f,Math.floor(t/unit*30),4*s,sh.col);return}
@@ -165,6 +243,7 @@ const WEAPON_SOUNDS={
  holy({noise,tone},v){[1047,1568,2093].forEach((f,i)=>tone({f:f*v,at:i*.012,dur:.3-i*.05,vol:.1-i*.02}));noise({f:4200,pass:'highpass',dur:.05,vol:.12});tone({f:300*v,to:130*v,type:'triangle',dur:.08,vol:.24})},
  dark({noise,tone},v){tone({f:230*v,to:72*v,type:'sawtooth',dur:.26,vol:.26,cut:650,wobble:[14,18]});noise({f:520*v,to:150*v,dur:.2,vol:.34})},
  arcane({noise,tone},v){tone({f:920*v,to:310*v,dur:.15,vol:.2});tone({f:1500*v,to:760*v,type:'triangle',dur:.11,vol:.11});noise({f:2400*v,to:900*v,pass:'bandpass',q:2,dur:.07,vol:.22})},
+ relic({noise,tone},v){[880,1320,1760].forEach((f,i)=>tone({f:f*v,to:f*v*.78,at:i*.015,dur:.28-i*.05,vol:.12-i*.02}));tone({f:190*v,to:58*v,dur:.22,vol:.42});noise({f:3200*v,to:600*v,pass:'bandpass',q:2.2,dur:.16,vol:.22})},
  volt({noise,tone},v){noise({f:3000,pass:'highpass',dur:.09,vol:.32});tone({f:1700*v,to:110,type:'sawtooth',dur:.13,vol:.2,cut:3200});for(let i=0;i<3;i++)noise({f:(5200-i*900)*v,pass:'bandpass',q:4,at:.06+i*.035,dur:.025,vol:.24})},
  spark(kit,v){WEAPON_SOUNDS.volt(kit,v*.85)}
 };
@@ -176,6 +255,7 @@ const SHOT_SOUNDS={
  holy({tone},v){tone({f:720*v,to:1250*v,dur:.13,vol:.13})},
  dark({tone},v){tone({f:150*v,to:250*v,type:'sawtooth',dur:.13,vol:.16,cut:800})},
  arcane({tone},v){tone({f:520*v,to:1050*v,type:'triangle',dur:.11,vol:.15})},
+ relic({tone,noise},v){tone({f:420*v,to:1180*v,type:'triangle',dur:.18,vol:.18});tone({f:840*v,to:1680*v,at:.01,dur:.16,vol:.09});noise({f:2600*v,to:5200*v,pass:'bandpass',q:3,dur:.12,vol:.12})},
  frost({noise},v){noise({f:3000*v,to:5600*v,pass:'bandpass',q:3,dur:.12,vol:.17})},
  fire({noise},v){noise({f:480*v,to:1700*v,dur:.15,vol:.26,rise:.03})},
  volt({noise,tone},v){noise({f:4200,pass:'highpass',dur:.06,vol:.18});tone({f:95*v,type:'square',dur:.1,vol:.08,cut:1200})}

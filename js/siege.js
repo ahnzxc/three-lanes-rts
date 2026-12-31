@@ -44,7 +44,7 @@ function pickBombTarget(side,g){
 }
 function bombStep(towers,dt){
  for(const b of towers){const g=BUILDINGS[b.kind].bomb;if(!g||!built(b)||b.numb>0)continue;
-  b.charge=Math.min(ENERGY.max,(b.charge||0)+dt*towerRate(b)*(ENERGY.max/g.every));
+  b.charge=Math.min(ENERGY.max,(b.charge||0)+dt*towerRate(b)*(ENERGY.max/g.every)*leadEnergyMul(b));
   if(b.charge<ENERGY.max-1e-6)continue;
   const tg=pickBombTarget(b.side,g);if(!tg){b.aim=null;continue}
   b.charge=0;b.aim={x:tg.x,y:tg.y,hp:1};

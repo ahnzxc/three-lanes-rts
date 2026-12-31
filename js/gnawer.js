@@ -4,6 +4,7 @@
 // beast: 드래곤처럼 neutral이고 kind가 없음. den: 자기 둥지, mad: 맞아서 화난 채로 남은 시간, blows: 때린 횟수, move: 걷는 중인지
 // 두 둥지의 비늘갉이가 모두 한 번씩 쓰러져야 드래곤이 깨어남. S.dragon.asleep: 잠들어 있는지(무적), felled: 이 드래곤이 나타난 뒤 쓰러진 둥지
 const newDens=()=>[0,1].map(()=>({beast:null,wait:null}));
+const gnawGuardOn=u=>!!(u&&u.kind==='gnawer'&&u.homeGuard&&u.hp>0);
 function newBeast(i){const s=GNAWER.stats[Math.min(3,Math.max(2,S.round))],q=DENS[i];return{id:newId(),neutral:true,den:q,x:q.x,y:q.y,r:GNAWER.r,hp:s.hp,max:s.hp,atk:s.atk,every:s.cd,cd:0,mad:0,blows:0,move:false,face:RING}}
 const beasts=()=>S.dens.map(q=>q.beast).filter(b=>b&&b.hp>0);
 const woken=()=>S.dragon&&!S.dragon.asleep?S.dragon:null;
@@ -54,22 +55,31 @@ function fetchStep(){
   if(who)who.fetch=o}
 }
 function pickEgg(u,egg){
- u.chest=u.egg=true;u.grab=0;u.grabAt=null;S.eggs=S.eggs.filter(o=>o!==egg);reveal(u);
+ u.chest=u.egg=true;u.grab=0;u.grabAt=null;S.eggs=S.eggs.filter(o=>o!==egg);reveal(u);if(typeof balLogEggPick==='function')balLogEggPick(u.side);
  tell(u.side,'비늘갉이의 알을 주웠습니다. 본부에 도착하면 길들인 비늘갉이와 교역소 1회용 주문을 얻습니다.');
  tell(1-u.side,'상대가 비늘갉이의 알을 주웠습니다! 위치가 드러나며 방해 효과나 처치로 빼앗을 수 있습니다.');
 }
 const dropEgg=o=>S.eggs.push({id:newId(),x:o.x,y:o.y});
-// 알이 본부에 도착함: 대기 칸(P.rewards)에 길들인 비늘갉이 + 교역소 1회용 주문 7종 중 무작위 1개(P.bag, 최대 6칸) 지급
+// 알이 본부에 도착함: 대기 칸(P.rewards)에 길들인 비늘갉이 + 골드(60+턴*10, 상한 200G) + 교역소 1회용 주문 1개 확정(+30% 확률 중복 제외 추가 1개, 칸 초과 시 개당 +30G)
 function hatch(side){
- const P=S.p[side];
+ const P=S.p[side],cfg=GNAWER.egg;
  P.rewards.push({id:newId(),k:'gnawer'});
- let extra='';
- if(P.bag.length<6){
-  const k=MARKET_SPELLS[rand(MARKET_SPELLS.length)];
-  P.bag.push({id:newId(),k});
-  extra=` 교역소 1회용 주문 '${MARKET_ITEMS[k].name}'도 대기 칸에 들어왔습니다!`;
- }else extra=' (교역소 주문 칸이 가득 차 추가 주문은 받지 못했습니다.)';
- tell(side,'비늘갉이의 알이 부화해 대기 칸에 들어왔습니다. 라운드 중에 원할 때 누르세요!'+extra);tell(1-side,'상대가 비늘갉이의 알을 본부로 가져갔습니다.');
+ const gold=Math.min(cfg.goldMax,cfg.goldBase+Math.max(1,S.turn)*cfg.goldTurn);
+ P.gold+=gold;
+ note(P.base,'+'+gold+'G','#f2c14e');
+ const want=1+(Math.random()<cfg.extraRate?1:0),gotNames=[],pool=[...MARKET_SPELLS];
+ let overflow=0;
+ for(let i=0;i<want&&pool.length;i++){
+  const k=pool.splice(rand(pool.length),1)[0];
+  if(P.bag.length<6){P.bag.push({id:newId(),k});gotNames.push(MARKET_ITEMS[k].name)}
+  else{P.gold+=cfg.fullGold;overflow+=cfg.fullGold}
+ }
+ let extra=` 골드 +${gold}G`;
+ if(gotNames.length)extra+=`, 교역소 주문 '${gotNames.join("', '")}'`;
+ if(overflow)extra+=` (주문 칸 부족분 +${overflow}G 전환)`;
+ if(typeof balLogEggHatch==='function')balLogEggHatch(side,gold,gotNames.length);
+ tell(side,`비늘갉이의 알이 부화해 대기 칸에 들어왔습니다.${extra} 획득!`);
+ tell(1-side,'상대가 비늘갉이의 알을 본부로 가져갔습니다.');
 }
 // 대기 칸의 비늘갉이 보상을 사용함: 적이 본부에 가장 가까이 온 길(윗길과 가운데 길 중)로 우리 편 비늘갉이가 나옴
 function hatchNow(side){

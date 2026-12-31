@@ -53,9 +53,9 @@ function aiFit(k,e=aiRead()){
 }
 
 // ---- 길 고르기와 배치 ----
-// 주로 공격할 길: 상대의 유닛과 건물이 적은 길. 상대가 골드를 많이 키운 윗길 거점은 탈환 보상이 커서 더 고름. 빼앗을 거점이나 드래곤, 보물 상자가 있으면 조금 더 고름
+// 주로 공격할 길: 상대의 유닛과 건물이 적은 길. 상대가 골드를 많이 키운 가운데 거점은 탈환 보상이 커서 더 고름. 빼앗을 거점이나 드래곤, 보물 상자가 있으면 조금 더 고름
 function aiAim(){
- const M=S.mind,score=l=>aiThreat(l)+aiForts(l)*100+rand(150)-POSTS.reduce((n,q,i)=>q.lane!==l||S.posts[i].owner===1?n:n+60+(q.loot&&S.posts[i].owner===0?2*postBase(i)*postRun(0,i):0),0);
+ const M=S.mind,score=l=>aiThreat(l)+aiForts(l)*100+rand(150)-POSTS.reduce((n,q,i)=>q.lane!==l||S.posts[i].owner===1?n:n+60+(q.loot&&q.gold&&S.posts[i].owner===0?2*postBase(i)*postRun(0,i)*(q.lootMul||1):0),0);
  M.main=warLanes().filter(l=>l!==M.lone).map(l=>[score(l),l]).sort((a,b)=>a[0]-b[0])[0][1];
 }
 // 길마다 필요한 전력. 상대가 많이 오는 길일수록, 주로 공격하는 길일수록 큼

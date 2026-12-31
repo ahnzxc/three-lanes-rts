@@ -41,10 +41,11 @@ function genesisStep(dt){
 // 자비의 맹세: 못 움직이게 된 적 유닛을 셈 (유닛마다 한 번만). 기절, 수면, 속박처럼 이동을 막는 효과를 새로 만들면 부를 것
 function snared(side,t){if(!t.dazed&&!t.phantom)questStep(side,(g,n)=>g.type=='daze'?(t.dazed=true,n+1):n)}
 const mercyMul=side=>1+BOON.daze*boon(side,'mercy'); // 자비의 맹세: 모든 방해 효과 시간 배수
-// 기절(stun)과 수면(sleep)
-function daze(side,t,key,time){
+// 기절(stun)과 수면(sleep). fromTower: 공격 건물 기본 공격이면 '주문 돌파' 트리거에서 제외
+function daze(side,t,key,time,fromTower=false){
  if(t.miracle>0)return;
  t[key]=time*mercyMul(side);snared(side,t);
+ if(!fromTower&&UNITS[t.kind]&&t.side!==side)spellBreakTrigger(t.side);
 }
 // 이번에 죽은 유닛: 성국은 신앙심 1(해골 병사·금기된 타락은 제외), 상대는 정의의 맹세. 환영은 제외. suicide: 자폭하거나 희생된 유닛은 처치로 세지 않음
 function mourn(){for(const u of S.units)if(u.hp<=0&&!u.phantom){if(!UNITS[u.kind].summon&&!hasForbidden(u.side))gainFaith(u.side,1);if(!u.suicide)questStep(1-u.side,(g,n)=>g.type=='slay'?n+1:n);
@@ -158,7 +159,7 @@ function openHell(u,{ahead:far,r,time,every,dmg}){
 // S.hells: 타천사의 지옥불, 학회의 화염 장벽(dir), 거대 골렘의 지진(quake, 공중 유닛은 맞지 않음), 눈보라(ice, 건물과 설치물도 맞고 빙결에 걸림), 전장 용광로의 용암(lava, 공중 유닛은 맞지 않고, 빙결에 걸린 적은 건물의 공격처럼 반드시 치명타를 맞고 빙결이 풀림), 기름 웅덩이(oil), 영혼 수확(reap), 종말의 짐승 피바다(blood, 지상 적 피해·둔화, 아군 언데드·악마 강화)
 function hellStep(dt){
  for(const z of S.hells){z.t-=dt;if(z.oil||z.reap)continue;z.next-=dt;
-  if(z.next<=1e-6){z.next+=z.every;for(const o of[...S.units,...(z.ice?S.p[1-z.side].towers.filter(t=>t.lane!==null):[])])if(o.side!=z.side&&o.hp>0&&!((z.quake||z.lava||z.blood)&&airUnit(o))&&inHell(z,o)){if(z.lava){const n=z.first||z.dmg;if(o.chill>0){shot(z.from,o,n,true,'fire',z);thaw(o)}else scorch(o,n,!!z.first,'fire',{k:'fire',soft:!z.first});kindle(o);resent(o,z.from);continue}scorch(o,z.dmg,false,z.ice?'ice':z.dir?'fire':'',z.ice?{k:'frost',soft:true}:z.dir?{k:'fire',soft:true}:z.blood?{k:'dark',soft:true,side:z.side}:{k:z.quake?'rock':'fire'});if(z.ice)chillUp(o);if(z.dir)kindle(o)}z.first=0}}
+  if(z.next<=1e-6){z.next+=z.every;for(const o of[...S.units,...(z.ice?S.p[1-z.side].towers.filter(t=>t.lane!==null):[])])if(o.side!=z.side&&o.hp>0&&!((z.quake||z.lava||z.blood)&&airUnit(o))&&inHell(z,o)){if(z.lava){const n=z.first||z.dmg;if(o.chill>0){shot(z.from,o,n,true,'fire',z);thaw(o)}else scorch(o,n,!!z.first,'fire',{k:'fire',soft:!z.first});kindle(o);resent(o,z.from);continue}scorch(o,z.dmg,false,z.ice?'ice':z.dir?'fire':'',z.ice?{k:'frost',soft:true,side:z.side}:z.dir?{k:'fire',soft:true,side:z.side}:z.blood?{k:'dark',soft:true,side:z.side}:{k:z.quake?'rock':'fire',side:z.side,quake:!!z.quake});if(z.ice)chillUp(o);if(z.dir)kindle(o)}z.first=0}}
  S.hells=S.hells.filter(z=>z.t>1e-6);
 }
 // 종말의 짐승 피바다 장판 판정. ally=true면 아군 언데드·악마 강화, false면 적 지상 유닛 둔화
@@ -241,13 +242,13 @@ function fiendWait(u,dt){
 // 속죄의 종: 에너지(t.charge)가 저절로 조금씩, 주변에서 유닛이 죽을 때마다(환영 제외) 많이 참. 가득 차면 울려 범위 안의 적 유닛을 모두 기절시킴. 울릴 상대가 없으면 찬 채로 기다림. 길은 상관없음
 function bellStep(towers,dt){
  for(const t of towers){const b=BUILDINGS[t.kind];if(!b.knell||!built(t)||t.numb>0)continue;
-  t.charge=Math.min(ENERGY.max,(t.charge??b.knell.start??0)+b.knell.rate*dt*towerRate(t));if(t.charge<ENERGY.max-1e-6)continue;
+  t.charge=Math.min(ENERGY.max,(t.charge??b.knell.start??0)+b.knell.rate*dt*towerRate(t)*leadEnergyMul(t));if(t.charge<ENERGY.max-1e-6)continue;
   const list=S.units.filter(u=>u.side!==t.side&&u.hp>0&&dist(u,t)<rangeOf(t)+u.r);if(!list.some(u=>!(u.veil>0)&&!stopped(u)))continue;
   t.charge=0;for(const u of list){reveal(u);stunUp(t.side,u,b.stun)}castRite('bell',t.side,t.x,t.y,rangeOf(t))}
 }
 function bellMourn(towers){
  for(const t of towers){const k=BUILDINGS[t.kind].knell;if(!k||!built(t))continue;
-  for(const d of S.units)if(d.hp<=0&&!d.phantom&&d.kind!='skeleton'&&dist(d,t)<rangeOf(t)+d.r){t.charge=Math.min(ENERGY.max,(t.charge??k.start??0)+k.death);S.fx.push({side:t.side,x:t.x,y:t.y,tx:d.x,ty:d.y,life:.35,col:'#ffe9a0',w:3})}}
+  for(const d of S.units)if(d.hp<=0&&!d.phantom&&d.kind!='skeleton'&&dist(d,t)<rangeOf(t)+d.r){t.charge=Math.min(ENERGY.max,(t.charge??k.start??0)+k.death*leadEnergyMul(t));S.fx.push({side:t.side,x:t.x,y:t.y,tx:d.x,ty:d.y,life:.35,col:'#ffe9a0',w:3})}}
 }
 
 // 응보의 가시관: 범위 안의 지상 적 유닛 u가 우리 편(유닛, 구조물, 본부)을 공격한 직후에 부름. 빗나간 공격도 셈. 겹치지 않고 가장 가까운 한 채만 되돌려 줌. 길은 상관없음

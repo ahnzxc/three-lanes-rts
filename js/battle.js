@@ -1,5 +1,5 @@
 // u.root: 속박(움직이지 못하지만 공격과 스킬은 씀)이 남은 시간, u.rush: 전력 질주가 남은 시간, u.charge: 돌격 진형이 남은 시간
-function walk(u,goal,dt){u.face=goal;if(u.root>0&&!(u.rush>0))return;const d=dist(u,goal)||1,v=SPEED*(u.chest?CARRY.speed:u.lane===1?1:SIDE_SPEED)*(S.p[u.side].horn>0?1+MARKET_ITEMS.m_horn.speed:1)*(u.tSlow>0&&!(u.rush>0)?1-(u.tSlowRate||0):1)*(u.rush>0?SPELLS.rush.speed:1)*(u.haste>0?SPELLS.haste.rate:1)*(u.whirl>0?SPELLS.whirl.speed:1)*(u.chill>0&&!(u.rush>0)?CHILL.move:1)*(u.wither>0?SPELLS.wither.weak:1)*(oiled(u)&&!(u.miracle>0)?SPELLS.oil.slow:1)*(inBloodSea(u,false)&&!(u.rush>0)&&!(u.miracle>0)?UNITS.beast.bloodSea.slow:1)*(inBloodSea(u,true)?UNITS.beast.bloodSea.allySpeed:1)*(u.jolt>0?HIT_SLOW.move:1)*dt;u.x+=(goal.x-u.x)/d*v;u.y+=(goal.y-u.y)/d*v}
+function walk(u,goal,dt){u.face=goal;if(u.root>0&&!(u.rush>0))return;const d=dist(u,goal)||1,v=SPEED*(u.chest?CARRY.speed:u.lane===1?1:SIDE_SPEED)*(S.p[u.side].horn>0?1+MARKET_ITEMS.m_horn.speed:1)*(u.tSlow>0&&!(u.rush>0)?1-(u.tSlowRate||0):1)*(u.rush>0?SPELLS.rush.speed:1)*(u.haste>0?SPELLS.haste.rate:1)*(u.whirl>0?SPELLS.whirl.speed:1)*(u.chill>0&&!(u.rush>0)?CHILL.move:1)*(u.wither>0?SPELLS.wither.weak:1)*(oiled(u)&&!(u.miracle>0)?SPELLS.oil.slow:1)*(inBloodSea(u,false)&&!(u.rush>0)&&!(u.miracle>0)?UNITS.beast.bloodSea.slow:1)*(inBloodSea(u,true)?UNITS.beast.bloodSea.allySpeed:1)*(gnawGuardOn(u)?GNAWER.homeGuard.speed:1)*(u.jolt>0?HIT_SLOW.move:1)*dt;u.x+=(goal.x-u.x)/d*v;u.y+=(goal.y-u.y)/d*v}
 // 길을 따라 걸어갈 다음 지점. dir: 길 번호의 거리가 늘어나는 쪽이면 1, 줄어드는 쪽이면 -1. 본부 앞이면 null
 // 길 안쪽으로 치우친 유닛은 모서리에서 다음 지점이 제자리와 겹치거나 뒤쪽에 놓여 영원히 멈추므로, 충분히 떨어지고 앞쪽(그곳의 길이 뻗은 쪽)에 있을 때까지 더 앞을 봄
 function nextSpot(u,dir){
@@ -50,7 +50,7 @@ function guardStep(b,dt){
  b.aim=tg;spread(b,tg,dt);best=gapTo(b,tg);b.fighting=best<=reach;
  if(!b.fighting){stride(b,tg,best-reach+4,dt);return} // 4: 조금 밀려도 싸움이 끊기지 않게 더 다가섬
  if(b.cd>0)return;
- b.cd=st.cd;if(shot(b,tg,st.atk)&&tg.hp>0)daze(b.side,tg,'stun',st.stun);
+ b.cd=st.cd;if(shot(b,tg,st.atk)&&tg.hp>0)daze(b.side,tg,'stun',st.stun,true);
  S.fx.push({x:tg.x,y:tg.y,r:tg.r+10,life:.2,line:'#fff3b0',fill:'#fff3b066'});
 }
 // 갈등의 화성: 가장 가까운 적을 골라, 죽거나 사거리를 벗어나거나 숨을 때까지 같은 적만 공격. 광선이 이어지는 동안 b.aim이 있음(draw.js의 drawLaser)
@@ -315,7 +315,7 @@ function tributeLoot(){
 // 지휘소: 길목당 1채. 실제 30초마다 에너지(t.charge)가 차면 같은 길 최전방 아군 무리에게 상황별 주문 효과를 발동
 function commandStep(towers,dt){
  for(const b of towers){const c=BUILDINGS[b.kind].command;if(!c||!built(b)||b.numb>0)continue;
-  b.charge=Math.min(ENERGY.max,(b.charge||0)+dt*towerRate(b)*(ENERGY.max/c.every));
+  b.charge=Math.min(ENERGY.max,(b.charge||0)+dt*towerRate(b)*(ENERGY.max/c.every)*leadEnergyMul(b));
   if(b.charge<ENERGY.max-1e-6)continue;
   const L=len(b.lane),side=b.side,toS=p=>side?L-project(b.lane,p):project(b.lane,p);
   const my=S.units.filter(u=>u.side===side&&u.lane===b.lane&&u.hp>0&&!u.phantom&&!isOrb(u)&&!UNITS[u.kind].cart&&!UNITS[u.kind].tribute);
@@ -342,7 +342,7 @@ function commandStep(towers,dt){
   b.charge=0;
   if(pick==='shield'){
    const list=my.filter(u=>dist(u,spot)<=SPELLS.shield.r);
-   list.forEach(u=>{u.shield=Math.max(u.shield||0,SPELLS.shield.amount);castRite('shielded',side,u.x,u.y,u.r,u.id)});
+   list.forEach(u=>{u.shield=Math.max(u.shield||0,SPELLS.shield.amount);u.kShield=true;castRite('shielded',side,u.x,u.y,u.r,u.id)});
    S.fx.push({side,x:spot.x,y:spot.y,r:SPELLS.shield.r,life:.9,line:SPELLS.shield.line,fill:SPELLS.shield.fill});
   }else if(pick==='charge'){
    const list=my.filter(u=>dist(u,spot)<=SPELLS.charge.r);
@@ -361,12 +361,55 @@ function commandStep(towers,dt){
 // 수도 성채: 주변 지상 적에게 주기적으로 끓는 기름을 부어 피해와 둔화를 줌
 function gateBoilStep(towers,dt){
  for(const b of towers){const v=BUILDINGS[b.kind].boil;if(!v||!built(b)||b.numb>0)continue;
-  b.charge=Math.min(ENERGY.max,(b.charge||0)+dt*towerRate(b)*(ENERGY.max/v.every));
+  b.charge=Math.min(ENERGY.max,(b.charge||0)+dt*towerRate(b)*(ENERGY.max/v.every)*leadEnergyMul(b));
   if(b.charge<ENERGY.max-1e-6)continue;
   const foes=S.units.filter(u=>u.side!==b.side&&u.lane===b.lane&&u.hp>0&&!airUnit(u)&&!isOrb(u)&&!(u.veil>0)&&dist(b,u)<=v.r);
   if(!foes.length)continue;
   b.charge=0;S.fx.push({side:b.side,x:b.x,y:b.y,r:v.r,life:.6,line:'#ff9d2e',fill:'#ff7a2e44'});
   for(const u of foes){scorch(u,v.dmg,false,'fire',{k:'fire',w:1.1});if(u.hp>0&&!(u.miracle>0)){u.tSlow=Math.max(u.tSlow||0,v.slow);u.tSlowRate=Math.max(u.tSlowRate||0,1-v.rate)}}
+ }
+}
+// 납 차폐탑: 범위 내 아군 유닛·건물·자신에게 누적 강화형 주문·스킬 저항 오라(중첩 불가) 및 최대치(100) 에너지 억제
+const leadMax=t=>!!(t&&t.kind=='leadtower'&&built(t)&&!(t.numb>0)&&(t.charge||0)>=ENERGY.max-1e-6);
+const leadChance=t=>{const v=BUILDINGS.leadtower.lead;return v.base+v.bonus*(Math.min(ENERGY.max,t.charge||0)/ENERGY.max)};
+function leadCoverOf(t){
+ if(!t||t.neutral||t.base||t.side===undefined)return null;
+ const P=S.p[t.side];if(!P)return null;
+ let best=null,bestC=-1,bestD=1e9;
+ for(const b of P.towers){
+  const v=BUILDINGS[b.kind]?.lead;if(!v||!built(b)||b.numb>0)continue;
+  const d=b===t?0:dist(b,t);if(d>v.r)continue;
+  const c=b.charge||0;if(c>bestC||c===bestC&&d<bestD){best=b;bestC=c;bestD=d}
+ }
+ return best;
+}
+function leadTowerResist(t,by){
+ if(by&&by.side!==undefined&&by.side===t.side)return 0;
+ const tower=leadCoverOf(t);if(!tower)return 0;
+ const v=BUILDINGS.leadtower.lead;
+ if(Math.random()>=leadChance(tower))return 0;
+ const isUnit=!!UNITS[t.kind];
+ tower.charge=Math.min(ENERGY.max,(tower.charge||0)+(isUnit?v.gainUnit:v.gainStruct));
+ tower.leadIdle=0;
+ note(t,'저항','#c8f2ff');
+ // 금속 불꽃 이펙트(탑에서 대상으로 이어지는 짧은 차폐 선 + 금속 파편)
+ S.fx.push({id:newId(),clash:'blunt',mat:'metal',res:'hit',w:.85,a:0,to:0,side:t.side,x:t.x,y:t.y,life:.28,full:.28});
+ if(tower!==t)S.fx.push({side:t.side,x:tower.x,y:tower.y,tx:t.x,ty:t.y,life:.24,col:'#c8f2ff',w:2});
+ return v.cut;
+}
+function leadSuppressed(o){
+ if(!o||o.neutral||o.base||o.side===undefined)return false;
+ const foe=S.p[1-o.side];if(!foe)return false;
+ const r=BUILDINGS.leadtower.lead.r;
+ return foe.towers.some(b=>leadMax(b)&&dist(b,o)<=r);
+}
+const leadEnergyMul=o=>leadSuppressed(o)?1-BUILDINGS.leadtower.lead.suppress:1;
+function leadTowerStep(towers,dt){
+ const v=BUILDINGS.leadtower.lead;
+ for(const t of towers){
+  if(t.kind!='leadtower'||!built(t))continue;
+  t.leadIdle=(t.leadIdle||0)+dt;
+  if(t.leadIdle>=v.idle&&(t.charge||0)>0)t.charge=Math.max(0,t.charge-v.decay*dt);
  }
 }
 // 살아 있는 명왕신의 별똥별 범위 안에서 적 유닛이 죽을 때마다(누가 처치했든) 마나를 얻음. 명왕신이 여러 명이어도 한 번, 환영은 제외
@@ -400,7 +443,7 @@ function moonStep(towers,dt){
   if(t.full>0)t.full=Math.max(0,t.full-dt);
   if(!built(t)||t.numb>0||t.kind!='moon'&&t.as!='moon')continue;
   const P=S.p[t.side];
-  t.charge=Math.min(ENERGY.max,(t.charge??ENERGY.max)+(P.mana<=v.low?v.fast:v.rate)*dt*towerRate(t));
+  t.charge=Math.min(ENERGY.max,(t.charge??ENERGY.max)+(P.mana<=v.low?v.fast:v.rate)*dt*towerRate(t)*leadEnergyMul(t));
   if(t.charge<ENERGY.max-1e-6)continue;
   const r=rangeOf(t),foes=S.units.filter(u=>u.side!==t.side&&u.hp>0&&u.lane===t.lane&&!airUnit(u)&&!isOrb(u)&&!(u.veil>0)&&!(u.miracle>0)&&!(u.shoved>S.now)&&dist(t,u)<=r);
   if(!foes.length||foes.length<v.crowd&&!foes.some(u=>dist(t,u)<=v.near))continue;
@@ -518,8 +561,8 @@ function step(dt){
  blockWalls(towers);lowGates();keepBehind();postStep();
  for(const b of [...towers.filter(t=>gunOf(t).atk&&!t.build),S.p[0].base,S.p[1].base])shoot(b,dt);
  ringStep(towers,dt);
- if(!S.pvp)aiStep();
- faithStep(dt);genesisStep(dt);beastStep(dt);hellStep(dt);plagueStep(dt);bellStep(towers,dt);commandStep(towers,dt);gateBoilStep(towers,dt);stoneStep(dt);tideStep(dt);bombStep(towers,dt);shellStep(dt);troveStep(towers,dt);igniteStep(towers,dt);mendStep(towers,dt);buildStep(towers,dt);forestStep(dt);for(const t of towers){if(t.rot>0)t.rot-=dt;if(t.chill>0)t.chill-=dt;if(t.haste>0)t.haste-=dt}
+ if(!S.pvp)(S.advAi?aiAdvStep:aiStep)();
+ faithStep(dt);genesisStep(dt);beastStep(dt);hellStep(dt);plagueStep(dt);bellStep(towers,dt);commandStep(towers,dt);gateBoilStep(towers,dt);leadTowerStep(towers,dt);stoneStep(dt);tideStep(dt);bombStep(towers,dt);shellStep(dt);troveStep(towers,dt);igniteStep(towers,dt);mendStep(towers,dt);buildStep(towers,dt);forestStep(dt);if(typeof balLogTick==='function')balLogTick(dt);for(const P of S.p)if(P.sbWin>0)P.sbWin=Math.max(0,P.sbWin-dt);for(const u of S.units)if(u.kShield&&!(u.shield>0))u.kShield=false;for(const t of towers){if(t.rot>0)t.rot-=dt;if(t.chill>0)t.chill-=dt;if(t.haste>0)t.haste-=dt}
  enroll();spillCrew(towers);wagonStep();orbStep(dt);spyStep();airSpot();
  dropChests();
  gainStacks();questNear();starMana();siphonMana();plagueSpread();bellMourn(towers);leaveGraves();reapStep();mourn();splitGolems();emberRise();mirageBurst();thornsLeft();relicStep();unsealStep();razed(towers);

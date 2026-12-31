@@ -749,7 +749,15 @@ const royalbankParts=COL.map(c=>sculpt([[box(1.55,.22,1.35),'#b8bcc6',0,.11],[bo
 const customsParts=COL.map(c=>sculpt([[box(1.5,.2,1.25),'#8f7b62',0,.1],[box(1.22,.82,.98),'#d6c7a8',0,.61],[box(1.34,.14,1.1),c,0,1.08],[box(.38,.5,.08),'#5a3c24',0,.45,.5],[box(.5,.34,.5),'#b07a45',.62,.27,.18],[box(.34,.28,.34),GOLD_C,.62,.54,.18],[cyl(.04,.04,1.15,6),'#6f4824',-.62,.76,-.2],[box(.46,.28,.05),c,-.4,1.16,-.2]]));
 const requisitionParts=COL.map(c=>sculpt([[box(1.55,.22,1.35),'#7a6a58',0,.11],[box(1.28,.76,1.04),'#b59872',0,.6],[box(1.38,.12,1.14),c,0,1.04],[box(.58,.52,.1),'#5c3d22',0,.46,.52],[cyl(.04,.04,1.3,6),'#6f4824',.62,.85,-.22],[box(.52,.3,.05),GOLD_C,.36,1.3,-.22],[box(.38,.3,.38),'#c28e46',-.62,.28,.22]]));
 const commandpostParts=COL.map(c=>sculpt([[box(1.6,.22,1.4),'#98a0ad',0,.11],[box(1.28,.9,1.08),'#cfd6e0',0,.67],[box(1.4,.14,1.2),c,0,1.18],[cone(.92,.48,4),'#596270',0,1.48,0,Math.PI/4],[cyl(.05,.05,1.1,6),GOLD_C,0,2.05],[box(.5,.3,.05),c,.26,2.35],[box(.42,.52,.08),'#4b3a2e',0,.48,.55]]));
-const plainParts={shepherd:shepherdParts,thorncrown:thorncrownParts,bell:bellParts,smithy:smithyParts,altar:altarParts,prayer:prayerParts,school:schoolParts,supply:supplyParts,royalbank:royalbankParts,customs:customsParts,requisition:requisitionParts,commandpost:commandpostParts,engineer:engineerParts,wardstone:wardstoneParts,icespire:icespireParts,mercury:mercuryParts,workshop:workshopParts,jupiter:jupiterParts,saturn:saturnParts,uranus:uranusParts,neptune:neptuneParts,manawell:manawellParts};
+const leadtowerParts=COL.map(c=>sculpt([
+ [box(1.56,.24,1.56),'#3c434e',0,.12],[box(1.24,1.42,1.24),'#565f6d',0,.95],
+ [box(1.34,.14,1.34),'#353b45',0,.56],[box(1.34,.14,1.34),'#353b45',0,1.24],[box(1.38,.18,1.38),'#464e5b',0,1.72],
+ [box(.38,.86,.16),'#687282',0,1.02,.68],[box(.38,.86,.16),'#687282',0,1.02,-.68],[box(.16,.86,.38),'#687282',.68,1.02,0],[box(.16,.86,.38),'#687282',-.68,1.02,0],
+ [new T.TorusGeometry(.78,.065,6,16),'#232830',0,.92,0,Math.PI/2],[new T.TorusGeometry(.68,.06,6,14),'#232830',0,1.52,0,Math.PI/2],
+ [box(.94,.1,.94),c,0,1.86],[cyl(.14,.2,.46,8),'#6f7b8e',0,2.14],[ball(.18),'#9db6d6',0,2.46],
+ ...noInk([[-.48,1.36,.65],[.48,1.36,.65],[-.48,.48,.65],[.48,.48,.65],[-.48,1.36,-.65],[.48,1.36,-.65],[.65,1.36,-.48],[.65,1.36,.48],[-.65,1.36,-.48],[-.65,1.36,.48]].map(([x,y,z])=>[ball(.055),'#b8c2d0',x,y,z]))
+]));
+const plainParts={shepherd:shepherdParts,thorncrown:thorncrownParts,bell:bellParts,smithy:smithyParts,altar:altarParts,prayer:prayerParts,school:schoolParts,supply:supplyParts,royalbank:royalbankParts,customs:customsParts,requisition:requisitionParts,commandpost:commandpostParts,leadtower:leadtowerParts,engineer:engineerParts,wardstone:wardstoneParts,icespire:icespireParts,mercury:mercuryParts,workshop:workshopParts,jupiter:jupiterParts,saturn:saturnParts,uranus:uranusParts,neptune:neptuneParts,manawell:manawellParts};
 const makeSupply=(side,ghost,kind)=>{const g=new T.Group();g.add(plainParts[kind][side].clone());if(ghost)asGhost(g);blob(g,side,1.3);return g};
 const makeChest=()=>chestParts.clone();
 // 종말의 짐승 (요한계시록 13장 · 바다의 일곱 머리 짐승): 표범 몸·곰 앞발·몸통 눈알 군집·일곱 머리(중앙 아문 칼상처)·열 뿔과 열 면류관·머리 위 오파님/일곱 인장 이중 회전 고리

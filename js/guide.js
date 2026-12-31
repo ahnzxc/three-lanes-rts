@@ -15,8 +15,9 @@ const QUEST_GUIDE={},GUIDE=(()=>{
  Q('order','윗길과 가운데 거점이 모두 필요','하나라도 빼앗기면 처음부터 다시 셈');
  Q('hillking','턴이 시작되는 순간에만 확인하므로, 도중에 빼앗겼다가 되찾아도 됨','가운데 거점을 차지한 동안 턴마다 그곳에서 보병 1기가 출격',`차지한 거점(윗길 포함) 주변에서 1티어 아군 유닛의 공격 속도 +${pct(QUESTS.hillking.rally.haste)}`);
  Q('recon','설치물은 세지 않음','표시는 라운드가 끝나면 사라지고, 다음 라운드에 다시 찾으면 또 셈',`완료하면 표시된 건물이 우리에게 받는 모든 피해 +${pct(QUESTS.recon.mark)}. 주문도 포함`);
- Q('skywatch','시야에서 적 공중 유닛(빗자루·그물로 추락한 상태 포함)을 발견하면 시작됨','건물·본부·주문이 아니라 아군 유닛이 처치한 적 공중 유닛(환영 제외)만 셈',`완료하면 아군 유닛이 적 공중 유닛(포획 그물로 추락한 유닛 포함)을 공격할 때 공격 속도 +${pct(QUESTS.skywatch.haste)}`, `포획 그물의 라운드당 사용 횟수 +${QUESTS.skywatch.netBonus}회`);
- Q('harmbird','대공 경계 완료 후 자동으로 이어짐','포획 그물로 추락한 상태인 적 공중 유닛(빗자루 포함)에게 유닛·건물·본부·주문이 준 피해를 모두 셈',`완료하면 아군 유닛이 적 공중 유닛(포획 그물로 추락한 유닛 포함)을 공격할 때 적 최대 체력의 ${pct(QUESTS.harmbird.maxHp)}만큼 추가 피해`);
+ Q('skywatch','시야에서 적 공중 유닛(빗자루·그물로 추락한 상태 포함)을 발견하면 시작됨','아군 유닛과 공격 건물이 처치한 적 공중 유닛(환영 제외)을 셈',`완료하면 아군 유닛이 적 공중 유닛(포획 그물로 추락한 유닛 포함)을 공격할 때 공격 속도 +${pct(QUESTS.skywatch.haste)}`, `포획 그물의 라운드당 사용 횟수 +${QUESTS.skywatch.netBonus}회`);
+ Q('harmbird','대공 경계 완료 후 자동으로 이어짐','포획 그물로 추락한 상태인 적 공중 유닛(빗자루 포함)에게 유닛·건물·본부·주문이 준 피해를 모두 셈',`완료하면 추락한 공중 유닛 공격 시 공격 속도 +${pct(QUESTS.harmbird.haste)}, 적 공중 유닛(추락 포함) 공격 시 적 최대 체력의 ${pct(QUESTS.harmbird.maxHp)}만큼 추가 피해`);
+ Q('spellbreak','적 주문·유닛 스킬로 아군 유닛이 방해 효과나 화상에 걸리면 자동 시작(일반 기본 공격 제외)',`그 순간부터 ${QUESTS.spellbreak.window}초 안에 진영 내 모든 아군 유닛이 적 유닛에게 가한 누적 피해 합계를 셈`,`완료하면 왕국 버프 주문(전력 질주·돌격 진형·휠윈드·방패 들기) 지속 중 받는 주문·스킬 피해 ${pct(QUESTS.spellbreak.guard)} 감소`);
  Q('lonely','이어지지 않아도 되고, 길이 바뀌어도 됨. 한 턴에 1번만 셈',`일당백: 주변에 다른 아군이 없는 동안 받는 피해 ${pct(1-SOLO.guard)} 감소, 생명력 흡수 ${pct(SOLO.drain)}`,'이번 게임 동안, 한 길로 혼자 출격한 유닛마다 발동');
  Q('herocall','시골 용사의 근처에서 적이 쓰러질 때마다 스택이 쌓임','시작하기 전에 쌓은 스택도 셈',`깨어난 용사: 가까운 적 ${S.targets}명을 동시에 공격`);
  Q('holysword','순서는 상관없고, 드래곤은 누가 처치해도 됨','상자는 어느 아군이 가져와도 됨',`궁극의 용사: 공격할 때 충격파를 쏘고, 방해 효과의 시간이 ${pct(1-S.tough)} 줄어듦`);
@@ -81,6 +82,7 @@ const QUEST_GUIDE={},GUIDE=(()=>{
  tribute:['징발 기지에서 전선(최대 거점)까지 다녀오는 수레','공격하지 않으며 본부로 귀환하면 다녀온 최대 거리에 비례해 골드를 줌','상대가 파괴하면 현재까지 쌓인 보상의 일부를 약탈당함'],
  commandpost:['같은 길 최전방 아군 무리에게 상황별 주문을 자동 시전',`에너지가 가득 차면(${sec(B.commandpost.command.every)}) 최전방 아군 무리 상황을 판단해 발동`,'아군이 소수이고 근접 전투 중: 휠윈드 2회 (1기면 연속 2회)','치열한 전투 중 불리하면 방패 들기, 유리하면 돌격 진형','비전투 중 위치 사수가 아니면 전력 질주, 위치 사수 중이면 뒤쪽 아군에게 전력 질주','모든 조건에 해당되지 않으면 무작위 주문 시전 · 길목당 1채 제한'],
  greatgate:['공중 유닛까지 막는 초대형 성문',`피해를 받을 때마다 ${B.greatgate.armor} 감소`,`${sec(B.greatgate.boil.every)}마다 주변 ${B.greatgate.boil.r} 안의 지상 적에게 끓는 기름(피해 ${B.greatgate.boil.dmg}, ${sec(B.greatgate.boil.slow)}간 이동속도 -${pct(1-B.greatgate.boil.rate)})`,'진영당 1채만 건설 가능'],
+ leadtower:['두꺼운 납판으로 마력을 물리적으로 차폐하는 주문 억제 건물',`범위 ${B.leadtower.lead.r} 안의 아군 유닛·건물·자신이 적 주문·스킬 피해를 받을 때 기본 ${pct(B.leadtower.lead.base)} 확률로 '저항' 발동(피해 -${pct(B.leadtower.lead.cut)}, 물리 공격 제외)`, `저항 발동 시 충전 에너지 +${B.leadtower.lead.gainUnit}(유닛) / +${B.leadtower.lead.gainStruct}(건물·자신), 최대 ${ENERGY.max}까지 확률이 최대 +${pct(B.leadtower.lead.bonus)}(총 ${pct(B.leadtower.lead.base+B.leadtower.lead.bonus)}) 상승`, `실제 ${B.leadtower.lead.idle}초 동안 저항이 발동하지 않으면 초당 -${B.leadtower.lead.decay}씩 감소`, `충전 에너지가 ${ENERGY.max}인 동안 범위 내 적 유닛·건물의 에너지(마나) 회복량 -${pct(B.leadtower.lead.suppress)} 감소`,'진영당 2채 제한 · 다른 납 차폐탑 오라와 중첩 불가 · 주문 돌파와 합산 감소 상한 -50%'],
  engineer:['매 턴 본부의 체력을 늘림',`매 턴 시작에 본부의 체력과 최대 체력 +${B.engineer.baseHp}`,far('본부 체력 +'+more(B.engineer.baseHp)),'기지가 부서져도 늘어난 체력은 유지되고, 여러 채면 겹침'],
  school:['종자를 기사로 키움',`같은 길의 ${B.school.drill.r} 안에 있는 종자를 받아, 다음 턴에 기사로 내보냄`,'받는 수에 제한 없음'],
  smithy:['턴이 끝날 때 확률이 쌓여 아이템 완성',`매 턴 종료 시 완성 확률이 +${B.smithy.work.solo}% (장인 투입 시 +${B.smithy.work.crew}%) 쌓이고, 성공하면 장인 아이템 완성 후 0%로 초기화`,far(`턴당 증가 +${B.smithy.work.solo*OUTSKIRT.k}% (장인 투입 시 +${B.smithy.work.crew*OUTSKIRT.k}%)`),'장인 없이도 천천히 돌아가고, 정보 창에서 장인 배치를 켜거나 끌 수 있음'],
@@ -194,7 +196,7 @@ const QUEST_GUIDE={},GUIDE=(()=>{
  retreat:['아군을 뒤로 물려 지키게 함','턴마다 한 번. 본부 쪽으로 물러난 뒤 그 자리를 위치 사수로 지킴','도중에 아군 설치물이 있으면 그 뒤에 섬',`물러나는 동안 치명타를 맞을 확률 +${pct(T.retreat.crit)}`],
  muster:[`왕실 보병 ${T.muster.count}명을 받음`,`켜 둔 동안 매 턴 받는 기본 ${TURN_GOLD.join('/')}골드가 없음`,'왕실 보병이 출격한 턴에는 본부가 공격하지 못함','다시 누르면 해제'],
  // 용의 보물과 비늘갉이 보상
- gnawer:['길들인 비늘갉이를 1회 출격시킴','알이 본부에 도착하면 길들인 비늘갉이와 교역소 1회용 주문 1개를 함께 얻음','라운드 중에 누르면 윗길과 가운데 길 중 적이 본부에 가장 가까이 온 길로 나옴',`${U.gnawer.sweep.every}번째 공격마다 앞쪽 적 ${U.gnawer.sweep.most}명까지 꼬리로 휩씀`,'한 번만 나와 쓰러지면 끝'],
+ gnawer:['길들인 비늘갉이를 1회 출격시킴',`알이 본부에 도착하면 길들인 비늘갉이, 골드(${GNAWER.egg.goldBase}+턴×${GNAWER.egg.goldTurn}G, 상한 ${GNAWER.egg.goldMax}G), 교역소 1회용 주문 1개(+${pct(GNAWER.egg.extraRate)} 확률 추가 1개)를 얻음`,'라운드 중에 누르면 윗길과 가운데 길 중 적이 본부에 가장 가까이 온 길로 나옴',`첫 거점에 닿기 전까지 본부 수비 버프: 받는 피해 -${pct(1-GNAWER.homeGuard.dmg)}, 공격력 +${pct(GNAWER.homeGuard.atk-1)}, 이동 속도 +${pct(GNAWER.homeGuard.speed-1)}`,`${U.gnawer.sweep.every}번째 공격마다 앞쪽 적 ${U.gnawer.sweep.most}명까지 꼬리로 휩씀`,'한 번만 나와 쓰러지면 끝'],
  dEye:['본부가 넓은 범위의 적을 한꺼번에 공격',`${sec(C.dEye.time)} 동안 본부가 공격할 때마다 거리 ${C.dEye.r} 안의 모든 적이 맞음`,'길은 상관없고, 적마다 명중과 피해를 따로 굴림','남은 시간은 다음 라운드로 이어짐','용의 보물 사용 시 다음 턴까지 다른 용의 보물 사용 불가'],
  dFear:['모든 적 유닛이 달아나고 약해짐',`${sec(C.dFear.flee)} 동안 싸우지 못하고 자기 본부 쪽으로 달아남`,`그 뒤 ${sec(C.dFear.time)} 동안 공격력 ${pct(1-C.dFear.weak)} 감소`,'용의 보물 사용 시 다음 턴까지 다른 용의 보물 사용 불가'],
  dMolt:['부서진 건물을 되살리고 다친 건물을 수리',`이번 라운드에 부서진 건물과 설치물 중 비싼 것부터 ${C.dMolt.count}개까지 체력 ${pct(C.dMolt.hp)}로 부활`,`남은 수만큼 살아 있는 다친 아군 건물의 체력을 ${pct(C.dMolt.repair)} 수리`,'용의 보물 사용 시 다음 턴까지 다른 용의 보물 사용 불가'],
