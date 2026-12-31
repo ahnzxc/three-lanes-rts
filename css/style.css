@@ -162,6 +162,7 @@ button.down .tip,.tier .down .tip,#tray .down .tip{bottom:auto;top:calc(100% + 6
 #tray .mp{position:absolute;right:2px;bottom:1px;font-size:11px;font-weight:700;color:#8fc8ff;text-shadow:0 0 3px #000,0 0 3px #000}
 #tray .left{position:absolute;right:3px;bottom:1px;font-size:12px;font-weight:700;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000}
 #tray .left.none{color:#ff7b7b}
+#tray svg.azure{position:absolute;left:1px;bottom:1px;width:13px;height:13px;margin:0;filter:drop-shadow(0 0 2px #000)}
 #tray .mp.over{color:#ff9d5c}
 /* 세력의 고유 자원(신앙심, 마나, 금기 죄악): 대기 칸 바로 위 */ #pool{display:flex;flex-direction:column;gap:4px;margin-top:6px;padding:3px 12px 3px 8px;border:2px solid #3d7ee0;border-radius:10px;background:linear-gradient(90deg,#1c3a6e,#1d222b)}
 #pool:empty{display:none} #pool .prow{display:flex;align-items:center;gap:10px;width:100%} #pool.faith{border-color:#c9a03a;background:linear-gradient(90deg,#5a4517,#1d222b)} #pool.ready{box-shadow:0 0 12px #f2c14e} #pool.sin{border-color:#6e1028;background:linear-gradient(90deg,#090309,#1c0814 55%,#140b12)} #pool.sin.cready{border-color:#e01e48;box-shadow:0 0 16px #c81038aa,inset 0 0 12px #5a061c} #pool svg{flex:0 0 38px;width:38px;height:38px} #pool .what{font-weight:700;color:#fff} #pool.sin .what{color:#f5cad4} #pool .amount{min-width:92px;font-size:26px;font-weight:800;line-height:1;color:#8fd0ff;white-space:nowrap} #pool.faith .amount{color:#ffe08a} #pool.sin .amount{color:#ff4a68;text-shadow:0 0 8px #7a0a24} #pool.sin.cready .amount{color:#ff8fa3;text-shadow:0 0 10px #ff2448} #pool .amount small{font-size:14px;color:#aab4c3} #pool .side{flex:1;min-width:0;font-size:12px;line-height:1.3;color:#d3dae5} #pool .gauge{height:9px;margin-bottom:3px;border-radius:5px;background:#0d1016;overflow:hidden} #pool.sin .gauge{background:#060208;border:1px solid #3a0b1a} #pool .gauge i{display:block;height:100%;background:#4da3ff} #pool.faith .gauge i{background:#f2c14e} #pool.sin .gauge i{background:linear-gradient(90deg,#2a0514,#8e0d2c 55%,#e82048)} #miracles button.forbid{border-color:#7a102a;background:linear-gradient(180deg,#1a0610,#0b0309)} #miracles button.forbid[aria-disabled=false]{border-color:#e01e48;box-shadow:0 0 12px #d81840aa} #app:has(#pool:not(:empty)) #view{width:min(100%,max(340px,calc(100vh - 444px)))}
@@ -178,6 +179,8 @@ button.down .tip,.tier .down .tip,#tray .down .tip{bottom:auto;top:calc(100% + 6
 #omen svg{width:clamp(38px,4.5vw,60px);height:clamp(38px,4.5vw,60px);filter:drop-shadow(0 0 14px var(--glow))}
 #omen small{font-size:clamp(13px,1.5vw,18px);font-weight:700;color:#ffe9c0;text-shadow:0 0 4px #000,0 1px 3px #000}
 #omen b{font-size:clamp(28px,5vw,64px);line-height:1.15;font-weight:900;color:#fff3b0;text-shadow:0 0 24px var(--glow),0 0 6px var(--glow),0 0 5px #000,0 3px 4px #000}
+#omen.wake{--glow:#3f8dff}#omen.wake b{font-size:clamp(24px,3.4vw,44px);color:#e2f4ff}
+@media not all and (min-width:900px) and (min-height:500px){.learning #omen.wake{top:auto;bottom:22%}}
 #omen.warn b{font-size:clamp(20px,3vw,36px)}
 #omen span{font-size:clamp(13px,1.5vw,18px);color:#fff;text-shadow:0 0 4px #000,0 1px 3px #000}
 @keyframes omen{0%{opacity:0;transform:scale(1.35)}9%{opacity:1;transform:none}82%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-14px)}}
@@ -232,12 +235,194 @@ button.down .tip,.tier .down .tip,#tray .down .tip{bottom:auto;top:calc(100% + 6
 #trove.small small{color:#aab4c3;font-size:inherit}
 #trove.small .swap{color:#f2c14e;font-weight:700}
 @media (prefers-reduced-motion:reduce){#trove .deal{animation:none}}
+@media not all and (min-width:900px) and (min-height:500px){.learning #trove{top:auto;bottom:4px}} /* 휴대폰의 튜토리얼: 위쪽의 안내 글과 겹치지 않게 지도 아래쪽에 */
 /* 성국의 계시 화면: 준비 시간에 뜨는 카드 3장 */
-#vows{position:fixed;inset:0;z-index:9;display:none;place-content:safe center;justify-items:center;gap:16px;padding:20px 14px;overflow:auto;background:radial-gradient(ellipse at 50% 0,#6b5420cc,#0b0e14e8 60%)}
-#vows.study{background:radial-gradient(ellipse at 50% 0,#4b2f8fcc,#0b0e14e8 60%)}
-#vows.study #vowTitle{color:#e6dcff;text-shadow:0 0 22px #b48cffaa,0 2px 3px #000}
-#vowTitle{max-width:1000px;font-size:clamp(22px,3.4vw,42px);line-height:1.25;text-align:center;word-break:keep-all;color:#fff3b0;text-shadow:0 0 22px #f2c14eaa,0 2px 3px #000}
-#vowInfo{color:#d3dae5;font-size:15px;text-align:center}
+#vows:not(.court){position:fixed;inset:0;z-index:9;display:none;place-content:safe center;justify-items:center;gap:16px;padding:20px 14px;overflow:auto;background:radial-gradient(ellipse at 50% 0,#6b5420cc,#0b0e14e8 60%)}
+#vows.study:not(.court){background:radial-gradient(ellipse at 50% 0,#4b2f8fcc,#0b0e14e8 60%)}
+#vows.study:not(.court) #vowTitle{color:#e6dcff;text-shadow:0 0 22px #b48cffaa,0 2px 3px #000}
+#vows:not(.court) #vowTitle{max-width:1000px;font-size:clamp(22px,3.4vw,42px);line-height:1.25;text-align:center;word-break:keep-all;color:#fff3b0;text-shadow:0 0 22px #f2c14eaa,0 2px 3px #000}
+#vows:not(.court) #vowInfo{color:#d3dae5;font-size:15px;text-align:center}
+/* 왕국 칙령 화면 (.court) — concept/edict.html 시안 */
+#vows.court,.court{--gold:#d9b25f;--ink:#33210f;--title:"Edict Title","Nanum Myeongjo","AppleMyungjo","Batang","바탕",serif;--text:"Edict Text","Nanum Myeongjo","AppleMyungjo","Batang","바탕",serif;
+  position:fixed;inset:0;z-index:9;overflow:hidden auto;box-sizing:border-box;padding:14px 20px 8px;display:flex;flex-direction:column;align-items:center;color:#f2e2bd;font:15px/1.5 var(--text);word-break:keep-all;
+  background:#2b190e}
+.court *{box-sizing:border-box}
+.court .desk{position:fixed;inset:0;pointer-events:none;overflow:hidden;
+  background:
+   radial-gradient(ellipse 46% 60% at 3% 12%,rgba(255,176,74,.38),transparent 70%),
+   radial-gradient(ellipse 46% 60% at 97% 12%,rgba(255,176,74,.38),transparent 70%),
+   radial-gradient(ellipse 90% 90% at 50% 45%,transparent 45%,rgba(10,5,2,.72)),
+   repeating-linear-gradient(0deg,rgba(0,0,0,.42) 0 2px,transparent 2px 118px),
+   repeating-linear-gradient(1deg,rgba(255,205,140,.035) 0 2px,transparent 2px 9px),
+   linear-gradient(#4a2c18,#321c0e)}
+.court .runner{position:absolute;left:0;right:0;top:50%;height:300px;margin-top:-120px;
+  background:linear-gradient(#6d1620,#8a1e2a 50%,#651420);border:solid #b98d3e;border-width:3px 0;box-shadow:inset 0 9px 0 #6d1620,inset 0 11px 0 #b98d3e88,inset 0 -9px 0 #651420,inset 0 -11px 0 #b98d3e88,0 8px 22px #0009}
+.court .map{position:absolute;left:50%;top:0;width:1100px;height:230px;margin-left:-550px;opacity:.17}
+.court>:not(.desk){position:relative}
+.court header{text-align:center;margin-bottom:18px}
+.court .crown{width:44px;height:30px;display:block;margin:0 auto 2px}
+.court h1{margin:0;font:400 37px/1.2 var(--title);color:#f3d58c;text-shadow:0 2px 6px #000b}
+.court header p{margin:4px 0 0;color:#e6d0a4;text-shadow:0 1px 3px #000}
+.court .deeds{display:grid;grid-template-columns:repeat(3,minmax(0,330px));gap:26px;align-items:stretch;justify-content:center;width:100%}
+.court .deed{--c:#8d1f2b;position:relative;display:flex;flex-direction:column;color:var(--ink);isolation:isolate;transition:transform .18s ease-out}
+.court .deed::before{content:"";position:absolute;inset:8px 2px;z-index:-1;box-shadow:0 10px 22px #000c}.court .deed.rolled::before{display:none}
+.court .deed.hold{--c:#335672}.court .deed.thrive{--c:#3d6632}
+.court .rod{flex:none;height:16px;margin:0 -7px;border-radius:8px;z-index:1;background:linear-gradient(#fbeecb,#dcc088 45%,#8f6c38)}
+.court .rod::before,.court .rod::after{content:"";position:absolute;width:7px;height:20px;margin-top:-2px;border-radius:3px;background:linear-gradient(#f3d58c,#8a6424)}
+.court .rod::before{left:-13px}.court .rod::after{right:-13px}
+.court .sheet{position:relative;flex:1;display:flex;flex-direction:column;overflow:hidden;margin:-4px 0;padding:20px 20px 18px;
+  background:radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(122,80,30,.3)),linear-gradient(100deg,#ecd9ab,#f6e9c8 35%,#efdcb1 75%,#e4cd99)}
+.court .head{text-align:center;border-bottom:3px double var(--c);padding-bottom:10px}
+.court .arms{color:var(--c);overflow:visible;width:70px;height:78px;display:block;margin:0 auto 6px}
+.court h2{margin:0;font:400 29px/1.2 var(--title);color:var(--c)}
+.court .creed{margin:3px 0 0;font:400 15px/1.45 var(--text);color:#4a3519}
+.court dl{margin:12px 0 0;flex:1}
+.court dt{font:400 16px/1.35 var(--title);color:var(--c)}
+.court dd{margin:0 0 10px;line-height:1.5}
+.court dd b{font-weight:700}
+.court dd small{display:block;font-size:13.5px;color:#4f3a20}
+.court .foot{position:relative;min-height:66px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-top:1px solid #a98650;padding-top:12px;gap:6px}
+.court .foot.sealed-row{flex-direction:row;gap:0}
+.court .prev{font-size:12.5px;color:#5a4124}
+.court button{font:700 16px/1.2 var(--text);cursor:pointer;border-radius:4px;min-height:44px;padding:0 24px}
+.court button:focus-visible{outline:3px solid #ffd873;outline-offset:2px}
+.court .go{width:100%;color:#fff3d6;background:var(--c);border:1px solid #2a150a;box-shadow:inset 0 0 0 2px #e8c77a99,0 2px 4px #0005}
+.court .go:hover:not(:disabled){filter:brightness(1.18)}
+.court .go:disabled{opacity:.5;cursor:default}
+.court .seal{display:none;width:84px;height:84px;margin:-8px 0;flex:none}
+.court .note{display:none;margin-left:10px;font-size:14px;line-height:1.4}
+.court .note b{display:block;font:400 19px/1.25 var(--title);color:var(--c)}
+@media(hover:hover){
+ .court .deed:not(.sealed):not(.rolled):hover{transform:perspective(900px) translateY(-9px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));z-index:1}
+ .court .deed:not(.sealed):not(.rolled):hover::before{box-shadow:0 22px 34px #000c,0 0 34px color-mix(in srgb,var(--c) 70%,#ffcf7a)}
+ .court .sheet::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(circle 190px at var(--mx,50%) var(--my,50%),#fff8dccc,transparent)}
+ .court .deed:not(.sealed):not(.rolled):hover .sheet::after{opacity:.6}
+}
+.court .sealed .go,.court .sealed .prev{display:none}.court .sealed .seal,.court .sealed .note{display:block}
+/* 늘 이어지는 움직임: 촛불, 불티, 지도 위의 진군로, 왕관의 반짝임, 문장 */
+.court .candle{position:absolute;left:-14%;top:-22%;width:56%;height:84%;background:radial-gradient(closest-side,rgba(255,182,84,.34),transparent);animation:ct-candle 3.7s infinite}
+.court .candle.r{left:auto;right:-14%;animation-duration:4.9s;animation-delay:-2s}
+@keyframes ct-candle{0%,100%{opacity:.75}12%{opacity:1}20%{opacity:.6}31%{opacity:.95}47%{opacity:.7}55%{opacity:1;transform:scale(1.04)}70%{opacity:.62}84%{opacity:.98}}
+.court .route{animation:ct-route 1.6s linear infinite}
+@keyframes ct-route{to{stroke-dashoffset:-16}}
+.court .motes i{position:absolute;bottom:-10px;width:var(--z);height:var(--z);border-radius:50%;background:#ffc670;box-shadow:0 0 7px 1px #ff9d3c;opacity:0;animation:ct-mote var(--d) var(--w) linear infinite}
+@keyframes ct-mote{0%{transform:none;opacity:0}12%{opacity:.85}60%{opacity:.5}100%{transform:translate(var(--x),-88vh);opacity:0}}
+.court .crownbox{position:relative;width:max-content;margin:0 auto}
+.court .crownbox::after{content:"";position:absolute;left:50%;top:-7px;width:18px;height:18px;margin-left:-9px;background:radial-gradient(closest-side,#fff,transparent 70%),conic-gradient(#fff,#fff);clip-path:polygon(50% 0,56% 44%,100% 50%,56% 56%,50% 100%,44% 56%,0 50%,44% 44%);animation:ct-glint 4.5s 1.4s infinite backwards}
+@keyframes ct-glint{0%,100%,22%{transform:scale(0)}10%{transform:scale(1.25) rotate(70deg)}}
+.court .arms g,.court .arms path{transform-box:view-box}
+.court .arms .sw{transform-origin:35px 40px}.court .arms .spark,.court .arms .ward{transform-origin:35px 38px;opacity:0}.court .arms .keep{transform-origin:35px 53px}.court .arms .crop{transform-origin:35px 58px}
+.court .march .sw.a{animation:ct-swa 5.4s 1.8s infinite}.court .march .sw.b{animation:ct-swb 5.4s 1.8s infinite}.court .march .spark{animation:ct-spark 5.4s 1.8s infinite}
+.court .hold .keep{animation:ct-keep 5.4s 3.6s infinite}.court .hold .ward{animation:ct-ward 5.4s 3.6s infinite}
+.court .thrive .crop{animation:ct-crop 5.4s infinite}.court .thrive .coin{animation:ct-coin 5.4s 5.4s infinite}.court .thrive .coin:nth-child(2){animation-delay:5.5s}.court .thrive .coin:nth-child(3){animation-delay:5.6s}
+@keyframes ct-swa{0%,22%,100%{transform:none}8%{transform:rotate(-17deg)}12%{transform:rotate(5deg)}}
+@keyframes ct-swb{0%,22%,100%{transform:none}8%{transform:rotate(17deg)}12%{transform:rotate(-5deg)}}
+@keyframes ct-spark{0%,11%,24%,100%{opacity:0;transform:scale(.2)}13%{opacity:1;transform:scale(.85)}20%{opacity:0;transform:scale(1.15) rotate(20deg)}}
+@keyframes ct-keep{0%,20%,100%{transform:none}5%{transform:scale(1.06,.93)}11%{transform:scale(.97,1.06)}}
+@keyframes ct-ward{0%,7%{opacity:0;transform:none}10%{opacity:1}26%,100%{opacity:0;transform:scale(1.4)}}
+@keyframes ct-crop{0%,50%,100%{transform:none}14%{transform:rotate(5deg)}30%{transform:rotate(-5deg)}66%{transform:rotate(3deg)}82%{transform:rotate(-3deg)}}
+@keyframes ct-coin{0%,16%,100%{transform:none}7%{transform:translateY(-9px) scaleX(.35)}}
+@media(hover:hover){.court .deed:hover .arms *{animation-duration:1.5s;animation-delay:0s}}
+/* 등장: 깔개가 펴지고 왕관이 내려온 뒤, 두루마리가 차례로 펼쳐지며 글이 떠오름 (--i 순서, --h 문서의 높이는 vows.js) */
+.court.enter .runner{animation:ct-runner .6s cubic-bezier(.2,.8,.3,1) backwards}
+@keyframes ct-runner{from{transform:scaleX(0)}}
+.court.enter .crownbox{animation:ct-drop .55s .1s cubic-bezier(.3,1.5,.5,1) backwards}
+@keyframes ct-drop{from{transform:translateY(-46px) rotate(-14deg);opacity:0}}
+.court.enter h1{animation:ct-title .7s .2s cubic-bezier(.2,.8,.3,1) backwards}
+@keyframes ct-title{from{opacity:0;letter-spacing:.35em}}
+.court.enter header p,.court.enter nav{animation:ct-ink .5s .6s backwards}
+.court .unfurl{--t:calc(var(--i)*.14s + .15s)}
+.court .unfurl::before{animation:ct-ink .4s calc(var(--t) + .5s) backwards}
+.court .unfurl .rod:first-child{animation:ct-lay .35s var(--t) backwards}
+.court .unfurl .sheet{animation:ct-open .7s calc(var(--t) + .12s) cubic-bezier(.3,.9,.35,1) backwards}
+.court .unfurl .sheet+.rod{animation:ct-rod .7s calc(var(--t) + .12s) cubic-bezier(.3,.9,.35,1) backwards}
+@keyframes ct-lay{from{opacity:0;transform:translateY(-26px) scale(1.06)}}
+@keyframes ct-open{from{clip-path:inset(0 -8px 100%)}to{clip-path:inset(0 -8px 0)}}
+@keyframes ct-rod{from{transform:translateY(calc(var(--h)*-1))}}
+.court .unfurl .arms{animation:ct-pop .5s calc(var(--t) + .3s) cubic-bezier(.3,1.7,.5,1) backwards}
+@keyframes ct-pop{from{transform:scale(0) rotate(-30deg)}}
+.court .unfurl :is(h2,.creed,dt,dd,.foot){animation:ct-ink .45s calc(var(--t) + .45s) backwards}
+.court .unfurl dl>:nth-child(n+3){animation-delay:calc(var(--t) + .55s)}.court .unfurl dl>:nth-child(n+5){animation-delay:calc(var(--t) + .65s)}.court .unfurl .foot{animation-delay:calc(var(--t) + .78s)}
+@keyframes ct-ink{from{opacity:0;transform:translateY(7px)}}
+/* 선포: 도장이 떨어져(.3초) 밀랍이 튀고 탁자가 울린 뒤, 나머지 문서가 말림 */
+.court .stamp .seal{animation:ct-stamp .42s cubic-bezier(.3,0,.6,1) both}
+.court .stamp{animation:ct-thud .3s .29s}
+.court .stamp .note{animation:ct-ink .45s .55s backwards}
+.court.declare .deeds{animation:ct-shake .32s .3s}
+@keyframes ct-shake{20%{transform:translate(-5px,3px)}45%{transform:translate(4px,-2px)}70%{transform:translate(-2px,1px)}}
+.court .desk::after{content:"";position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at 50% 55%,var(--glow,#ffcf7a),transparent 70%)}
+.court.declare .desk::after{animation:ct-flash 1.2s .3s}
+@keyframes ct-flash{12%{opacity:.6}}
+.court .wax{position:absolute;width:0;height:0;pointer-events:none}
+.court .wax i{position:absolute;width:var(--z);height:var(--z);margin:calc(var(--z)*-.5);border-radius:50%;background:#a51b28;box-shadow:inset -1px -1px 2px #650b14;opacity:0;animation:ct-wax .55s .3s cubic-bezier(.1,.7,.3,1)}
+@keyframes ct-wax{0%{opacity:1;transform:scale(1.3)}70%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(.5)}}
+.court .wax b{position:absolute;width:90px;height:90px;margin:-45px;border-radius:50%;border:5px solid #ffd873;opacity:0;animation:ct-ring .6s .3s ease-out}
+@keyframes ct-ring{0%{opacity:1;transform:scale(.6)}100%{opacity:0;transform:scale(2.3)}}
+.court.declare .rolled{animation:ct-dim .5s .42s backwards}.court.declare .rolled .tag{animation:ct-ink .4s .8s backwards}
+@keyframes ct-dim{from{opacity:1}}
+.court button{transition:filter .15s,background .15s,transform .08s}.court button:active:not(:disabled){transform:scale(.97)}
+@keyframes ct-stamp{0%{transform:scale(2.6) rotate(-16deg);opacity:0}70%{transform:scale(.93);opacity:1}100%{transform:none}}
+@keyframes ct-thud{35%{transform:translateY(7px) scale(.985)}70%{transform:translateY(-2px)}}
+.court .deed.rolled{align-self:start;opacity:.72}
+.court .rolled .sheet{flex:none;min-height:0;max-height:0;padding-top:0;padding-bottom:0;margin:-3px 0}
+.court.declare .rolled .sheet{animation:ct-roll .5s .42s ease-in-out backwards}
+@keyframes ct-roll{from{max-height:var(--full,480px);min-height:var(--full,0);padding:20px 20px 18px}}
+.court .rolled .tag{display:block}
+.court .tag{display:none;text-align:center;margin-top:8px;font:400 16px var(--title);color:#e6d0a4}
+.court nav{margin-top:12px;display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.court nav button{color:#f2e2bd;background:#2a170ce0;border:1px solid #b98d3e}
+.court nav button:hover{background:#47290f}
+@media(max-width:820px){
+ .court{padding:12px 16px 20px;font-size:14px}
+ .court h1{font-size:27px}.court .crown{width:32px;height:22px}.court header{margin-bottom:12px}
+ .court .runner{top:0;bottom:0;height:auto;margin:0 24px;border-width:0 3px;box-shadow:none}
+ .court .deeds{grid-template-columns:minmax(0,440px);gap:12px}
+ .court .rod{height:12px}.court .rod::before,.court .rod::after{height:16px}
+ .court .sheet{padding:12px 14px 12px}
+ .court .head{display:grid;grid-template-columns:42px 1fr;column-gap:10px;text-align:left;align-items:center;padding-bottom:6px}
+ .court .arms{width:42px;height:47px;margin:0;grid-row:1/3}
+ .court h2{font-size:23px;align-self:end}.court .creed{font-size:13px;margin:0;align-self:start}
+ .court dl{margin-top:8px;display:grid;grid-template-columns:62px 1fr;row-gap:5px}
+ .court dt{font-size:14.5px;line-height:1.45}.court dd{margin:0}
+ .court .foot{min-height:0;padding-top:8px;margin-top:8px}
+ .court .seal{width:64px;height:64px;margin:-4px 0}
+}
+/* 넓은 화면: 위쪽 정보 줄, 왼쪽 칙령 창(--side), 아래쪽 조작 창·구매 창·미니맵을 가리지 않는 빈 곳을 위아래로 채우는 판(--ph 높이, --f 글자) */
+@media (min-width:900px) and (min-height:500px){
+ #vows.court{--side:250px;--w:max(min(1240px,100vw - var(--side) - 30px),min(860px,100vw - 60px));--ph:clamp(380px,100vh - 384px,780px);--f:clamp(14px,var(--ph)*.029,16.5px);
+  inset:80px auto auto max(min(var(--side),100vw - var(--w) - 30px),calc((100vw - var(--w))/2));width:var(--w);min-height:var(--ph);padding:0;overflow:visible;background:none}
+ .learning #vows.court{--side:300px;padding-bottom:0}
+ .court .desk{position:absolute;inset:-12px -14px -14px;border-radius:12px;border:1px solid #b98a45;box-shadow:0 0 0 3px #1d1009,0 10px 28px #0009}
+ .court .runner{top:26%;height:52%;margin:0}
+ .court .deeds{flex:1;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;padding:0 12px}
+ .court .sheet{font-size:var(--f)}.court dd small{font-size:.9em}
+ .court header{margin-bottom:12px}
+ body:has(#vows.court) #coach.cards{left:10px;top:80px;bottom:auto;width:270px;transform:none}
+}
+/* 세로가 넉넉하지 않으면 제목과 버튼을 한 줄에, 문서는 낮게 */
+@media (min-width:900px) and (max-width:1559px) and (min-height:500px) and (max-height:1069px),(min-width:1560px) and (min-height:500px) and (max-height:919px){
+ .court header{display:flex;align-items:center;gap:10px;align-self:stretch;min-height:40px;margin:0 0 10px;padding:0 270px 0 16px;text-align:left}
+ .court .crownbox{margin:0;flex:none}.court .crown{width:34px;height:24px;margin:0}
+ .court h1{font-size:27px;white-space:nowrap}.court header p{margin:4px 0 0;font-size:13.5px;line-height:1.35}
+ .court>nav:not(.desk){position:absolute;right:14px;top:1px;margin:0;gap:8px;flex-wrap:nowrap}
+ .court nav button{min-height:36px;padding:0 14px;font-size:14px;white-space:nowrap}
+ .court .rod{height:13px}.court .rod::before,.court .rod::after{height:17px}
+ .court .sheet{padding:calc(var(--ph)*.032) 16px}
+ .court .head{display:grid;grid-template-columns:3.4em 1fr;column-gap:11px;text-align:left;align-items:center;padding-bottom:calc(var(--ph)*.018)}
+ .court .arms{width:3.4em;height:3.8em;margin:0;grid-row:1/3}
+ .court h2{font-size:1.7em;align-self:end}.court .creed{font-size:.9em;line-height:1.3;margin:0;align-self:start}
+ .court dl{margin-top:calc(var(--ph)*.024);display:grid;grid-template-columns:4.5em 1fr;row-gap:calc(var(--ph)*.05 - 13px);align-content:start}
+ .court dt{font-size:1.03em;line-height:1.45}.court dd{margin:0;line-height:1.42}.court dd small{line-height:1.38}
+ .court .foot{min-height:52px;padding-top:calc(var(--ph)*.022);margin-top:8px}
+ .court .foot button{min-height:calc(var(--ph)*.03 + 28px)}
+ .court .seal{width:62px;height:62px;margin:-6px 0}.court .note{font-size:13px;line-height:1.3}.court .note b{font-size:17px}
+}
+/* 가로가 넉넉하면 화면 한가운데에: 왼쪽 칙령 창만큼 오른쪽도 비움. 구매 창은 덮어도 되므로(사용자가 정함) 조작 창 바로 위까지 내려옴 */
+@media (min-width:1560px) and (min-height:500px){
+ #vows.court{--w:min(1420px,100vw - var(--side)*2);--ph:clamp(380px,100vh - 222px,780px);--f:clamp(14px,var(--ph)*.024,17px);left:calc((100vw - var(--w))/2)}
+ .court header{justify-content:center;align-self:center;padding:0 200px}
+}
+@media(prefers-reduced-motion:reduce){.court *,.court ::before,.court ::after{animation:none!important;transition:none!important}.court .motes,.court .wax,.court .crownbox::after{display:none}}
 #vowCards{display:flex;gap:clamp(10px,1.6vw,22px);justify-content:center;align-items:stretch;max-width:100%}
 #vowCards>div{display:flex;flex-direction:column;align-items:center;gap:12px;flex:0 1 270px;min-width:0}
 #vowCards .deal{animation:deal .5s calc(var(--i)*.13s) backwards cubic-bezier(.2,.8,.3,1.1)}
@@ -280,6 +465,9 @@ button.down .tip,.tier .down .tip,#tray .down .tip{bottom:auto;top:calc(100% + 6
 #nations button{display:flex;flex-direction:column;align-items:center;gap:8px;width:250px;padding:18px 16px;border-color:#3a4352;border-radius:12px;color:#aab4c3;word-break:keep-all}
 #nations button:hover,#nations button:focus-visible{border-color:#f2c14e;background:#343d4b;outline:none}
 #nations:empty{display:none}
+.facRow{flex-basis:100%;display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:8px}
+.facRow h2{margin:0;font-size:16px;color:#f2c14e;letter-spacing:.02em}
+.facRow>div{display:flex;flex-wrap:wrap;gap:14px;justify-content:center}
 #menuNote:empty{display:none}
 #menuNote{max-width:420px;text-align:center;color:#aab4c3;word-break:keep-all;white-space:pre-line;user-select:text;-webkit-user-select:text}
 #menuRoom{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
@@ -295,7 +483,14 @@ button.down .tip,.tier .down .tip,#tray .down .tip{bottom:auto;top:calc(100% + 6
 #coach div{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
 #coach button{padding:4px 14px}
 #coach .go{border-color:#f2c14e;font-weight:700}
-.learning #quests,.learning #foeBox{display:none}
+.learning:not(.questing) #quests,.learning #foeBox{display:none}
+/* 왕국 장의 칙령 실습: 칙령 창과 안내 글이 겹치지 않게 하고, 쓸 수 없는 '칙령 고르기'는 숨김 */
+.questing #quests{top:130px;max-height:calc(100% - 136px)}
+.questing #quests [data-cards]{display:none}
+/* 세력 장의 고르기 화면: 안내 글은 화면 맨 아래에 겹쳐 보이고, 닫기 버튼은 숨김(고르거나 '다음'을 눌러 넘어감) */
+#coach.cards{z-index:10;left:50%;top:auto;bottom:10px;width:min(440px,calc(100vw - 16px));transform:translateX(-50%)}
+.learning #vows{padding-bottom:150px}
+.learning #vowClose,.learning [data-court-close]{display:none}
 .point{outline:3px solid #f2c14e;outline-offset:2px;animation:point 1s infinite alternate}
 @keyframes point{to{outline-color:#f2c14e33}}
 @media (prefers-reduced-motion:reduce){.point{animation:none}}
@@ -404,6 +599,8 @@ button.down .tip,.tier .down .tip,#tray .down .tip{bottom:auto;top:calc(100% + 6
  #trove [data-trove]{padding:8px}
  #trove [data-trove] svg{width:44px;height:44px}
  #coach{left:10px;top:80px;width:270px;transform:none}
+ .questing #coach{left:240px}
+ .questing #quests{top:80px;max-height:calc(100% - 190px)}
  #chat{top:auto;bottom:310px;width:280px}
  #warn{left:50%;right:auto;top:76px;transform:translateX(-50%);font-size:14px}
  #foeBox{right:10px;top:10px;bottom:auto;width:240px;flex-direction:column;font-size:13px}

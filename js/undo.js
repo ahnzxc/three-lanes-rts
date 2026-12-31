@@ -7,8 +7,10 @@ const holderOf=(P,i)=>P.roster.find(u=>(u.items||[]).includes(i)); // 이 아이
 function logTrade(P,e){P.undo.push({id:++undoId,...e});if(P.undo.length>60)P.undo.shift()}
 // 사람의 구매
 function tradeBuy(side,k){
+ if(!side&&typeof tutorCanBuy=='function'&&!tutorCanBuy(k))return false;
  const P=S.p[side],gold=P.gold,had=Object.keys(P.quests),paid=P.spellPaid[k],cast=SPELLS[k]&&SPELLS[k].uses&&!SPELLS[k].recharge&&S.phase=='round'?[P.casts[k]]:null;
  if(!recruit(side,k))return false;
+ if(!side&&typeof tutorBought=='function')tutorBought(k);
  logTrade(P,{buy:true,kind:k,gold:gold-P.gold,o:SPELLS[k]?null:P[tradeList(P,{kind:k})].at(-1),had,paid,cast});return true;
 }
 // 라운드 중에 비운 자리가 위험한지. 팔았다가 되돌려서 공격이나 주문을 피하지 못하게, 한순간이라도 위험하면 되돌릴 수 없음
@@ -40,6 +42,7 @@ function undoNo(side,e){
 const undoView=side=>{const e=undoTop(side);return e?{id:e.id,kind:e.kind,buy:!!e.buy,gold:e.gold,no:undoNo(side,e)}:null};
 // id: 버튼에 보이던 거래. 그사이 바뀌었으면 아무것도 하지 않음
 function undoTrade(side,id){
+ if(typeof tutorOff=='function'&&tutorOff('trade')&&!tutorStep()?.allowUndo){tell(side,'지금은 되돌릴 수 없어요.');return false}
  const P=S.p[side],e=undoTop(side);if(!e||e.id!==id)return false;
  const no=undoNo(side,e);if(no){tell(side,no);return false}
  P.undo.pop();P.gold+=e.buy?e.gold:-e.gold;(e.buy?unbuy:unsell)(side,P,e);
@@ -54,6 +57,8 @@ function unbuy(side,P,e){
  else P.towers=P.towers.filter(t=>t!==o&&t!==o.ward);
  // 이것을 배치해서 저절로 나타난 퀘스트도 함께 사라짐. 필요한 것을 다른 것이 채우고 있으면 남음
  for(const id of Object.keys(P.quests)){const{needs}=QUESTS[id];if(needs&&!e.had.includes(id)&&!P.quests[id].done&&![...P.roster,...P.towers].some(t=>t.lane!==null&&needs.includes(t.kind)))delete P.quests[id]}
+ // 성국 '수난의 시대': 서약하기 전에 건물을 되돌려 2채보다 적어지면 퀘스트도 사라짐. 서약한 뒤에는 남음
+ if(P.oath===0&&P.oathOpen&&!P.quests.passion&&holyTowerCount(side)<PASSION.need)P.oathOpen=false;
 }
 function unsell(side,P,e){
  const{o,kind:k,was}=e;

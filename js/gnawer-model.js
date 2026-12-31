@@ -68,13 +68,13 @@ function makeGnawNest(){
  const prey=sculpt([[cone(.42,.95,4).scale(1,1,.35),scale,0,.2,1.98,1.25,.25],...noInk([[box(.2,.1,.2),'#d9c8ff',.16,.33,1.72,.3,.4]])]);g.add(prey);
  g.scale.setScalar(GNAWER_SIZE);g.userData={prey};return g;
 }
- // 알: 보물 상자처럼 들고 본부로 돌아가면 길들인 새끼 용이 깨어남. 보랏빛 비늘무늬가 있는 돌빛 알
+ // 용의 알: 보물 상자처럼 들고 본부로 돌아가면 길들인 새끼 용이 깨어남. 보랏빛 비늘무늬가 있는 돌빛 알
 function makeGnawEgg(){
  const{scale,scale2,moss}=GNAWER_SKIN,pts=[];for(let i=0;i<=14;i++){const a=i/14*Math.PI;pts.push(new T.Vector2(Math.sin(a)*.42*(1+.13*Math.cos(a)),-Math.cos(a)*.55))}
  const spots=[];for(let j=0;j<3;j++)for(let i=0;i<5;i++){const y=[-.22,.06,.31][j],a=(i+j*.5)*TAU/5,r=.42*Math.sqrt(Math.max(0,1-(y/.55)**2))*(1-.13*y/.55);spots.push([ball(.115-j*.012).scale(1,1.25,.35),(i+j)%2?scale:scale2,Math.sin(a)*r,y+.55,Math.cos(a)*r,0,0,a])}
  const g=new T.Group();g.add(sculpt([[new T.LatheGeometry(pts,18),'#d8ceb2',0,.55],...noInk([...spots,[ball(.13).scale(1.2,.4,1),moss,.1,1.07,0]])]));return g;
 }
-// 길들인 새끼 용의 모형: 알이 본부에 도착해 부화하는 아군 유닛 (UNITS.gnawer). 지상 근접 판정 유지, 진영 색 아기 날개·안장 천·목줄
+// 길들인 새끼 용의 모형: 용의 알이 본부에 도착해 부화하는 아군 유닛 (UNITS.gnawer). 지상 근접 판정 유지, 진영 색 아기 날개·안장 천·목줄
 const WHELP_SIZE=.44,whelpSize=()=>WIDE?WHELP_SIZE:.8;
 const WHELP_SKIN={0:{b:'#4c5f85',d:'#2f3d59',g:'#f5d278',w:COL[0],h:'#f4ead3',eye:'#ffd84a'},1:{b:'#7c434d',d:'#4d272f',g:'#f5d278',w:COL[1],h:'#f4ead3',eye:'#ffd84a'}};
 const whelpKits={};

@@ -18,7 +18,18 @@ const AI_BUILDS={
  snipe:{nation:'academy',name:'빙결 저격',start:{golem:1,froster:2,adept:2},spells:['blizzard','fire'],loop:['golem','adept','froster'],scout:'spellblade'},
  mercury:{nation:'academy',name:'공방 확장',back:{workshop:2},guard:{icespire:1},start:{golem:2,adept:1},spells:['fire'],later:['blizzard'],loop:['golem','froster','adept']},
  golem:{nation:'academy',name:'골렘 전선',start:{golem:4,adept:1},spells:['fire'],later:['blizzard','freeze'],loop:['golem','adept'],scout:'spellblade'},
- pots:{nation:'academy',name:'마나 포격',start:{golem:2,manapot:6},spells:['fire','blizzard'],later:['freeze'],loop:['golem','manapot']}
+ pots:{nation:'academy',name:'마나 포격',start:{golem:2,manapot:6},spells:['fire','blizzard'],later:['freeze'],loop:['golem','manapot']},
+ school:{nation:'kingdom',name:'기사 사관학교',guard:{tower:2},start:{squire:6,inf:1},loop:['archer','inf'],hold:[[0,120]]},
+ forge:{nation:'kingdom',name:'대장간 일당백',back:{engineer:4},guard:{tower:2},top:{inf:1},start:{hero:1,inf:1},loop:['inf','archer'],hold:[[0,157]]},
+ wagon:{nation:'kingdom',name:'마차 강습 & 그물',guard:{furnace:1,tower:1},start:{inf:4,archer:1},spells:['oil'],loop:['inf','archer']},
+ siege:{nation:'kingdom',name:'정찰 거포 & 재건',back:{engineer:4},guard:{tower:2},walls:[['wall',360],['wall',320]],top:{scout:1},start:{inf:2},loop:['archer','inf'],hold:[[0,247]]},
+ plague:{nation:'holy',name:'순교 역병',path:'balance',start:{martyr:2,templar:2,priest:1},spells:['plague','ascend'],loop:['martyr','necro','templar']},
+ shepherd:{nation:'holy',name:'순례 목자',path:'absolute',back:{prayer:2},top:{pilgrim:1},start:{pilgrim:1,templar:3,priest:1},later:['judgment','heal'],loop:['templar','priest','templar']},
+ inquis:{nation:'holy',name:'이단심문',path:'balance',start:{templar:4,priest:2},later:['hush','recover'],loop:['templar','templar','priest']},
+ rune:{nation:'academy',name:'룬 골렘 합체',start:{golem:4,adept:1},spells:['blizzard'],later:['fire','freeze'],loop:['golem','adept']},
+ illusion:{nation:'academy',name:'비전 연마 환술',back:{manawell:2},start:{spellblade:7},spells:['bolt','decoy','ignite'],later:['freeze','vanish'],loop:['spellblade','spellblade','adept']},
+ broom:{nation:'academy',name:'빗자루 비행 법사',start:{golem:1,froster:2,adept:2},spells:['blizzard','fire'],loop:['golem','adept','froster']},
+ star:{nation:'academy',name:'행성 방어선(별)',guard:{crystal:1,icespire:1,moon:1,mercury:1},start:{golem:1,adept:1},spells:['fire'],loop:['golem','adept']}
 };
 // 상성표: 왼쪽 빌드가 AI_FOES 순서의 상대를 이긴 비율(%). 2026-12-28에 한 쌍마다 10판씩 겨룬 결과이고, 판 수가 적어 50 쪽으로 조금 당김. 유닛, 건물, 주문의 수치를 크게 바꾸면 맞지 않을 수 있음
 const AI_FOES=Object.keys(AI_BUILDS),AI_ODDS={
@@ -40,8 +51,8 @@ const AI_FOES=Object.keys(AI_BUILDS),AI_ODDS={
  pots:[86,36,86,86,79,86,86,71,43,57,79,86,21,14,14,50]
 };
 // 유닛을 섞어 짜는 상대(예전 AI)를 이긴 비율(%). 빌드마다 36판
-const AI_FORM={muster:63,supply:78,fork:85,hold:65,hero:85,fort:25,zealot:45,descent:28,allin:80,heal:85,grave:90,blade:93,snipe:75,mercury:13,golem:83,pots:80};
-const aiOdds=(a,b)=>AI_ODDS[a]?AI_ODDS[a][AI_FOES.indexOf(b)]/100:.5;
+const AI_FORM={muster:63,supply:78,fork:85,hold:65,hero:85,fort:25,school:56,forge:80,wagon:26,siege:69,plague:44,shepherd:74,inquis:39,rune:44,illusion:5,broom:33,star:67,zealot:45,descent:28,allin:80,heal:85,grave:90,blade:93,snipe:75,mercury:13,golem:83,pots:80};
+const aiOdds=(a,b)=>{const v=AI_ODDS[a]?.[AI_FOES.indexOf(b)];return v===undefined?.5:v/100};
 const AI_FAR={kingdom:'archer',holy:'priest',academy:'froster'}; // 공중 유닛을 상대할 1티어 원거리 유닛
 const aiBook=nation=>AI_FOES.filter(id=>AI_BUILDS[id].nation===nation);
 // 상대가 어떤 빌드인지 짐작: 본 유닛과 건물이 그 빌드의 구성과 겹치는 정도(가격 기준). 아무것도 못 봤으면 모두 같음
@@ -54,8 +65,11 @@ function aiGuess(){
 }
 // 짐작한 상대에게 이길 확률
 function aiChance(id,guess=aiGuess()){let n=0,sum=0;for(const[f,w]of guess){n+=w*aiOdds(id,f);sum+=w}return sum?n/sum:.5}
-// 상대 세력의 빌드들에게 이길 확률과 AI_FORM을 반씩 봄. 이길 확률이 높은 빌드를 더 자주 고르되, 늘 같은 빌드만 쓰지는 않음
-const aiOpen=()=>{const g=aiGuess();return aiPick(aiBook(S.p[1].nation),id=>Math.max(.05,(aiChance(id,g)+AI_FORM[id]/100)/2-.25)**1.5)||null};
+const AI_NEW_K=new Set(['school','forge','wagon','siege','plague','shepherd','inquis','rune','illusion','broom','star']);
+const aiFormOf=id=>(S.advAi||!AI_NEW_K.has(id)?AI_FORM[id]:Math.round(AI_FORM[id]*.75));
+const aiPlanForm=(id,b)=>(S.advAi||!AI_NEW_K.has(id)?b.form:Math.round(b.form*.75));
+// 상대 세력의 빌드들에게 이길 확률과 AI_FORM을 반씩 봄. 이길 확률이 높은 빌드를 더 자주 고르되, 늘 같은 빌드만 쓰지는 않음. 일반 AI는 신규 빌드의 가중치를 조금 낮춤
+const aiOpen=()=>{const g=aiGuess();return aiPick(aiBook(S.p[1].nation),id=>Math.max(.05,(aiChance(id,g)+aiFormOf(id)/100)/2-.25)**1.5)||null};
 const aiBuildNow=()=>S.round===1?AI_BUILDS[S.mind.build]:null;
 
 // ---- 1라운드의 준비 ----
@@ -76,9 +90,12 @@ function aiPrep(){
  M.build=id;M.loop=[...b.loop];M.step=0;M.rest=[0,0,0];M.next=0;M.volley=false;P.plan=null;choosePath(1,b.path||(b.spells||b.back?'balance':M.path));
  aiStudy(b.spells);
  const each=(o,f)=>{for(const k in o||{})for(let i=0;i<o[k];i++)f(k)};
- const out=rand(2)>0; // 수입 건물은 절반의 게임에서 외곽 수입을 노림
- each(b.back,k=>aiSet(k,0,out&&earner(k)?[540,500,570,460,420,330,280]:[330,280,230,180,130,400,450,500]));each(b.guard,k=>aiSet(k,1,[330,300,270,240,210,180]));for(const[k,s]of b.walls||[])aiSet(k,1,[s,s-20,s+20]);
- each(b.top,k=>aiSend(k,0));each(b.start,k=>aiSend(k));for(const k of b.spells||[])buy(1,k);
+ const out=S.advAi?rand(2)>0:rand(4)===0; // 수입 건물은 상급 AI는 절반, 일반 AI는 4분의 1 확률로 외곽 수입을 노림
+ // 일반 AI는 신규 왕국 빌드의 초반 규모를 조금 낮춰 사용 (상급 AI는 그대로)
+ const soft=S.advAi||!AI_NEW_K.has(id)?null:{engineer:2,squire:5};
+ const cap=(o)=>!soft||!o?o:Object.fromEntries(Object.entries(o).map(([k,n])=>[k,soft[k]?Math.min(n,soft[k]):n]));
+ each(cap(b.back),k=>aiSet(k,0,out&&earner(k)?[540,500,570,460,420,330,280]:[330,280,230,180,130,400,450,500]));each(b.guard,k=>aiSet(k,1,[330,300,270,240,210,180]));for(const[k,s]of b.walls||[])aiSet(k,1,[s,s-20,s+20]);
+ each(b.top,k=>aiSend(k,0));each(cap(b.start),k=>aiSend(k));for(const k of b.spells||[])buy(1,k);
  if(b.muster){muster(1);aiLevy()}aiQuest();return true;
 }
 // ---- 1라운드의 턴 ----
@@ -138,6 +155,17 @@ const AI_PLANS={
  kiln:{nation:'kingdom',name:'탑과 용광로',loop:['inf','inf','archer'],guard:{tower:2,furnace:2},hold:AI_LINE,spells:['shield'],form:48},
  levy:{nation:'kingdom',name:'탑과 총동원',loop:['inf','inf','archer'],guard:{tower:4},hold:AI_LINE,spells:['shield'],muster:true,form:43},
  surge:{nation:'kingdom',name:'보병 돌격',loop:['inf'],spells:['shield','whirl'],form:11},
+ school:{nation:'kingdom',name:'기사 사관학교',loop:['squire','squire','archer'],guard:{tower:2,school:1},spells:['shield','charge'],form:56},
+ forge:{nation:'kingdom',name:'대장간 일당백',loop:['knight','archer','inf'],guard:{tower:2,smithy:1},spells:['shield','whirl'],form:80},
+ wagon:{nation:'kingdom',name:'마차 강습 & 그물',loop:['catapult','archer','knight','inf'],guard:{furnace:1,tower:2},spells:['net','shield','oil'],form:26},
+ siege:{nation:'kingdom',name:'정찰 거포 & 재건',loop:['archer','archer','inf'],guard:{tower:3,cannon:1},hold:AI_LINE,spells:['shield'],form:69},
+ plague:{nation:'holy',name:'순교 역병',loop:['martyr','graveknight','priest','templar'],guard:{bell:1},spells:['plague','wither','ascend','heal'],form:44},
+ shepherd:{nation:'holy',name:'순례 목자',loop:['templar','priest','paladin'],guard:{wardstone:1,shepherd:2},spells:['judgment','heal'],form:74},
+ inquis:{nation:'holy',name:'이단심문',loop:['inquisitor','paladin','priest','templar'],spells:['nullify','purge','wither','heal'],form:39},
+ rune:{nation:'academy',name:'룬 골렘 합체',loop:['runegolem','runegolem','adept'],guard:{runewall:1},spells:['blizzard','fire','freeze','haste'],form:44},
+ illusion:{nation:'academy',name:'비전 연마 환술',loop:['mirror','spellblade','adept'],spells:['bolt','decoy','haste','chain','vanish'],form:5},
+ broom:{nation:'academy',name:'빗자루 비행 법사',loop:['gargoyle','pyro','adept','froster'],spells:['blizzard','fire','haste'],form:33},
+ star:{nation:'academy',name:'행성 방어선(별)',loop:['golem','adept','froster'],guard:{crystal:2,icespire:2,moon:2,mercury:1},spells:['blizzard','fire'],form:67},
  pyre:{nation:'holy',name:'자폭과 묘지',loop:['zealot','zealot','zealot','necro'],spells:['raise'],form:85},
  fervor:{nation:'holy',name:'자폭과 사제',loop:['zealot','zealot','zealot','priest'],form:67},
  vigil:{nation:'holy',name:'경비와 사제',loop:['templar','templar','priest'],spells:['heal'],form:46},
@@ -148,7 +176,7 @@ const AI_PLANS={
 };
 const aiPlanNow=()=>S.round===2?AI_PLANS[S.mind.plan]:null;
 // 1라운드에 본 상대에게 맞는 정도(aiFit)와 form을 함께 봄
-const aiDraft=()=>{const e=aiRead();return aiPick(Object.keys(AI_PLANS).filter(id=>AI_PLANS[id].nation===S.p[1].nation),id=>{const b=AI_PLANS[id];return(b.form/100+.1)*b.loop.reduce((n,k)=>n+aiFit(k,e),0)/b.loop.length})||null};
+const aiDraft=()=>{const e=aiRead();return aiPick(Object.keys(AI_PLANS).filter(id=>AI_PLANS[id].nation===S.p[1].nation),id=>{const b=AI_PLANS[id];return(aiPlanForm(id,b)/100+.1)*b.loop.reduce((n,k)=>n+aiFit(k,e),0)/b.loop.length})||null};
 // 병력을 모을 길: 대개 가장 짧은 가운데(모의 전투에서 옆길보다 크게 유리). 가끔 윗길. 아랫길은 본부까지 이어지지 않음
 const aiFocus=()=>Math.random()<.85?1:0;
 function aiPlanBuy(b,lane){
@@ -167,7 +195,7 @@ function aiRally(){
  P.towers.filter(t=>t.kind=='altar').forEach(t=>sell(1,t)); // 매 턴 아군을 처치하므로 병력을 모을 때는 손해
  if(!!P.muster!==!!b.muster)muster(1);
  for(const k of b.spells||[])if(!P.spells[k].length)buy(1,k);
- for(const k in b.guard||{})for(let n=P.towers.filter(t=>t.kind===k&&t.lane===1).length;n<b.guard[k];n++)aiSet(k,1,[330,300,270,240,210]);
+ for(const k in b.guard||{})for(let n=P.towers.filter(t=>t.kind===k&&t.lane===1).length;n<(S.advAi||!AI_NEW_K.has(id)||k!='tower'?b.guard[k]:Math.max(1,b.guard[k]-1));n++)aiSet(k,1,[330,300,270,240,210]);
  for(const u of P.roster)if(u.lane!==M.lane)aiShift(u,M.lane);
  aiQuest();aiPlanBuy(b,M.lane);aiQuest();aiGear();return true;
 }

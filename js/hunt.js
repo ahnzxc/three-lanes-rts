@@ -53,7 +53,7 @@ function thornsLeft(){for(const u of S.units){const t=traitOf(u,'bush');if(t&&u.
 // 화염구와 유성: 가운데가 범위 안에 있는 덤불을 태움. 화염 장벽은 길 위에만 서서 덤불의 가운데까지 닿지 않음
 function burnBushes(x,y,r){
  const lit=S.bushes.filter(b=>dist(b,{x,y})<r);S.bushes=S.bushes.filter(b=>!lit.includes(b));
- for(const b of lit)S.fx.push({boom:true,x:b.x,y:b.y,r:b.r,life:.5,side:b.side});
+ for(const b of lit)S.fx.push({boom:true,x:b.x,y:b.y,r:b.r,life:.7,full:.7,side:b.side});
 }
 // 전진하던 유닛이 들를 덤불. 가운데 가까이에 닿으면 들른 것으로 치고 멈추지 않고 길로 돌아감. 방금 싸워서 숨지 못하거나 이미 숨어 있는 도적은 지나침
 function bushGoal(u){

@@ -78,19 +78,76 @@ function bombStep(towers,dt){
   S.fx.push({id:newId(),muzzle:.9,side:b.side,x:b.x,y:b.y,life:.9,a:Math.atan2(tg.y-b.y,tg.x-b.x)},{id:newId(),drop:g.fall,r:g.splash,side:b.side,x:tg.x,y:tg.y,life:g.fall});
  }
 }
+function mortarHits(b){
+ const m=BUILDINGS[b.kind].mortar,min=m.min+reachMore(b),max=m.max+reachMore(b),see=eyes(b.side);
+ const foes=[...S.units.filter(u=>u.side!==b.side&&u.hp>0&&!airUnit(u)&&!isOrb(u)&&!(u.veil>0)&&u.lane===b.lane&&!laneTruce(u.lane)),...S.p[1-b.side].towers.filter(t=>t.march&&t.hp>0&&t.lane===b.lane&&!laneTruce(t.lane))];
+ return foes.filter(u=>seenBy(see,u)&&dist(b,u)>=min&&dist(b,u)<=max);
+}
+function mortarStep(towers,dt){
+ for(const b of towers){
+  const m=BUILDINGS[b.kind].mortar;if(!m||!built(b)||b.numb>0){b.blind=false;continue}
+  const min=m.min+reachMore(b),max=m.max+reachMore(b);
+  const blind=S.units.some(u=>u.side!==b.side&&u.hp>0&&!airUnit(u)&&!isOrb(u)&&!(u.veil>0)&&dist(b,u)<min)||S.p[1-b.side].towers.some(t=>t.march&&t.hp>0&&dist(b,t)<min);
+  b.blind=blind;
+  b.cd=Math.max(0,(b.cd||0)-dt*towerRate(b));
+  if(blind||b.cd>1e-6||laneTruce(b.lane))continue;
+  const list=mortarHits(b);if(!list.length){b.aim=null;continue}
+  const best=list.map(u=>[list.filter(o=>dist(o,u)<=m.r).length,-dist(b,u),u]).sort((a,c)=>c[0]-a[0]||c[1]-a[1])[0][2];
+  b.cd=m.every;b.aim={x:best.x,y:best.y,hp:1};
+  S.shells.push({mortar:b,side:b.side,x:best.x,y:best.y,r:m.r,dmg:m.dmg,t:m.fall});
+  S.fx.push({id:newId(),muzzle:.9,side:b.side,x:b.x,y:b.y,life:.9,a:Math.atan2(best.y-b.y,best.x-b.x)},{id:newId(),drop:m.fall,r:m.r,side:b.side,x:best.x,y:best.y,life:m.fall});
+ }
+}
+function cloudStep(towers,dt){
+ S.smokes=(S.smokes||[]).filter(k=>(k.life-=dt)>0);
+ for(const b of towers){
+  const c=BUILDINGS[b.kind].cloud;if(!c||!built(b)||b.numb>0)continue;
+  b.charge=Math.min(ENERGY.max,(b.charge||0)+dt*towerRate(b)*(ENERGY.max/c.every)*leadEnergyMul(b));
+  if(b.charge<ENERGY.max-1e-6||laneTruce(b.lane))continue;
+  const see=eyes(b.side),counts=[0,1].map(i=>{
+   const q=POSTS[i];if(laneTruce(q.lane))return 0;
+   const mine=S.posts[i].owner===b.side;
+   const foes=[...S.units.filter(u=>u.side!==b.side&&u.hp>0&&!airUnit(u)&&!isOrb(u)&&!(u.veil>0)&&dist(q,u)<=c.zone),...S.p[1-b.side].towers.filter(t=>t.march&&t.hp>0&&dist(q,t)<=c.zone)];
+   return foes.filter(u=>mine||seenBy(see,u)).length;
+  });
+  if(!counts[0]&&!counts[1]){b.aim=null;continue}
+  const pick=counts[0]>counts[1]?0:counts[1]>counts[0]?1:(b.lastPost===0?1:0);
+  b.lastPost=pick;b.charge=0;const q=POSTS[pick],s0=project(q.lane,q),{dir}=onLane(q.lane,q);b.aim={x:q.x,y:q.y,hp:1};
+  const offs=[-75,-45,-15,15,45,75].sort(()=>Math.random()-.5),hit=new Set();
+  const smokeLife=c.fall+c.gap*(c.n-1)+1;
+  S.smokes.push({side:b.side,x:q.x,y:q.y,r:c.zone,life:smokeLife,full:smokeLife});
+  S.fx.push({id:newId(),muzzle:.9,side:b.side,x:b.x,y:b.y,life:.9,a:Math.atan2(q.y-b.y,q.x-b.x)});
+  offs.forEach((o,i)=>{
+   const p=point(q.lane,s0+o),sideOff=q.lane===1?(i%2?c.side:-c.side):0;
+   const x=p.x-dir.y*sideOff,y=p.y+dir.x*sideOff,t=c.fall+i*c.gap;
+   S.shells.push({cloud:b,side:b.side,x,y,r:c.r,dmg:c.dmg,t,hit});
+   S.fx.push({id:newId(),drop:t,r:c.r,side:b.side,x,y,life:t});
+  });
+ }
+}
 function shellStep(dt){
  for(const s of S.shells){s.t-=dt;if(s.t>1e-6)continue;
+  if(s.mortar||s.cloud){
+   const src=s.mortar||s.cloud,foe=S.p[1-s.side],r=s.r||60;
+   S.fx.push({boom:true,x:s.x,y:s.y,r,side:s.side,flare:1,soot:1,life:.9,full:.9},{id:newId(),clash:'blast',res:'hit',w:1.2,a:0,to:0,side:s.side,x:s.x,y:s.y,life:.3,full:.3});
+   const list=[...S.units.filter(u=>u.side!==s.side&&u.hp>0&&!airUnit(u)&&!isOrb(u)&&!laneTruce(u.lane)&&dist(u,s)<=r),...foe.towers.filter(t=>t.march&&t.hp>0&&!laneTruce(t.lane)&&dist(t,s)<=r)];
+   for(const u of list){if(s.hit){if(s.hit.has(u.id))continue;s.hit.add(u.id)}shot(src,u,s.dmg,false,'',{x:s.x,y:s.y-1})}
+   continue;
+  }
   if(s.hot){ // 과열 포격
-   S.fx.push({boom:true,x:s.x,y:s.y,r:34,life:.5,side:s.side},{id:newId(),clash:'blast',res:'hit',w:1,a:0,to:0,side:s.side,x:s.x,y:s.y,life:.3,full:.3});
+   S.fx.push({boom:true,x:s.x,y:s.y,r:34,side:s.side,flare:1,soot:1,life:.9,full:.9},{id:newId(),clash:'blast',res:'hit',w:1,a:0,to:0,side:s.side,x:s.x,y:s.y,life:.3,full:.3});
    if(S.p[1-s.side].towers.includes(s.hot))scorch(s.hot,s.dmg,true,'',{k:'shell',from:{x:s.hot.x,y:s.hot.y-1},side:s.side});continue}
   const foe=S.p[1-s.side],big=!!s.b,r=s.r||52;
-  S.fx.push({boom:true,x:s.x,y:s.y,r,life:.6,side:s.side},{id:newId(),clash:'blast',res:'hit',w:big?1.5:1,a:0,to:0,side:s.side,x:s.x,y:s.y,life:.3,full:.3});
+  S.fx.push({boom:true,x:s.x,y:s.y,r,side:s.side,flare:1,soot:1,life:.9,full:.9},{id:newId(),clash:'blast',res:'hit',w:big?1.5:1,a:0,to:0,side:s.side,x:s.x,y:s.y,life:.3,full:.3});
   if(big){
-   // 안개 속에서 이미 사라진 표시 건물은 떨어진 뒤 표시를 지움
-   if(s.spied&&s.id!==null){const t=foe.towers.find(t=>t.id===s.id&&t.hp>0);if(!t)S.p[s.side].spied=S.p[s.side].spied.filter(e=>e.id!==s.id)}
-   if(s.base&&foe.base.hp>0)shot(s.b,foe.base,s.dmg*BUILDINGS.bombard.bomb.lock.rate,false,'',{x:s.x,y:s.y-1}); // 락온해서 겨눈 본부. 옆에 떨어진 포탄은 본부에 닿지 않음
-   for(const t of foe.towers)if(t.lane!==null&&t.hp>0&&dist(t,s)<=r)shot(s.b,t,s.dmg,false,'',{x:t.x,y:t.y-1});
-   for(const u of S.units)if(u.side!==s.side&&u.hp>0&&!isOrb(u)&&dist(u,s)<=r)shot(s.b,u,s.dmg,false,'',{x:u.x,y:u.y-1});
+   talionRun(s.b,ctx=>{
+    // 안개 속에서 이미 사라진 표시 건물은 떨어진 뒤 표시를 지움
+    if(s.spied&&s.id!==null){const t=foe.towers.find(t=>t.id===s.id&&t.hp>0);if(!t)S.p[s.side].spied=S.p[s.side].spied.filter(e=>e.id!==s.id)}
+    if(s.base&&foe.base.hp>0)shot(s.b,foe.base,s.dmg*BUILDINGS.bombard.bomb.lock.rate,false,'',{x:s.x,y:s.y-1}); // 락온해서 겨눈 본부. 옆에 떨어진 포탄은 본부에 닿지 않음
+    for(const t of foe.towers)if(t.lane!==null&&t.hp>0&&dist(t,s)<=r)shot(s.b,t,s.dmg,false,'',{x:t.x,y:t.y-1});
+    for(const u of S.units)if(u.side!==s.side&&u.hp>0&&!isOrb(u)&&dist(u,s)<=r)shot(s.b,u,s.dmg,false,'',{x:u.x,y:u.y-1});
+    talionFlush(ctx,0);
+   });
    continue;
   }
   for(const t of[...foe.towers.filter(t=>t.lane!==null),foe.base])if(t.hp>0&&dist(t,s)<=s.r)strike(s.u,t,s.dmg,power(),false,true,'',{x:s.x,y:s.y-1});

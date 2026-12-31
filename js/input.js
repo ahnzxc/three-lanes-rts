@@ -87,7 +87,7 @@ function pick(e){
  return best;
 }
 // 마우스가 올라가 있는 공격 건물(보이는 상대의 것 포함). 모형의 바닥부터 꼭대기까지의 선과 가까운 것 중 가장 가까운 것 (없으면 null)
-const hasRange=k=>!!BUILDINGS[k]&&!!(BUILDINGS[k].atk||BUILDINGS[k].knell||BUILDINGS[k].bomb||BUILDINGS[k].avenge||BUILDINGS[k].shove||BUILDINGS[k].mendAura||BUILDINGS[k].lead);
+const hasRange=k=>!!BUILDINGS[k]&&!!(BUILDINGS[k].atk||BUILDINGS[k].knell||BUILDINGS[k].bomb||BUILDINGS[k].mortar||BUILDINGS[k].cloud||BUILDINGS[k].avenge||BUILDINGS[k].weep||BUILDINGS[k].smite||BUILDINGS[k].shove||BUILDINGS[k].mendAura||BUILDINGS[k].lead||BUILDINGS[k].gate||BUILDINGS[k].ossuary||BUILDINGS[k].shrine);
 const towerHasRange=t=>hasRange(mimicKind(t));
 function gunAt(e){
  const p=local(e);let best=null,bd=1e9;
@@ -111,7 +111,7 @@ $('#tray').addEventListener('pointerdown',e=>{
   say(nameOf(k)+(!canTry(S.p[0],k)?': 이미 주문 '+spellMax(S.p[0])+'종류를 써서 쓸 수 없습니다.':S.phase=='prep'?': 라운드 중에 쓸 수 있습니다.':!spellLeft(S.p[0],k)&&SPELLS[k].recharge?': 신앙심을 '+(SPELLS[k].recharge-S.p[0].verdict)+' 더 얻으면 다시 쓸 수 있습니다.':!spellLeft(S.p[0],k)?': 이번 라운드에 쓸 수 있는 횟수를 모두 썼습니다.':': 지금은 쓸 수 없습니다.')+' 판매 칸으로 끌어다 놓으면 +'+sellPrice(item)+'골드에 팔립니다.');return}
  if(SPELLS[k]){
   const again=aim&&aim.k==k&&aim.i==i;aim={k,i};sel=null;drag={type:k,spell:true,item:once?null:{kind:k,lane:null},again,sx:e.clientX,sy:e.clientY,moved:false,at:null};
-  say(nameOf(k)+(taboo(0,k)?` [금칙: 쓰면 '${QUESTS.nonlethal.name}' 영구 실패]`:S.p[0].modgate&&PEACE.harm.includes(k)?` [쓰면 '${SPELLS.modgate.name}'이 사라짐]`:k=='modgate'?` [마나 최대치가 ${PEACE.mana}로 영구 감소, 마나 압축 중단]`:'')+(SPELLS[k].foe?SPELLS[k].foe=='unit'?': 보이는 적 유닛 근처로':SPELLS[k].foe=='any'?': 보이는 적 유닛이나 건물 근처로':': 보이는 적 건물 근처로':SPELLS[k].graves?': 무덤 근처로':k=='ascend'?': 무덤이나 언데드 유닛 근처로':k=='judgment'?': 보이는 적 유닛들 위로':k=='banish'?': 언데드, 악마, 천사 적 유닛 근처로':k=='portal'||k=='modgate'?': 아군이 전진 중인 길로':k=='stargaze'?': 밝히고 싶은 길 위로':k=='decoy'?': 환영을 보낼 길로':k=='forge'?': 합칠 골렘들의 가운데로':k=='push'?': 먼저 옮길 아군 유닛 근처로':k=='fire'?': 시야가 닿는 곳으로':k=='m_drop'?': 시야가 닿는 길 위로':k=='m_flare'?': 밝히고 싶은 곳으로':k=='m_drain'?': 스킬이 있는 적 유닛 근처로':k=='whirl'?': 아군 근접 유닛 근처로':k=='sacrifice'?': 체력이 가득 찬 아군 유닛 근처로':SPELLS[k].ally?': 지도의 아군 유닛 근처로':': 사용할 곳으로')+' 끌어다 놓거나 그곳을 누르세요.');return}
+  say(nameOf(k)+(taboo(0,k)?` [금칙: 쓰면 '${QUESTS.nonlethal.name}' 영구 실패]`:S.p[0].modgate&&PEACE.harm.includes(k)?` [쓰면 '${SPELLS.modgate.name}'이 사라짐]`:k=='modgate'?` [마나 최대치가 ${PEACE.mana}로 영구 감소, 마나 압축 중단]`:'')+(SPELLS[k].foe?SPELLS[k].foe=='unit'?': 보이는 적 유닛 근처로':SPELLS[k].foe=='any'?': 보이는 적 유닛이나 건물 근처로':': 보이는 적 건물 근처로':SPELLS[k].graves?': 무덤 근처로':k=='ascend'?': 무덤이나 언데드 유닛 근처로':k=='judgment'?': 보이는 적 유닛들 위로':k=='banish'?': 언데드, 악마, 천사 적 유닛 근처로':k=='portal'||k=='modgate'?': 아군이 전진 중인 길로':k=='stargaze'?': 밝히고 싶은 길 위로':k=='decoy'?': 환영을 보낼 길로':k=='cronus'?': 토성에게 먹일 행성 근처로':k=='forge'?': 합칠 골렘들의 가운데로':k=='push'?': 먼저 옮길 아군 유닛 근처로':k=='fire'?': 시야가 닿는 곳으로':k=='m_drop'?': 시야가 닿는 길 위로':k=='m_flare'?': 밝히고 싶은 곳으로':k=='m_drain'?': 스킬이 있는 적 유닛 근처로':k=='whirl'?': 아군 근접 유닛 근처로':k=='sacrifice'?': 체력이 가득 찬 아군 유닛 근처로':SPELLS[k].ally?': 지도의 아군 유닛 근처로':': 사용할 곳으로')+' 끌어다 놓거나 그곳을 누르세요.');return}
  aim=false;
  if(ITEMS[k]){const o=S.p[0].items[i];if(!o)return;const again=!!sel&&sel.item===o;sel={type:k,item:o};drag={type:k,item:o,gear:true,again,sx:e.clientX,sy:e.clientY,moved:false,at:null};
   say(nameOf(k)+': 배치한 유닛에게 끌어다 놓거나 그 유닛을 누르세요.');return}
@@ -185,7 +185,7 @@ function castAt(p){
  if(S.phase=='round'&&taboo(0,aim.k)&&!aim.sure){aim.sure=true;say(`금칙! ${josa(nameOf(aim.k),'을','를')} 쓰면 '${QUESTS.nonlethal.name}' 연구가 영구히 실패하고 효과가 모두 사라집니다. 그래도 쓰려면 한 번 더 누르세요.`);playWide('cast');return}
  const broke=!!peaceOn(S.p[0]),held=S.p[0].modgate;
  if(act.cast(aim.k,p.x,p.y,aim.i)){aim=false;if(!(broke&&!peaceOn(S.p[0]))&&!(held&&!S.p[0].modgate)&&!(!held&&S.p[0].modgate))say('')} // 연구가 실패하거나 완료된 안내는 지우지 않음
- else say(aim.k=='m_drain'?'범위 안에 보이는, 스킬이 있는 적 유닛이 없습니다.':aim.k=='m_duel'?'범위 안에 적용할 아군 유닛이 없습니다. 유닛 근처를 누르세요.':aim.k=='forge'&&S.phase=='round'?'범위 안에 소모할 아군 골렘이 없습니다. 골렘 근처를 누르세요.':aim.k=='whirl'?'범위 안에 휠윈드를 쓸 수 있는 아군 근접 유닛이 없습니다. 근접 유닛 근처를 누르세요.':aim.k=='sacrifice'?'근처에 체력이 가득 찬 아군 유닛이 없습니다. 다치지 않은 유닛 근처를 누르세요.':aim.k=='shield'&&blessed(0,'shield',p.x,p.y).length?'범위 안의 아군은 이미 방어막이 가득합니다.':aim.k=='vanish'&&S.phase=='round'?'범위 안에 숨을 수 있는 아군이 없습니다. 공중 유닛, 적 건물 가까이에 있거나 빙결 같은 방해 효과에 걸린 유닛은 숨지 못합니다.':SPELLS[aim.k].ally?'범위 안에 아군 유닛이 없습니다. 유닛 근처를 누르세요.':aim.k=='chain'&&S.phase=='round'?'근처에 보이는 적 유닛이 없습니다. 적 유닛 근처를 누르세요.':'지금은 쓸 수 없습니다.');
+ else say(aim.k=='cronus'&&S.phase=='round'&&typeof swallowPick(0,p.x,p.y)=='string'?swallowPick(0,p.x,p.y):aim.k=='m_drain'?'범위 안에 보이는, 스킬이 있는 적 유닛이 없습니다.':aim.k=='m_duel'?'범위 안에 적용할 아군 유닛이 없습니다. 유닛 근처를 누르세요.':aim.k=='forge'&&S.phase=='round'?'범위 안에 소모할 아군 골렘이 없습니다. 골렘 근처를 누르세요.':aim.k=='whirl'?'범위 안에 휠윈드를 쓸 수 있는 아군 근접 유닛이 없습니다. 근접 유닛 근처를 누르세요.':aim.k=='sacrifice'?'근처에 체력이 가득 찬 아군 유닛이 없습니다. 다치지 않은 유닛 근처를 누르세요.':aim.k=='shield'&&blessed(0,'shield',p.x,p.y).length?'범위 안의 아군은 이미 방어막이 가득합니다.':aim.k=='vanish'&&S.phase=='round'?'범위 안에 숨을 수 있는 아군이 없습니다. 공중 유닛, 적 건물 가까이에 있거나 빙결 같은 방해 효과에 걸린 유닛은 숨지 못합니다.':SPELLS[aim.k].ally?'범위 안에 아군 유닛이 없습니다. 유닛 근처를 누르세요.':aim.k=='chain'&&S.phase=='round'?'근처에 보이는 적 유닛이 없습니다. 적 유닛 근처를 누르세요.':'지금은 쓸 수 없습니다.');
 }
 // 손가락 조작. 두 손가락: 확대, 축소, 시점 이동. 하던 조작은 없던 것으로 함. 한 손가락: 잘못 누르기 쉬우므로 쓰거나 놓는 일은 손을 뗄 때 함
 const SLOP=6,TOUCH_SLOP=12,LIFT=36,BOX_HOLD=350; // 끌기로 보는 거리(마우스, 손가락), 끄는 것을 손가락보다 위에 보여 주는 거리, 확대한 화면에서 네모 선택이 시작되기까지 누르고 있는 시간(ms)
@@ -321,9 +321,10 @@ $('#quests').addEventListener('click',e=>{
  // 연구 그만두기: 처음 누르면 한 번 더 묻고, 다른 버튼을 누르면 묻는 것을 거둠
  const ask=quitAsk;quitAsk=null;
  if(b.dataset.side)questSide=+b.dataset.side;
+ else if(b.dataset.resetWorthier)act.resetWorthier();
  else if(b.dataset.quit){if(ask===b.dataset.quit)act.quit(ask);else quitAsk=b.dataset.quit}else if(b.dataset.keep);
- else if(b.dataset.cards)vowOpen=true;else if(b.dataset.quest)act.quest(b.dataset.quest);else if(b.dataset.reroll)act.reroll(b.dataset.reroll);else{const k=b.dataset.fold;questFold[k]=k.startsWith('foe:')?!(questFold[k]??true):!folded(k)}
+ else if(b.dataset.cards)vowOpen=true;else if(b.dataset.edict)act.edict(b.dataset.edict);else if(b.dataset.quest)act.quest(b.dataset.quest);else if(b.dataset.reroll)act.reroll(b.dataset.reroll);else{const k=b.dataset.fold;questFold[k]=k.startsWith('foe:')?!(questFold[k]??true):!folded(k)}
 });
 document.querySelectorAll('[data-speed]').forEach(b=>b.onclick=()=>{speed=+b.dataset.speed;document.querySelectorAll('[data-speed]').forEach(o=>o.classList.toggle('on',o==b))});
-$('#ready').onclick=()=>{if(S.phase=='prep'&&!S.over&&!S.waiting)act.ready()};
+$('#ready').onclick=()=>{if(S.phase=='prep'&&!S.over&&!S.waiting&&!(typeof tutorCanReady=='function'&&!tutorCanReady()))act.ready()};
 $('#pause').onclick=()=>{paused=!paused;$('#pause').textContent=paused?'계속':'일시정지'};

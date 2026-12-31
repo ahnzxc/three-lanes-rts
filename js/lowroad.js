@@ -44,5 +44,7 @@ function lowGates(){
 // 턴이 시작되고 TURN초가 지나면 드래곤과의 싸움이나 걸어오는 유닛도 기다려 주지 않음(드래곤과 상자를 끝없이 되풀이하는 것을 막음). 상자를 나르는 중이거나 양쪽이 싸우는 중이면 계속됨
 function lowDone(){
  const left=S.units.filter(u=>u.hp>0&&!isOrb(u)),late=standOver(),both=left.some(u=>u.side)&&left.some(u=>!u.side);
- return left.every(u=>u.lane===LOW.lane&&!u.chest&&!(u.grab>0)&&!u.retreat&&(u.fighting?late&&!!u.at?.neutral:late&&!both||!!u.halt));
+ const lowWaiter=u=>u.lane===LOW.lane&&!u.chest&&!(u.grab>0)&&!u.retreat&&(u.fighting?late&&!!u.at?.neutral:late&&!both||!!u.halt);
+ const oathWaiter=u=>!!u.oathHold&&!u.chest&&!(u.grab>0)&&!u.retreat&&!u.fighting&&(!!u.halt||late&&!both);
+ return left.every(u=>lowWaiter(u)||oathWaiter(u));
 }

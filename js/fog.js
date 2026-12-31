@@ -5,7 +5,7 @@ function eyes(side){
  const P=S.p[side],all=wiped(side);
  return[{x:P.base.x,y:P.base.y,v:VISION.base},
   ...(S.turret.owner===side&&!(S.turret.wait>0)?[{x:OUTPOST.x,y:OUTPOST.y,v:OUTPOST.sight}]:[]),
-  ...P.towers.filter(t=>t.lane!==null).map(t=>({x:t.x,y:t.y,v:VISION.building+reachMore(t)})),
+  ...P.towers.filter(t=>t.lane!==null).map(t=>({x:t.x,y:t.y,v:t.converted?SPELLS.convert.sight:VISION.building+reachMore(t)})),
   ...S.units.filter(u=>(u.side==side||all&&!isOrb(u))&&u.hp>0).map(u=>({x:u.x,y:u.y,v:sightOf(u)})),
   ...S.sights.filter(z=>z.side===side).map(z=>({x:z.x,y:z.y,v:z.r}))];
 }

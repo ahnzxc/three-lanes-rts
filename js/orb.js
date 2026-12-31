@@ -36,5 +36,5 @@ function orbStep(dt){
 // ---- 그리기 ---- 내 구체의 목표 위치와, 지금 밝혀진 곳. 상대의 것은 보이지 않음
 function drawOrbs(now){
  for(const u of S.units)if(isOrb(u)&&!u.side&&u.goal){const{x,y}=u.goal;if(dist(u,u.goal)<=6)continue;ring(x,y,SPELLS.stargaze.r,'#9fc4ff66');ring(x,y,12+4*Math.sin(now*.4),SPELLS.stargaze.line,SPELLS.stargaze.fill)}
- for(const z of S.sights)if(!z.side)ring(z.x,z.y,z.r,z.flare?SPELLS.m_flare.line:SPELLS.stargaze.line,z.flare?'#ffe08a18':'#9fc4ff1c');
+ for(const z of S.sights)if(!z.side&&!z.quiet)ring(z.x,z.y,z.r,z.flare?SPELLS.m_flare.line:SPELLS.stargaze.line,z.flare?'#ffe08a18':'#9fc4ff1c');
 }

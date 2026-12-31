@@ -2,6 +2,7 @@
 // GUIDE[종류]: 첫 줄은 마우스를 올렸을 때 보이는 짧은 설명(한 문장, 30자 안팎, 수치 없이), 나머지 줄은 '자세히' 창에만 보이는 설명
 // 체력, 공격력, 범위, 마나, 횟수 같은 기본 수치는 info.js의 statsOf가 따로 붙이므로 여기에 적지 않아도 됨. 그 밖의 수치는 숫자로 적지 말고 config.js에서 읽어 올 것
 // '스킬: '로 시작하면 강조됨. '이름+'은 '냉기 통달'로 숙련된 주문의 설명
+const EDICT_CREED={edictMarch:'검을 한데 모아 적의 성벽을 넘는다.',edictHold:'성벽 곁에서 한 걸음도 물러서지 않는다.',edictThrive:'변방을 일구어 나라의 곳간을 채운다.'};
 const QUEST_GUIDE={},GUIDE=(()=>{
  const U=UNITS,B=BUILDINGS,P=SPELLS,T=TACTICS,M=MIRACLES,I=ITEMS,C=TROVE.cards;
  const sec=n=>Math.round(n*10)/10+'초',pct=n=>Math.round(n*100)+'%',times=s=>Math.round(s.time/s.every)+'번';
@@ -10,9 +11,10 @@ const QUEST_GUIDE={},GUIDE=(()=>{
  const curse=`본부의 체력이 ${P.raise.toll}보다 많아야 쓸 수 있음`,golem=`원거리 유닛의 공격이 빗나갈 확률 +${pct(U.golem.dodge)}`,own='전장에 남은 영역은 무효화로 사라질 수 있음';
  const S=U.hero.stack,au=U.commander.skill.aura,br=U.mastersmith.skill.breath,q=U.giantgolem.skill.quake,am=U.archmage,hl=U.fallen.skill.hell;
  const Q=(id,...more)=>QUEST_GUIDE[id]=more;
+ const azure=`'${QUESTS.azureflame.name}'을 완료하고 마나 ${DRAKE.azure.mana} 이상에서 쓰면 푸른 불꽃: 직접 피해 +${pct(DRAKE.azure.dmg)}, 저항해도 피해가 줄지 않음`;
  // ---- 퀘스트: '자세히'에만 보이는 글. 짧은 목표와 보상은 config.js의 QUESTS
  Q('squires','대기 칸에 있는 종자도 셈','누가 처치했든, 살아 있는 종자 바로 근처에서 쓰러진 적이면 셈');
- Q('order','윗길과 가운데 거점이 모두 필요','하나라도 빼앗기면 처음부터 다시 셈');
+ Q('order','윗길과 가운데 거점이 모두 필요',`턴 시작 시(새 유닛 출격 전) 윗길·가운데 길에 살아 있는 기사(달리는 마차에 탄 기사 포함)가 ${QUESTS.order.goals[0].knights}기 이상이어야 1턴을 셈 (아랫길·대기 칸·환영·종자·붉은 늑대 제외)`,'기사가 모자란 턴은 세지 않고 센 턴은 남음. 거점을 하나라도 빼앗기면 처음부터 다시 셈');
  Q('hillking','턴이 시작되는 순간에만 확인하므로, 도중에 빼앗겼다가 되찾아도 됨','가운데 거점을 차지한 동안 턴마다 그곳에서 보병 1기가 출격',`차지한 거점(윗길 포함) 주변에서 1티어 아군 유닛의 공격 속도 +${pct(QUESTS.hillking.rally.haste)}`);
  Q('recon','설치물은 세지 않음','표시는 라운드가 끝나면 사라지고, 다음 라운드에 다시 찾으면 또 셈',`완료하면 표시된 건물이 우리에게 받는 모든 피해 +${pct(QUESTS.recon.mark)}. 주문도 포함`);
  Q('skywatch','시야에서 적 공중 유닛(빗자루·그물로 추락한 상태 포함)을 발견하면 시작됨','아군 유닛과 공격 건물이 처치한 적 공중 유닛(환영 제외)을 셈',`완료하면 아군 유닛이 적 공중 유닛(포획 그물로 추락한 유닛 포함)을 공격할 때 공격 속도 +${pct(QUESTS.skywatch.haste)}`, `포획 그물의 라운드당 사용 횟수 +${QUESTS.skywatch.netBonus}회`);
@@ -26,18 +28,32 @@ const QUEST_GUIDE={},GUIDE=(()=>{
  Q('craftsoul','장인 아이템을 완성하거나 구조물과 본부가 피해를 받으면 셈','둘 중 하나만 채우면 완료');
  Q('bulwark',`우리 건물이나 설치물에서 ${QUESTS.bulwark.goals[0].r} 안에서 쓰러진 적 유닛을 셈. 누가 처치했든 됨`,'본부의 체력은 최대 체력이 아니라 지금 체력으로 셈',`재건: 매 턴 시작에, 이번 라운드에 부서진 구조물 중 가장 비싼 하나가 체력 ${pct(QUESTS.bulwark.rebuild)}로 원래 자리에 되살아남`,'그 자리에 다른 구조물을 놓았으면 그다음으로 비싼 것이 되살아남');
  Q('pilgrimway','순례자 한 명이 한 번만 셈. 이미 우리 거점이어도 됨','한 턴의 인원이 차서 보상을 받지 못한 순례자도 셈');
+ Q('passion',`1라운드(준비 시간 포함)에 성국 건물(설치물 제외) ${PASSION.need}채를 놓으면 왼쪽 창에 나타남`,'저절로 시작하지 않으며 준비 시간에 서약하기를 눌러야 시작됨',`서약한 동안 아군 유닛은 윗길과 가운데 길 거점을 ${PASSION.edge} 지난 곳에서 멈추며(범위 ${PASSION.standR}, 추격 ${PASSION.chase}), 적 본부를 공격 대상으로 고르지 않음`,'적 본부의 체력이 실제로 줄면(유닛, 건물, 주문, 스킬, 화상, 용의 보물 모두) 즉시 실패함. 상대가 저주 등으로 스스로 쓴 체력은 세지 않음',`완성된 아군 건물 ${PASSION.r} 안(가운데 길 ${PASSION.r+MID_REACH})에서 적 유닛 ${PASSION.kills}기를 처치하거나 이동 불가로 만들면 완료 (본부, 설치물, 환영, 자폭, 희생 제외, 1기당 1회)`,`순교의 대가: 완성된 아군 건물 같은 범위 안에서 적 유닛이 쓰러질 때마다 ${PASSION.martyr.gold}G (한 턴 최대 ${PASSION.martyr.cap}G, 자폭 포함·환영 제외)`);
+ Q('bastion',`턴이 끝날 때 원래 가격 ${PASSION.bastion.price}G 이상인 완성된 성국 건물이 ${PASSION.bastion.min}채 이상 서 있으면 1번, 모두 ${PASSION.bastion.turns}번이면 완료 (설치물과 짓는 중 제외)`,'연속이 아니어도 되고 라운드가 바뀌어도 센 수는 이어짐',`심판의 빛: 라운드 중 본부 ${PASSION.smite.r} 안에 적 유닛(환영 제외) ${PASSION.smite.least}명 이상 모이면 실제 ${PASSION.smite.delay}초 뒤 그 범위의 적 유닛 모두에게 피해 ${PASSION.smite.dmg}·기절 ${PASSION.smite.stun}초 (공중 포함, 건물 제외, 저항 굴림 적용, 턴당 1회)`);
+ Q('rapture',`2단계를 3라운드 전에 완료하면 3라운드 1~${PASSION.rapture.turns}번째 턴 끝까지, 3라운드 도중 완료하면 다음 턴부터 ${PASSION.rapture.turns}턴 끝까지 본부가 살아 있으면 승리`,'양쪽이 같은 턴에 완료하면 본부 체력 비율 → 지금 체력 순으로 비교하고, 같으면 다음 턴에 다시 비교함','같은 순간에 본부가 파괴되면 파괴가 먼저라 패배');
  Q('ritual','제단이 매 턴 가장 가까운 아군을 바침. 여러 채면 각각 1명씩','대천사나 타천사 중 1명을 무작위로 바로 받음. 1라운드에도 배치할 수 있음','완료하면 제단은 더 바치지 않음');
+ Q('sevenseals','아랫길의 중립 용은 누가 잡아도 셈. 용의 맹약의 용은 세지 않음','3라운드에서 다음 턴이 시작될 때 우리 본부가 살아 있으면 봉인이 하나 풀림',`완료하면 3라운드의 턴 시작에 출격하고, 쓰러지면 ${U.bahamut.back}턴 뒤에 다시 출격`);
+ Q('worthier','공양 제단을 놓거나 저주 : 희생을 사면 시작됨','배치 칸에서 출격한 유닛만 세며, 앞서 센 제물보다 비싼(원래 가격) 유닛을 바칠 때마다 1','값이 같거나 싼 유닛은 세지 않고 기준 가격은 그대로 유지됨','강림 의식이 끝나도 저주 : 희생으로 이어 갈 수 있음');
  Q('golemry','퀘스트를 시작한 뒤에 쓰러진 것만 셈. 환영은 제외','찰흙, 룬, 꼬마, 거대 골렘의 공격이 모두 빙결을 걺');
  Q('philstone','찰흙, 룬, 꼬마, 거대 골렘을 모두 셈');
+ Q('apex','처음 고른 연구를 완료하면 남은 두 연구가 저절로 함께 시작됨(자동 시작된 연구는 그만둘 수 없음)','완료하면 대마법사 기본 가격이 800G → 400G(라운드 중 구매는 480G). 이미 산 대마법사는 환불되지 않고 판매가도 400G');
+ const near=n=>Math.round(n*1000)/10+'%',grown=(c,per,what)=>`성장: 완료한 뒤 효과를 켠 동안에만 목표와 똑같이 세어 ${per}마다 ${what}${near(c.grow.add)}(최대 ${near(c.grow.max)}). 다른 칙령으로 바꿔도 성장한 것은 남음`;
+ Q('edictMarch',`중심 거리 ${EDICT.march.r} 안에 자신을 포함해 아군 유닛 ${EDICT.march.min}명 이상이 모이면 공격력 +${+(EDICT.march.pow*100).toFixed(1)}% (환영·마차·수레 제외, 돌격 진형 등 더한 뒤 곱함)`,'기본 공격과 휠윈드에만 적용. 목표는 방벽·라운드 감소 뒤 실제로 줄어든 체력 기준(본부 2배)',grown(EDICT.march,`피해 ${EDICT.march.grow.per}`,'공격력 +'));
+ Q('edictHold',`완성된 아군 구조물 ${EDICT.hold.r}(가운데 길 +${MID_REACH}) 안의 아군 유닛이 받는 피해 -${+(EDICT.hold.pow*100).toFixed(1)}% (걷는 요새·짓는 중 제외)`,'다른 피해 감소 뒤 마지막에 곱하며 방어막에도 적용',grown(EDICT.hold,`처치 ${EDICT.hold.grow.per}명`,'피해 -'));
+ Q('edictThrive',`턴이 시작될 때마다 완성된 이득 건물 1채를 ${EDICT.thrive.near}번(본부에서 ${OUTSKIRT.r} 이상 떨어진 외곽이면 ${EDICT.thrive.far}번), 가운데 거점 골드를 받으면 ${EDICT.thrive.post}번으로 셈. 한 턴 최대 ${EDICT.thrive.turnCap}번`,'이득 건물: 보급고, 공병대 기지, 대장간, 왕실 은행, 세관, 징발 기지. 본부 근처의 건물도 세지만 외곽 효과는 외곽의 건물에만 붙음',`외곽 효과 +${Math.round((OUTSKIRT.k-1)*100)}% → +${Math.round(EDICT.thrive.pow*100)}% (왕실 은행·세관·징발 기지는 그대로)`, `매 턴 시작(다른 수입 전) 보유 골드의 ${pct(EDICT.thrive.rate)} 이자(최대 ${EDICT.thrive.cap}G, 반올림, 총동원 중에도 지급)`,grown(EDICT.thrive,`${EDICT.thrive.grow.per}번`,'외곽 효과 +')+`. 이자의 최대도 ${EDICT.thrive.grow.cap}G씩 늘어남`);
+ Q('monarch',`패권, 방위, 부흥 정책 ${MONARCH.need}종을 모두 완료하면 달성. 정책은 한 라운드에 하나씩만 완료할 수 있음. 다른 칙령은 세지 않음`,`완료한 정책 1종마다 출격하는 왕실 보병의 기본 공격력과 체력 +${Math.round(MONARCH.buff*100)}% (최대 ${MONARCH.need}종, +${Math.round(MONARCH.buff*MONARCH.need*100)}%, 반올림 없음)`,`완료 시 총동원령 왕실 보병이 ${TACTICS.muster.count}명 → ${TACTICS.muster.count+MONARCH.more}명 (켜 둔 채 완료하면 모자란 ${MONARCH.more}명이 바로 가운데 길에 배치)`,`완료 후 출격한 왕실 보병은 스킬 '왕명 집행' 획득: 몸 사이 거리 ${MONARCH.skill.decree.r} 안 같은 길의 적 유닛 중 체력+방어막이 최대 체력의 ${Math.round(MONARCH.skill.decree.hpRate*100)}%보다 적은 적 1명을 즉시 처치하고 체력 ${MONARCH.skill.decree.heal} 회복(회복 굴림)`,`여럿이면 최대 체력이 큰 적, 같으면 가까운 적. 건물·설치물·본부·드래곤·비늘갉이·환영·은신·공중·설치물 너머·불멸은 제외`);
  Q('manaflow','실제로 얻은 마나만 셈. 최대치를 넘어 사라진 것은 제외',`턴이 시작될 때 마나가 ${MANA_FLOW.below} 이하이면 ${MANA_FLOW.mana}을 더 얻음`);
  Q('condense','한 번에 가지고 있는 마나로 셈',`쓸 수 있는 주문이 ${SPELL_MAX}종류에서 ${CONDENSE.spells}종류로 늘어남`);
  Q('nokill',`비전투 주문: ${PEACE.calm.map(k=>P[k].name).join(', ')}`,`직접 피해 주문(${PEACE.harm.map(k=>P[k].name).join(', ')})을 쓰면 0회부터 다시 셈. 그 밖의 불이익은 없음`,'1회용 주문도 똑같이 셈. 교역소의 주문은 어느 쪽도 아님',`'${P.modgate.name}'을 쓰지 않은 채 직접 피해 주문을 쓰면 그 주문은 사라짐`);
  Q('nonlethal',`진행하는 동안 비전투 주문의 마나 -${pct(PEACE.cut)}. 완료하면 -${pct(PEACE.cutDone)}`,`비전투 주문은 같은 속성을 이어 써도 마나가 +${pct(PEACE.ease.rate)}씩, 최대 +${pct(PEACE.ease.max)}까지만 늘어남`,`완료하면 쓸 수 있는 주문이 ${PEACE.spells}종류로 늘고, 아군 유닛이 적 건물과 설치물에 주는 피해 +${Math.round((PEACE.raze-1)*100)}%`,`완료한 뒤에도 직접 피해 주문(1회용 포함)을 쓰거나 그만두면 영구 실패: 효과가 모두 사라지고 ${PEACE.fine.time}초 동안 과부하가 ${PEACE.fine.heat}단계 높아짐. 가진 마나는 줄지 않음`,`마나 최대치 ${PEACE.mana}는 실패해도 돌아오지 않음`);
  Q('stars','행성 6종(수성, 금성, 화성, 목성, 토성, 달) 중 서로 다른 3종 이상을 완성해 둔 채로 턴이 시작되면 완료',`소행성 고리: 모든 행성 건물(달, 천왕성, 해왕성 포함) 둘레를 소행성 ${ASTEROID.n}개가 반지름 ${ASTEROID.r}로 돌며 닿는 적에게 피해 ${ASTEROID.dmg}`,`사랑의 금성의 공격력이 ${B.icespire.atk} → ${B.icespire.star.atk}, 체력이 ${B.icespire.hp} → ${B.icespire.hp+B.icespire.star.hp}으로 오르고 겹침 피해 감소가 해제됨`);
- Q('align','필요한 행성: 수성, 금성, 화성, 목성, 토성 (달은 제외)','이어지지 않은 턴이어도 됨');
- Q('cosmos','필요한 행성: 수성, 금성, 화성, 목성, 토성, 천왕성, 해왕성','모두 완성해 둔 채로 턴이 한 번 시작되면 완료');
+ Q('align','필요한 행성: 수성, 금성, 화성, 목성, 토성, 달','이어지지 않은 턴이어도 됨');
+ Q('cosmos','필요한 행성: 수성, 금성, 화성, 목성, 토성, 달, 천왕성, 해왕성','모두 완성해 둔 채로 턴이 한 번 시작되면 완료');
  Q('pension','모든 연금술 공방에 쌓인 중첩의 합으로 셈. 꺼내거나 공방이 부서져도 센 수는 남음',`완료하는 순간과 매 턴 시작에 모든 공방이 중첩 1당 ${B.workshop.vault.shield}의 보호막(최대 ${B.workshop.vault.shieldMax})을 얻음`,'목성의 보호막과는 겹치지 않고 큰 쪽만 적용되며, 골드를 꺼내면 보호막도 사라짐');
  Q('alchgold','연금 보장을 진행하는 동안 꺼낸 골드도 함께 셈',`모든 연금술 공방에서 꺼낼 때 받는 골드가 중첩² × ${B.workshop.vault.rate}에서 중첩² × ${B.workshop.vault.gold}로 2배 증가`);
+ const wild=`쓰러질 때까지 우리가 준 피해가 최대 체력의 ${pct(DRAKE.share)}를 넘으면 셈. 마지막에 누가 쓰러뜨렸는지는 상관없음`,wildDmg='유닛, 건물, 주문, 스킬, 화상의 피해를 모두 세고, 실제로 줄어든 체력만 셈';
+ Q('drakestudy',`${QUESTS.drakestudy.round}라운드 준비 시간에 저절로 시작됨. 어느 쪽 둥지의 비늘갉이든 됨`,wild,wildDmg,'이미 전장에 있는 길들인 새끼 용도 바로 강해짐');
+ Q('azureflame',`'${QUESTS.drakestudy.name}'을 완료하기 전에 쓰러진 용은 세지 않지만, 살아 있는 용에게 이미 준 피해는 셈`,wild,wildDmg,`푸른 불꽃: 주문을 쓰기 직전의 마나가 ${DRAKE.azure.mana} 이상이면 ${DRAKE.azure.spells.map(k=>P[k].name).join(', ')}에 적용. 점화와 화상에는 적용되지 않음`);
  Q('critmax','유닛, 건물, 본부의 치명타를 모두 셈');
  const study='화염 숙련, 냉기 통달, 비전 연마는 한 번에 하나만 진행할 수 있음',free=id=>`이번 게임에서 처음 고른 연구이면 '${P[QUESTS[id].spell].name}' 주문을 무료로 받음. 팔아도 0골드`;
  Q('frostmaster','순서는 상관없고, 눈보라는 시작한 뒤에 쓴 것만 셈','이미 빙결에 걸린 적은 늘어난 시간만 셈',`냉기 주문의 마나 -${pct(1-FROST.mana)}`,`적 유닛을 빙결시킬 때마다 ${pct(FROST.rate)} 확률로 기절`,'눈보라와 순간 결빙이 2티어의 숙련된 주문으로 바뀜',free('frostmaster'),study);
@@ -70,10 +86,12 @@ const QUEST_GUIDE={},GUIDE=(()=>{
  king:['보병을 이끌고 출격','턴이 지날 때마다 함께 나오는 보병이 1명씩 늘어남'],
  marshal:['맞을수록 강해지고, 적을 처치하면 회복',`공격받을 때마다 공격력 +${U.marshal.rage}. 쓰러지면 처음부터`,`적 유닛을 처치하면 체력을 모두 회복하고, 주변 기사의 체력을 ${U.marshal.rally.hp} 회복`,alone],
  artisan:['모든 아군 구조물과 본부를 수리',`같은 길의 ${U.artisan.tend.r} 안에서 다친 건물과 설치물을 찾아가 1초에 체력 ${U.artisan.tend.hp} 회복`,`수리 중인 공격 건물은 공격 속도 +${pct(U.artisan.tend.haste)} (건물당 1명)`,'구조물이 멀쩡하면 본부를 고치고, 둘 다 멀쩡하면 전진','근처에 장인 배치가 켜진 빈 대장간이 있으면 대기나 위치 사수 중에도 들어가 일함'],
- mastersmith:['스킬: 앞쪽으로 불을 뿜음',`스킬: ${sec(br.time)} 동안 앞쪽의 적 유닛과 구조물에게 피해 ${br.dmg}씩 ${times(br)}`,'불을 다 뿜으면 장인 아이템 하나를 만듦','본부와 드래곤은 맞지 않음'],
- royal:['치명타 확률이 높은 보병','총동원령으로만 받음. 출격한 턴에는 본부가 공격하지 못함'],
+ mastersmith:['몸 둘레를 태우는 불의 고리와 불 뿜기를 가진 장인 영웅',`패시브 불의 고리: 실제 ${U.mastersmith.ring.every}초마다 주변 ${U.mastersmith.ring.r} 안의 적 유닛(공중·환영·비늘갉이 포함)에게 화염 피해 ${U.mastersmith.ring.dmg}과 화상 (건물·본부·드래곤 제외)`,`불 뿜기를 시작할 때마다 고리 범위가 ${U.mastersmith.ring.grow}씩 커져 최대 ${U.mastersmith.ring.max}까지 유지됨 (유닛별 적용, 새로 출격하면 ${U.mastersmith.ring.r}부터)`,`기름 웅덩이 안의 지상 적은 고리와 화상 피해 +${pct(P.oil.burn-1)}`,'침묵·기절·수면·상대 무효화 영역 안에서는 고리가 꺼짐 (이미 걸린 화상은 이어짐)',`스킬: ${sec(br.time)} 동안 앞쪽의 적 유닛과 구조물에게 피해 ${br.dmg}씩 ${times(br)} (화상 없음)`,'불을 다 뿜으면 장인 아이템 하나를 만듦','본부와 드래곤은 맞지 않음'],
+ royal:['치명타 확률이 높은 보병','총동원령으로만 받음. 출격한 턴에는 본부가 공격하지 못함',`완료한 정책 1종마다 출격 시 기본 공격력·체력 +${Math.round(MONARCH.buff*100)}% (최대 +${Math.round(MONARCH.buff*MONARCH.need*100)}%)`,`군주론 완료 후 출격하면 에너지와 스킬 '왕명 집행' 획득: 몸 사이 거리 ${MONARCH.skill.decree.r} 안 같은 길의 적(체력+방어막 < 최대 체력 ${Math.round(MONARCH.skill.decree.hpRate*100)}%) 1명 즉시 처치, 자신 체력 ${MONARCH.skill.decree.heal} 회복(회복 굴림)`],
  tower:['적을 한 명씩 빠르게 공격'],
  bombard:['사거리 무제한으로 맵 전역을 포격',`에너지가 가득 차면(${sec(B.bombard.bomb.every)}) 범위 ${B.bombard.bomb.splash}에 피해 ${B.bombard.bomb.dmg} 폭발 포탄 발사`,'척후병이 찾은 적 건물(고가 우선) → 시야 안의 적 건물/설치물 → 락온된 적 본부 → 적 유닛 밀집 지점 순으로 조준',`적 본부가 ${sec(B.bombard.bomb.lock.on)} 동안 끊기지 않고 보이면 락온되고, ${sec(B.bombard.bomb.lock.off)} 동안 보이지 않으면 풀림. 본부에는 피해의 ${pct(B.bombard.bomb.lock.rate)}만 줌`,'진영당 1채만 건설 가능','명중 굴림이 적용되며, 표시가 남은 건물이 이미 사라졌으면 떨어진 뒤 표시가 지워짐'],
+ mortar:['멀리 모인 지상 적을 박격포로 포격',`사거리 ${B.mortar.mortar.min}~${B.mortar.mortar.max}(가운데 길 +${MID_REACH}). ${B.mortar.mortar.every}초마다 ${B.mortar.mortar.fall}초 뒤 범위 ${B.mortar.mortar.r}의 지상 적에게 피해 ${B.mortar.mortar.dmg}`,`최소 사거리 ${B.mortar.mortar.min} 안에 지상 적이 있으면 '사각'으로 멈춤. 공중 유닛·건물·본부 제외(걷는 요새는 피격)`],
+ ironcloud:['두 거점에 6발의 강철 포격을 퍼부음',`에너지가 가득 차면(${B.ironcloud.cloud.every}초) 윗길·가운데 길 거점 중 지상 적이 많은 곳에 ${B.ironcloud.cloud.n}발 포격 (반경 ${B.ironcloud.cloud.r}, 피해 ${B.ironcloud.cloud.dmg})`,'한 유닛은 한 번의 포격에 1발만 맞음 (빗나가도 1발로 셈). 공중·건물·본부 제외(걷는 요새는 피격)'],
  cannon:['멀리서 여럿에게 피해',`맞은 적에게서 ${B.cannon.splash.r} 안의 다른 적에게도 같은 피해`,'사거리가 가장 김',ground],
  furnace:['적의 발밑에 용암 웅덩이를 만듦',`용암 덩이가 떨어지면 피해 ${B.furnace.pool.hit}, 웅덩이는 ${sec(B.furnace.pool.time)} 동안 ${sec(B.furnace.pool.every)}마다 피해 ${B.furnace.atk}과 화상`,burn,ground],
  supply:['매 턴 골드를 얻음',`매 턴 시작에 ${B.supply.income}골드`,far(more(B.supply.income)+'골드')],
@@ -91,35 +109,57 @@ const QUEST_GUIDE={},GUIDE=(()=>{
  wall:['지상의 적을 막음','아군은 지나가고, 공중 유닛은 넘어감'],
  rampart:['공중 유닛까지 막는 튼튼한 벽',`피해를 받을 때마다 ${B.rampart.armor} 감소`],
  rush:['아군이 저지 불가 상태로 매우 빨라짐',`${sec(P.rush.time)} 동안 범위 안의 아군 이동 속도 ${P.rush.speed}배`,'효과 중 기절, 속박, 빙결 감속을 무시함'],
- charge:['아군의 공격력이 잠시 늘어남',`${sec(P.charge.time)} 동안 공격력이 근접 유닛은 +${P.charge.atk.near}, 원거리 유닛은 +${P.charge.atk.far}`,'공격력이 낮은 유닛이 많을수록 좋음. 겹치지 않음'],
+ charge:['아군의 공격력이 잠시 늘어남',`${sec(P.charge.time)} 동안 공격력이 근접 유닛은 1R +${P.charge.atk.near[0]} / 2R +${P.charge.atk.near[1]} / 3R +${P.charge.atk.near[2]}, 원거리 유닛은 1R +${P.charge.atk.far[0]} / 2R +${P.charge.atk.far[1]} / 3R +${P.charge.atk.far[2]}`,'공격력이 낮은 유닛이 많을수록 좋음. 겹치지 않음'],
+ taunt:['아군 1명이 주변 적의 공격을 끌어옴',`가장 가까운 아군 1명에게서 ${P.taunt.pull} 안, 같은 길의 적 유닛이 ${sec(P.taunt.time)} 동안 기본 공격으로 그 유닛만 노림`,`도발한 유닛은 ${sec(P.taunt.time)} 동안 받는 모든 피해 ${pct(1-P.taunt.guard)} 감소`,'걸릴 적이 없으면 주문을 쓰지 않음. 방해 효과가 아니며 공중 유닛도 걸림','도발한 유닛이 쓰러지거나 은신하면 바로 풀림. 위치 사수 중인 적은 자리 지키며 사거리 안의 도발 유닛을 우선 공격'],
+ firearrow:['아군 원거리 유닛이 불화살을 쏨',`범위 ${P.firearrow.r} 안의 아군 원거리 유닛이 실제 ${sec(P.firearrow.time)} 동안 화염 속성 공격으로 화상을 입힘`,`화상의 피해는 1초마다 ${BURN.dmg}, 구조물과 본부에는 ${BURN.raze}. 빙결에 걸린 적에게 ${BURN.vsChill}배`,'기름 웅덩이 안의 지상 적에게는 화염·화상 피해가 더 크게 들어감'],
+ fortress:['쇠뇌탑이나 대포가 일어서서 적 본부로 돌격',`완성된 아군 쇠뇌탑·대포 1채가 실제 ${P.fortress.shake+P.fortress.rise}초 동안 일어서서 기본 속도의 ${pct(P.fortress.speed)}로 적 본부까지 전진`,'적 유닛은 지나치며 쏘고, 앞을 막는 적 설치물과 본부 앞에서 멈춰 쏨 (대포 주변 피해는 본부 제외)','적 유닛·본부·공격 건물의 표적이 되며, 기절·속박·빙결·밀치기·무효화에 걸리지 않음','원래 자리는 바로 비고 팔거나 재건·용의 허물로 되살릴 수 없음'],
+ demolish:['아군 건물 1채를 폭파해 주변 적을 타격',`완성된 아군 건물 1채(설치물·본부·걷는 요새 제외)를 실제 ${P.demolish.delay}초 뒤 폭파`,`폭파 시 범위 ${P.demolish.blast} 안의 적 유닛 모두(공중·은신·길 무관)에게 남은 체력만큼 주문 피해 (최대 ${P.demolish.cap}, 저항 굴림 적용)`,'골드 환급·재건·용의 허물·상대 파괴 집계에서 제외. 대기 중 판매 불가, 무효화로 취소 가능'],
+ truce:['길 하나의 모든 전투를 잠시 멈춤',`가장 가까운 길 하나에 실제 ${sec(P.truce.time)} 동안 휴전 선언`,'그 길의 유닛·건물·설치물은 공격·스킬 금지, 모든 피해 0. 본부와 드래곤은 다른 길의 적과 그대로 싸움','적 앞에서는 지나치지 않고 멈춰 대기. 무효화로 사라지지 않음'],
+ heir:['표식 유닛이 쓰러지면 능력치를 아군에게 승계',`아군 유닛 1명에게 표식을 남김. 쓰러지면 같은 길 ${P.heir.pass} 안의 가장 가까운 아군 1명이 최대 체력(현재 체력도 증가)과 공격력(일시 효과 제외)을 물려받음`,'물려받은 능력치는 다시 넘어가지 않으며, 투석기의 건물 3배 피해도 적용되지 않음','환영·수송 마차·수레·관측 구체·공성탑·용 제외'],
+ wasteland:['우리 쪽 길을 황무지로 만들어 적 보급을 끊음',`윗길·가운데 길 중 가까운 길의 우리 절반을 실제 ${sec(P.wasteland.time)} 동안 황무지로 만듦`,`황무지 안 적 유닛의 회복·방어막·에너지 ${pct(1-P.wasteland.cut)} 감소, 실제 ${sec(P.wasteland.every)}마다 공격력 -${pct(P.wasteland.step)} (최대 -${pct(P.wasteland.cap)})`,'가운데 거점의 턴 시작 골드·탈환 보상·중첩 진행 정지. 그 길의 아군 보급고·왕실 은행·세관·징발 기지도 골드 수입 정지'],
+ convert:['적의 이득 건물을 영구히 우리 것으로 전환',`시야에 보이는 완성된 적 이득 건물(세관·징발 기지 포함) 1채에 실제 ${P.convert.pray}초 동안 기도를 걸어 빼앗음`,`상대 유닛이 같은 길 건물 앞뒤 ${P.convert.breakR} 안에 ${P.convert.breakT}초 머물거나 무효화에 지워지면 끊김 (횟수·골드 미복구)`,'한 번에 1채만 기도 가능하며, 한 번 쓴 뒤에는 팔 수 없음','보급고·왕실 은행·공병대 기지·기도실·목자의 탑·토성·해왕성은 원래 효과를 유지하고, 나머지는 매 턴 가격의 '+pct(P.convert.rate)+' 골드 지급. 외곽 효과·재건·판매·이동 제외'],
+ talion:['아군 유닛이 받은 공격 피해를 절반씩 되돌려 줌',`범위 ${P.talion.r} 안 아군 유닛 모두에게 실제 ${sec(P.talion.time)} 동안 반사 부여`,`명중 굴림 공격의 절반만 받고 절반을 돌려줌 (공격 1회당 최대 ${P.talion.cap}, 적 본부에는 반사 없음)`,'가시관과 겹치면 더 큰 피해만 적용. 정화·침묵·무효화로 풀리지 않음'],
+ deathless:['10초 뒤 유닛의 체력이 1 아래로 내려가지 않는 뜰을 만듦',`범위 ${P.deathless.r}에 실제 ${P.deathless.delay}초 뒤 피어나 ${P.deathless.hold}초 동안 지속`,'뜰 안의 유닛(아군·적 모두)은 체력이 1 아래로 내려가지 않음. 자폭·희생·공양 제단·포식은 그대로 일어남','무효화로 기다리는 씨앗과 생긴 뜰을 모두 지울 수 있음'],
+ gatekeeper:['쓰러지면 작은 영원의 뜰 씨앗을 남김',`사망 능력: 쓰러진 자리에 씨앗을 남겨 실제 ${U.gatekeeper.garden.delay}초 뒤 범위 ${U.gatekeeper.garden.r}의 작은 영원의 뜰이 ${U.gatekeeper.garden.hold}초 동안 피어남`,'장송 사제 곁에서는 지속 시간 연장. 침묵 중 사망·환영·철수는 발동하지 않음'],
  shield:['아군이 방어막을 얻음',`범위 안의 아군마다 방어막 ${P.shield.amount}. 시간 제한 없음`,'겹치지 않고 다시 채워짐'],
  whirl:['근접 유닛 1명이 돌며 주변을 벰',`모두 ${P.whirl.hits}번, 주변의 적 유닛 모두에게 공격력의 ${pct(P.whirl.rate)} 피해. 공격이 빠른 유닛일수록 빨리 돎`,`도는 동안 이동 속도 +${pct(P.whirl.speed-1)}, 치명타 확률 +${pct(P.whirl.crit)}, 공격받을 때 빗나갈 확률 +${pct(P.whirl.dodge)}`,'구조물에는 피해가 없고, 기절하거나 잠들면 끝남'],
- oil:['지상의 적을 느리게 하는 기름',`${sec(P.oil.time)} 동안 안에 있는 지상의 적이 ${pct(1-P.oil.slow)} 느려지고, 화염 피해를 ${pct(P.oil.burn-1)} 더 받음`,`움직이는 지상 적은 ${sec(P.oil.trip.every)}마다 ${pct(P.oil.trip.rate)} 확률로 넘어져 ${sec(P.oil.trip.stun)} 기절 (웅덩이당 1명 최대 1번)`],
+ oil:['지상의 적을 느리게 하는 기름',`${sec(P.oil.time)} 동안 안에 있는 지상의 적이 ${pct(1-P.oil.slow)} 느려지고, 화염 피해(화상·전장 용광로·명장의 불 뿜기와 불의 고리 포함)를 ${pct(P.oil.burn-1)} 더 받음`,`움직이는 지상 적은 ${sec(P.oil.trip.every)}마다 ${pct(P.oil.trip.rate)} 확률로 넘어져 ${sec(P.oil.trip.stun)} 기절 (웅덩이당 1명 최대 1번)`],
  net:['적을 묶어 움직이지 못하게 함',`본부에서 날아가 적 1명과 ${P.net.blast} 안의 적을 모두 ${sec(P.net.time)} 묶음. 멀수록 늦게 도착`,'그물을 쏜 쪽 유닛은 직접 맞은 적 → 함께 묶인 가까운 적 순으로 우선 공격 (사거리 밖 '+P.net.chase+'까지 추격, 위치 사수·투석기는 사거리 안만)','묶인 적도 공격은 할 수 있음','공중 유닛은 땅에 떨어져 근접 유닛에게도 맞음'],
  // 성국
  templar:['큰 방패를 든 튼튼한 병사'],
  pilgrim:['거점을 지나면 골드와 신앙심을 얻음',`길목 거점을 통과하면 ${U.pilgrim.alms.gold}골드와 신앙심 ${U.pilgrim.alms.faith}`,`한 턴에 ${U.pilgrim.alms.most}명까지, 한 명이 한 번만. '${QUESTS.pilgrimway.name}'을 완료하면 ${QUESTS.pilgrimway.most}명까지`],
- martyr:['쓰러지면 아군을 회복시키고 적을 속박',`쓰러지면 주변 ${U.martyr.relic.r} 안에서 많이 다친 아군 ${U.martyr.relic.n}명까지 체력 ${U.martyr.relic.hp} 회복`,`같은 범위의 적 유닛 모두 ${sec(U.martyr.relic.root)} 속박. 움직이지 못하지만 공격은 함`,`'${P.sacrifice.name}'으로 바쳐도 발동함`],
+ martyr:['쓰러지면 아군을 회복시키고 적을 속박 (사망 능력)',`쓰러지면 주변 ${U.martyr.relic.r} 안에서 많이 다친 아군 ${U.martyr.relic.n}명까지 체력 ${U.martyr.relic.hp} 회복`,`같은 범위의 적 유닛 모두 ${sec(U.martyr.relic.root)} 속박. 움직이지 못하지만 공격은 함`,`'${P.sacrifice.name}'으로 바치거나 포식당해도 발동함`],
  graveknight:['스킬: 무덤을 삼켜 회복하고 강해짐',`스킬: 주변 ${U.graveknight.skill.devour.r} 안의 무덤 하나를 없애 체력 ${U.graveknight.skill.devour.hp} 회복, 공격력 +${U.graveknight.skill.devour.atk}`,`공격력은 +${U.graveknight.skill.devour.most}까지 쌓이고, 쓰러지면 사라짐`,'언데드라서 성불과 퇴치의 피해를 받음. 아군의 성불도 맞음'],
  pope:['스킬: 주변 아군을 모두 회복',`스킬: 주변 ${U.pope.skill.absolve.r} 안의 아군 모두 체력 ${U.pope.skill.absolve.hp} 회복, 기절과 속박과 빙결을 풂`,`가진 신앙심 100마다 회복량 +${U.pope.skill.absolve.per}, 최대 ${U.pope.skill.absolve.most}`],
- casket:['쓰러지면 강한 악마가 나옴',`쓰러진 자리에서 악마가 나옴. 체력 ${U.fiend.hp}, 공격력 ${U.fiend.atk}, 공격 간격 ${sec(U.fiend.cd)}`,`악마는 ${sec(U.fiend.bound)} 동안 가만히 있다가 싸우기 시작하고, 그 뒤 ${sec(U.fiend.span)}가 지나면 사라짐. 가만히 있는 동안에도 공격받음`,'악마는 한 번에 1기뿐. 새로 나오면 먼저 있던 악마는 사라짐',`'${P.sacrifice.name}'으로 바치면 원하는 때에 꺼낼 수 있음`],
- fiend:['봉인된 궤에서 나온 악마',`나온 뒤 ${sec(U.fiend.bound)} 동안 움직이지도 공격하지도 못함`,`깨어난 뒤 ${sec(U.fiend.span)}가 지나면 사라짐`],
+ casket:['쓰러지면 강한 악마가 나옴 (사망 능력)',`쓰러진 자리에서 악마가 나옴. 체력 ${U.fiend.hp}, 공격력 ${U.fiend.atk}, 공격 간격 ${sec(U.fiend.cd)}`,`악마는 ${sec(U.fiend.bound)} 동안 가만히 있다가(받는 피해 +${pct(U.fiend.boundVuln-1)}) 싸우기 시작하고, 그 뒤 ${sec(U.fiend.span)}가 지나면 사라짐. 가만히 있는 동안에도 공격받음`,'악마는 한 번에 1기뿐. 새로 나오면 먼저 있던 악마는 사라짐',`'${P.sacrifice.name}'으로 바치거나 포식당하면 원하는 때에 꺼낼 수 있음`],
+ silentmonk:['쓰러지면 주변 적을 침묵시킴 (사망 능력)',`쓰러지면(역병·희생·포식 포함) 몸 사이 거리 ${U.silentmonk.hushDeath.r} 안의 적 유닛 모두가 실제 ${U.silentmonk.hushDeath.time}초 침묵`,'공중·은신 포함, 건물·본부·드래곤 제외. 남은 침묵 시간이 더 길면 유지','환영·철수·침묵 중에는 발동하지 않음'],
+ dirgepriest:['주변 아군의 사망 능력을 강화',`범위 ${U.dirgepriest.dirge.r} 안에서 다른 아군의 사망 능력이 발동하면 강해짐 (중첩 불가)`,'순교자: 회복 2회·속박 2배 / 광신도: 적 유닛에만 절반 피해 추가 폭발 / 봉인된 궤: 악마 체력 +50% / 성물함: 복제 +1기 / 침묵의 수도자: 침묵 6초','사제가 살아 있고 침묵이 아닐 때만 적용'],
+ reliquary:['아군을 먹고 쓰러질 때 복제를 토해 냄 (사망 능력)',`출격 실제 ${U.reliquary.devour.wait}초 뒤 같은 길 ${U.reliquary.devour.r} 안의 가장 가까운 1·2티어 아군을 삼킴 (기절·수면·침묵 시 대기)`,`쓰러지면 먹이의 복제를 체력 ${pct(U.reliquary.devour.cloneHp)}로 토해 냄 (삼킨 지 실제 ${U.reliquary.devour.full}초 경과 시 2기)`,`복제는 실제 ${U.reliquary.devour.decayEvery}초마다 최대 체력의 ${pct(U.reliquary.devour.decay)}를 잃음 (무덤·신앙심·재출격 없음, 광신도 복제 자폭 피해 ${U.reliquary.devour.zealotDmg})`,'한 번에 1기만 가질 수 있으며 살아 있는 동안 출격·판매 불가'],
+ fiend:['봉인된 궤에서 나온 악마',`나온 뒤 ${sec(U.fiend.bound)} 동안 움직이지도 공격하지도 못하며 받는 피해 +${pct(U.fiend.boundVuln-1)}`,`깨어난 뒤 ${sec(U.fiend.span)}가 지나면 사라짐`],
  crusader:['목자의 탑에서 나온 영혼',`지금까지 얻은 신앙심의 ${pct(U.crusader.zeal)}만큼 체력이 늘어난 채로 출격`],
  priest:['스킬: 가장 많이 다친 아군을 회복',`스킬: 주변 ${U.priest.skill.heal.r} 안에서 가장 많이 다친 다른 아군의 체력 ${U.priest.skill.heal.hp} 회복`],
- zealot:['적에게 닿으면 자폭',`부딪친 적에게 피해 ${U.zealot.atk}, 주변의 다른 적에게 피해 ${U.zealot.splashAtk}. 건물과 본부도 맞음`,'기절, 수면, 속박 등 이동할 수 없는 동안 받는 공격이 반드시 치명타','공중 유닛에게는 닿지 않음'],
+ zealot:['적에게 닿으면 자폭 (사망 능력)',`부딪친 적에게 피해 ${U.zealot.atk}, 주변의 다른 적에게 피해 ${U.zealot.splashAtk}. 건물과 본부도 맞음`,'맞아서 쓰러지거나 희생·포식되면 터지지 않음','기절, 수면, 속박 등 이동할 수 없는 동안 받는 공격이 반드시 치명타','공중 유닛에게는 닿지 않음'],
  paladin:['스킬: 자신을 회복하고 주변 아군에게 방어막',`스킬: 자신의 체력 ${U.paladin.skill.self.hp} 회복, 주변 ${U.paladin.skill.self.r} 안의 아군에게 방어막 ${U.paladin.skill.self.shield}`],
  inquisitor:['스킬: 상대가 쓴 주문을 훔침','스킬: 상대가 이번 라운드에 쓴 주문 중 하나를 무작위로 얻어 한 번 쓸 수 있음','이번 라운드가 끝날 때까지 유지되고, 한 번에 하나만 가질 수 있음'],
  necro:['스킬: 무덤에서 해골 병사를 일으킴',`스킬: 주변 ${U.necro.skill.raise.r} 안의 가장 가까운 무덤 하나를 해골 병사로 바꿈`,'어느 진영의 무덤이든 쓸 수 있음'],
  angel:['날아다니며 멀리서 공격',air],
  seraph:['스킬: 앞쪽에 칼을 떨어뜨림',`스킬: 앞쪽의 적 유닛 모두에게 피해 ${U.seraph.skill.swords.dmg}`,'공중 유닛도 공격할 수 있음',air],
+ bahamut:['빛의 숨결로 적을 태우고 아군을 치유',`스킬: 정화의 숨결. 앞쪽 부채꼴의 적 모두에게 피해 ${U.bahamut.skill.radiance.dmg}씩 ${times(U.bahamut.skill.radiance)}, 아군 유닛은 체력 ${U.bahamut.skill.radiance.heal}씩 회복`,'숨결은 피해를 주기 전에 적 유닛의 방어막과 시간이 정해진 이로운 효과를 지움. 기절, 수면, 침묵에 끊김',`성스러운 비늘: 받는 모든 피해 -${pct(U.bahamut.scales.base)}. ${U.bahamut.scales.r} 안에 완성된 아군 건물이 있으면 대신 -${pct(U.bahamut.scales.near)}`,`마지막 축복: 쓰러질 때 ${U.bahamut.blessing.r} 안의 아군에게 방어막 ${U.bahamut.blessing.shield}`,'에너지는 저절로만 참. 공중 유닛도 공격함',alone],
+ sixwing:['적 2명을 동시에 쏘고 아군을 날개로 살림',`한 번에 적 ${U.sixwing.multi2}명을 각각 공격(유닛·건물·본부·드래곤 모두 대상, 명중 별도 굴림)`,`여섯 날개: ${U.sixwing.sixWings.r} 안(길 무관)의 아군 유닛이 쓰러질 순간 날개 1개로 체력 ${pct(U.sixwing.sixWings.hpRate)}로 살림 (1회 출격당 1번, 세라핌·소환·부활·복제·환영 제외)`, `타오르는 자: 쓴 날개마다 공격 속도 +${pct(U.sixwing.sixWings.haste)} (침묵 중에도 유지)`,air],
+ holyegg:['오래 지키면 세라핌이 부화함',`매 턴 시작에 완성되어 있으면 +1(외곽 +${B.holyegg.egg.out}), ${B.holyegg.egg.need}에 도달하면 ${U[B.holyegg.egg.hatch].name}이 부화해 바로 출격`,'외곽에서는 10번째 턴, 안쪽에서는 15번째 턴에 부화. 부화한 뒤에는 알을 다시 살 수 없음','상대에게 위치와 진행도를 알리지 않음'],
  fallen:['스킬: 앞쪽에 지옥불을 일으킴',`스킬: ${sec(hl.time)} 동안 앞쪽 넓은 곳의 적 유닛에게 피해 ${hl.dmg}씩 ${times(hl)}`],
  statue:['적이 오면 깨어나 직접 싸움',`범위 안에 적이 들어오거나 범위 밖 같은 길 적 유닛에게 기본 공격을 받으면 깨어나 걸어가 때림`, `맞은 적은 ${sec(B.statue.stun)} 기절`, `원래 자리에서 범위 + ${B.statue.wake.leash}보다 멀어지거나 죽거나 은신하면 잊고 돌아가 굳음`, `턴이 시작될 때 굳어 있으면 체력 ${B.statue.wake.heal} 회복`],
  wardstone:['앞쪽 길에 적을 막는 결계를 만듦',`결계의 체력은 ${B.barrier.hp}. ${B.barrier.mend.after}초 동안 피해를 받지 않으면 조금씩 회복`,'자폭 폭발이 결계 뒤의 같은 길 아군과 본부로 번지지 않게 막음','부서지면 다다음 턴에 다시 생김. 결계석이 부서지면 다시 생기지 않음'],
  prayer:['매 턴 신앙심을 얻음',`매 턴 시작에 신앙심 ${B.prayer.faith}`,far('신앙심 '+more(B.prayer.faith))],
  shepherd:['매 턴 성전사의 영혼을 내보냄',`매 턴 시작에 가까운 길로 1명 출격. 체력 ${U.crusader.hp}, 공격력 ${U.crusader.atk}`,far('2턴마다 1기 더 출격(1기·2기 번갈아)'),`체력은 지금까지 얻은 신앙심의 ${pct(U.crusader.zeal)}만큼 더 많음. 신앙심을 써도 줄지 않음`,'영혼은 쓰러져도 무덤과 신앙심을 남기지 않음'],
+ heavengate:['근처에서 쓰러진 유닛을 모아 혼혈 천사를 내보냄',`범위 ${B.heavengate.gate.r}(가운데 길 +${MID_REACH}) 안의 아군·적 유닛 ${B.heavengate.gate.need}명이 쓰러지면 ${U[B.heavengate.gate.spawn].name} 1기 출격`,far(`1명당 ${B.heavengate.gate.out}명으로 셈 (반올림 없이 누적)`),'환영, 관측 구체, 해골 병사, 자폭, 공양·희생, 천국의 문에서 나온 천사는 세지 않음',`한 턴 최대 ${B.heavengate.gate.most}기, 이미 내보낸 턴에는 ${B.heavengate.gate.need}까지만 쌓이고 다음 턴 시작에 출격`,'나온 천사는 한 번만 출격하며 무덤과 신앙심을 남기지 않음'],
+ ossuary:['매 턴 시작에 주변 무덤으로 아군 건물을 수리',`범위 ${B.ossuary.ossuary.r}(가운데 길 +${MID_REACH}) 안의 가장 싼 무덤(상대 우선, 최대 ${B.ossuary.ossuary.cap}개)을 써서 다친 아군 건물마다 무덤당 ${B.ossuary.ossuary.heal} 회복`,far(`무덤당 회복량이 ${Math.round(B.ossuary.ossuary.heal*OUTSKIRT.k)}으로 증가`),'납골당 자신, 짓는 중인 건물, 설치물(결계 포함), 본부는 고치지 않음','쓴 무덤은 금기된 타락의 무덤 소모로 셈 (신앙심·죄악 미지급)'],
+ revivalshrine:['에너지가 차면 가장 강한 아군을 무덤에서 되살림',`실제 ${B.revivalshrine.shrine.every}초마다 에너지가 가득 차면 범위 ${B.revivalshrine.shrine.r}(가운데 길 +${MID_REACH}) 안의 가장 비싼 아군 무덤 1개를 체력 ${pct(B.revivalshrine.shrine.hpRate)}로 되살림`,'상대 무덤, 역병으로 남은 적 무덤, 대기 중인 부활·되살리기 범위 안의 무덤은 고르지 않음','되살아난 유닛은 한 번만 싸우며 다시 쓰러져도 무덤과 신앙심을 남기지 않음','쓴 무덤은 금기된 타락의 무덤 소모로 셈 (신앙심 미사용, 금기 중에도 작동)'],
  altar:['매 턴 아군 1명을 제물로 바침','매 턴 가장 가까운 아군 유닛 1명이 쓰러짐','\'강림 의식\' 계시에 필요하고, 완료하면 더 바치지 않음'],
  bell:['주변의 적을 주기적으로 기절시킴',`에너지가 가득 차면 범위 안의 적 유닛 모두 ${sec(B.bell.stun)} 기절`,'처음에 에너지가 가득 찬 채로 시작하고, 저절로 차거나 범위 안에서 유닛이 쓰러질 때마다 많이 참. 해골 병사는 제외'],
  thorncrown:['공격한 적에게 피해를 되돌려 줌',`범위 안의 지상 적이 아군이나 구조물을 공격할 때마다 그 적에게 피해 ${B.thorncrown.avenge}`,`가시관 자신이 공격받으면 피해 ${B.thorncrown.avengeSelf}`,'스스로 공격하지 않아, 지킬 아군이 많고 적의 공격이 잦을수록 좋음','공중 유닛에게는 통하지 않음',once],
+ madonna:['주변 아군의 피해를 대신 받고 모이면 치유함',`범위 ${B.madonna.weep.r}(가운데 길 +${MID_REACH}) 안 아군 유닛 피해의 ${pct(B.madonna.weep.share)}를 대신 받아 절반만 체력이 줄어듦`,`넘어온 피해가 ${B.madonna.weep.need} 쌓일 때마다 범위 안 아군 모두를 ${B.madonna.weep.heal} 회복. 매 턴 시작 ${B.madonna.weep.rest} 회복`,'길마다 1채(최대 2채). 눈에는 눈 뒤, 방어막 전에 적용'],
+ swordangel:['적이 5명 이상 모이면 칼로 내리쳐 밀어냄',`같은 길 범위 ${B.swordangel.smite.r}(가운데 길 +${MID_REACH}) 안 보이는 적이 ${B.swordangel.smite.min}명 이상이면 ${B.swordangel.smite.wind}초 뒤 피해 ${B.swordangel.smite.dmg}`,`살아남은 지상 적을 ${B.swordangel.smite.push} 밀어냄(달의 밀어내기와 쿨 공유). ${B.swordangel.smite.every}초마다 발동`],
  heal:['잠시 뒤 아군이 서서히 회복',`${sec(P.heal.delay)} 뒤 범위 안에 있는 아군이 1초마다 체력 ${P.heal.hp}씩 ${sec(P.heal.time)} 동안 회복`],
  recover:['아군 1명을 크게 회복',`${sec(P.recover.time)}에 걸쳐 체력 ${P.recover.hp} 회복`],
  ascend:['무덤을 신앙심과 본부 체력으로 바꿈',`무덤과 언데드(해골 병사, 무덤 기사) 하나마다 신앙심 ${P.ascend.faith}, 본부 체력 ${P.ascend.base} 회복`,`언데드는 피해 ${P.ascend.dmg}. 아군의 것도 맞음`],
@@ -145,11 +185,17 @@ const QUEST_GUIDE={},GUIDE=(()=>{
  minigolem:['룬 골렘에서 나뉜 작은 골렘'],
  giantgolem:['스킬: 지진을 일으킴',`스킬: ${sec(q.time)} 동안 주변의 지상 적 유닛에게 피해 ${q.dmg}+합친 골렘 수씩 ${times(q)}`,'합친 골렘이 많을수록 체력과 공격력이 큼'],
  froster:['공격으로 빙결을 걺',chill],
- skybroom:['마법사 1명을 날아다니게 함','견습 법사, 서리 마법사, 작열의 마녀, 거울 환술사에게 줄 수 있음',air],
+ skybroom:['마법사 1명을 날아다니게 함','견습 법사, 서리 마법사, 작열의 마녀, 거울 환술사, 마나 도둑에게 줄 수 있음',air],
  gargoyle:['날아다니고, 마법 피해를 받지 않음','주문과 스킬의 피해를 받지 않음. 빙결이나 기절은 걸림','공중 유닛도 공격할 수 있음',air],
  pyro:['여럿에게 피해와 화상',`맞은 적 주변의 적에게도 피해 ${U.pyro.splash.atk}`,'빙결에 걸린 적에게 반드시 치명타를 주고 빙결을 풂',`건물에 ${U.pyro.siege}배 피해. 본부와 설치물은 제외`,`쓰러지면 불의 정령이 나와 가장 가까운 적이나 구조물로 달려가 자폭. 체력 ${U.emberling.hp}, 피해 ${U.emberling.atk}와 화상`,burn],
  emberling:['작열의 마녀가 쓰러지면 나오는 정령','적 유닛이나 구조물, 본부에 닿으면 자폭해 주변의 적 모두에게 피해와 화상',`${U.emberling.dart.time}초 안에 닿지 못하면 그 자리에서 터짐`,'공중 유닛에게는 닿지 않음'],
  mirror:['스킬: 대신 맞는 환영을 만듦',`스킬: 가까운 아군의 환영(체력 ${U.mirror.skill.mirror.hp})을 ${sec(U.mirror.skill.mirror.time)} 동안 만듦`,'환영은 공격하지 않음. 상대에게는 진짜처럼 보임','에너지가 가득 찬 채로 출격'],
+ manathief:['스킬: 적의 에너지를 빼앗아 마나로 바꿈',`스킬: 범위 ${U.manathief.filchR} 안 보이는 적 중 에너지가 ${U.manathief.skill.filch.min} 이상인 적 1명의 에너지를 0으로 만들고 마나 +${U.manathief.skill.filch.mana}`,`진영당 한 턴에 마나 최대 ${U.manathief.skill.filch.cap}. 한도를 넘어도 적의 에너지는 0으로 만듦`],
+ ringward:['우리 쪽 길을 지키며 주변의 적을 얼림',`스킬: 둘레 ${U.ringward.skill.ripple.r} 안의 지상 적 모두에게 피해 ${U.ringward.skill.ripple.dmg} + 시련의 토성의 중첩 × ${U.ringward.skill.ripple.up}(최대 ${U.ringward.skill.ripple.most})과 빙결`,'건물을 놓을 수 있는 곳의 바로 앞에 멈춰 지킴. 그 길에 우리 설치물이 있으면 그 바로 뒤',`토성이 '${P.cronus.name}'으로 행성을 삼키면 체력 ${U.ringward.feast}을 회복하고 에너지가 가득 참`,'아랫길에서는 다른 유닛처럼 공터에서 기다림. 1, 2라운드의 10번째 턴이 길어지면 전진','차원문이나 공간 이동으로 지킬 곳보다 앞에 나오면 멈추지 않고 전진'],
+ cronus:['토성이 우리 행성을 삼키고 강해짐',`행성 하나가 사라지고 시련의 토성의 중첩 +${P.cronus.stack} (밀어당김의 달은 +${P.cronus.moon})`,`완성되어 있고 체력이 ${pct(P.cronus.hp)}보다 많이 남은 행성만. 골드는 돌려받지 못함`,'한 턴에 한 번. 토성이 여러 채면 중첩이 가장 많은 토성이 삼킴','전장의 고리 파수꾼이 모두 체력을 회복하고 에너지가 가득 참'],
+ mirrorworld:['궁극기: 한 길의 아군을 공격하는 환영으로 복제',`고른 길의 아군마다 옆에 체력 ${pct(P.mirrorworld.hpRate)}, 지속 ${sec(P.mirrorworld.time)}의 공격 환영을 최대 ${P.mirrorworld.max}기 만듦`,'기본 공격과 효과가 그대로지만 스킬·방어막·사망 효과·환영 폭발은 없음','궁극기: 라운드당 1회, 마나 min(100, 최대 마나), 과부하·메아리·훔치기 제외'],
+ midas:['궁극기: 적을 황금으로 굳혀 처치 시 골드 획득',`보이는 적 1명을 ${sec(P.midas.time)} 동안 기절(황금화). 그동안 쓰러지면 원래 가격만큼 골드 획득(최대 ${P.midas.cap}G)`,'환영·소환 유닛은 0G, 희생·공양 제단은 제외','궁극기: 라운드당 1회, 마나 min(100, 최대 마나), 과부하·메아리·훔치기 제외'],
+ singularity:['궁극기: 적을 중심으로 끌어당겨 큰 비전 피해',`시야 안 범위 ${P.singularity.r}에 ${sec(P.singularity.time)} 동안 적을 자기 길 따라 초당 ${P.singularity.pull}씩 끌어당김`,'끝나면 범위 안 적 유닛에게 비전 피해 '+P.singularity.dmg+'. 무효화로 사라질 수 있음','궁극기: 라운드당 1회, 마나 min(100, 최대 마나), 과부하·메아리·훔치기 제외'],
  archmage:['세 가지 마법을 번갈아 사용',`서리: 피해 ${am.cycle[0].atk}과 빙결`,`화염: 피해 ${am.cycle[1].atk}과 화상. 주변의 적도 피해 ${am.cycle[1].splash.atk}`,`번개: ${am.cycle[2].targets}명에게 피해 ${am.cycle[2].atk}. ${sec(am.cycle[2].shield.time)} 동안 방어막 ${am.cycle[2].shield.hp}을 얻음`,'스킬: 내가 마지막으로 쓴 주문을, 마나가 들지 않는 1회용 주문으로 만듦'],
  pluto:['주변의 모든 적에게 별똥별을 떨어뜨림',`${sec(U.pluto.star.every)}마다 주변 ${U.pluto.star.r} 안의 적 유닛, 구조물, 본부에 피해 ${U.pluto.star.dmg}`,'직접 공격하지 않고 적 본부로 나아감',`주변에서 적 유닛이 쓰러지면 마나 ${U.pluto.star.mana}`,alone],
  crystal:['한 적을 오래 쏠수록 강해지는 광선',`같은 적을 맞힐 때마다 공격력 +${pct(B.crystal.laser.up)}, 최대 ${B.crystal.laser.max}배`,`적이 바뀌면 ${sec(B.crystal.laser.shift)} 멈추고 처음부터`,'빙결에 걸린 적에게 반드시 치명타를 주고 빙결을 풂',burn],
@@ -164,8 +210,8 @@ const QUEST_GUIDE={},GUIDE=(()=>{
  neptune:['매 턴 적에게 거대한 해일을 보냄',`매 턴 시작에 지상 적이 가장 많이 모인 길로 심해의 조수를 발사`,`경로의 지상 적에게 피해 ${B.neptune.tide.dmg}, 빙결, 뒤로 ${B.neptune.tide.push} 밀어냄 (대형 유닛은 절반)`,far(`피해 ${more(B.neptune.tide.dmg)}, 밀어냄 ${more(B.neptune.tide.push)}`),ground,chill,once],
  surge:['다음 주문 몇 종의 마나가 들지 않음',`다음에 쓰는 서로 다른 주문 ${P.surge.count}종에 적용. 누르면 바로 쓰임`],
  runewall:['공격한 적의 줄에 큰 피해',`에너지가 가득하면, 처음 공격한 적과 그 양옆의 적 모두에게 피해 ${B.runewall.pulse.dmg}을 주고 에너지를 모두 씀`,`에너지는 적에게 공격받을 때마다 ${B.runewall.pulse.hit}, 우리가 주문을 쓸 때마다 ${B.runewall.pulse.cast} 참`,`적 유닛에게 공격받을 때마다 마나 ${B.runewall.tap}`,`주문을 쓸 때마다 체력 ${B.runewall.regrow} 회복`,'공중 유닛은 넘어감'],
- fire:['범위 피해와 화상. 건물에 강함',`피해 ${P.fire.dmg}, 건물과 본부에는 ${P.fire.raze}. 빙결에 걸린 적에게 ${P.fire.vsChill}배`,`시야가 닿는 곳에만 쓸 수 있고 ${sec(P.fire.fall)} 뒤 떨어짐. 떨어지기 전에 시야가 사라지면 취소됨`,burn],
- firewall:['길 위에 불길을 세움',`${sec(P.firewall.delay)} 뒤 ${sec(P.firewall.time)} 동안, 지나가는 적 유닛에게 ${sec(P.firewall.every)}마다 피해 ${P.firewall.dmg}과 화상`,`시야가 ${P.firewall.lit}초 이상 이어진 길 위에만 쓸 수 있음`,burn],
+ fire:['범위 피해와 화상. 건물에 강함',`피해 ${P.fire.dmg}, 건물과 본부에는 ${P.fire.raze}. 빙결에 걸린 적에게 ${P.fire.vsChill}배`,`시야가 닿는 곳에만 쓸 수 있고 ${sec(P.fire.fall)} 뒤 떨어짐. 떨어지기 전에 시야가 사라지면 취소됨`,burn,azure],
+ firewall:['길 위에 불길을 세움',`${sec(P.firewall.delay)} 뒤 ${sec(P.firewall.time)} 동안, 지나가는 적 유닛에게 ${sec(P.firewall.every)}마다 피해 ${P.firewall.dmg}과 화상`,`시야가 ${P.firewall.lit}초 이상 이어진 길 위에만 쓸 수 있음`,burn,azure],
  ignite:['아군 1명의 공격이 화상을 입힘',`${sec(P.ignite.time)} 동안 그 유닛에게 맞은 적이 화상을 입음`,`화상의 피해는 1초마다 ${BURN.dmg}, 구조물과 본부에는 ${BURN.raze}. 빙결에 걸린 적에게 ${BURN.vsChill}배`,burn],
  blizzard:['계속 피해와 빙결을 주는 눈보라',`${sec(P.blizzard.time)} 동안 안에 있는 적 유닛과 구조물에게 피해 ${P.blizzard.dmg}씩 ${times(P.blizzard)}`,chill],
  'blizzard+':['적을 묶고, 계속 피해와 빙결을 줌',`쓰는 순간 범위 안의 적 유닛을 ${sec(P.blizzard.master.root)} 속박. 공격은 할 수 있음`,`${sec(P.blizzard.time)} 동안 안에 있는 적 유닛과 구조물에게 피해 ${P.blizzard.dmg}씩 ${times(P.blizzard)}`,chill],
@@ -181,7 +227,7 @@ const QUEST_GUIDE={},GUIDE=(()=>{
  haste:[`아군 ${P.haste.most}명과 건물 ${P.haste.towerMost}개까지 잠시 빨라짐`,`범위 안의 가까운 아군 ${P.haste.most}명과 공격·에너지 건물 ${P.haste.towerMost}개까지 ${sec(P.haste.time)} 동안 속도가 ${P.haste.rate}배`],
  push:['아군을 다른 길로 순간이동',`범위 안의 아군을 고른 뒤 갈 길을 고르면, ${sec(P.push.delay)} 뒤 이동`],
  forge:['골렘을 합쳐 거대 골렘을 만듦','범위 안의 아군 골렘을 모두 소모하고, 많이 합칠수록 강함','거대 골렘의 스킬: 주변에 지진을 일으킴'],
- meteor:['넓은 범위에 매우 큰 피해와 화상',`${sec(P.meteor.fall)} 뒤 떨어져 피해 ${P.meteor.dmg}. 본부에는 피해 없음`,burn],
+ meteor:['넓은 범위에 매우 큰 피해와 화상',`${sec(P.meteor.fall)} 뒤 떨어져 피해 ${P.meteor.dmg}. 본부에는 피해 없음`,burn,azure],
  // 연합
  hound:['2마리가 함께 다님','출격한 뒤 처음 문 적을 사냥감으로 표시'],
  gladeguard:['원거리 공격에 강한 창병',`원거리 유닛, 건물, 본부의 공격으로 받는 피해 ${pct(1-U.gladeguard.bulwark)} 감소`,'다른 근접 유닛보다 사거리가 김'],
@@ -197,9 +243,9 @@ const QUEST_GUIDE={},GUIDE=(()=>{
  stand:['들어온 아군이 멈춰서 지킴','전진 명령을 받을 때까지 멈춤. 준비 시간에도 놓을 수 있음','근처에서 공격해 오는 적과 싸운 뒤 돌아와 진형을 갖춤','아군 설치물이 있으면 그 뒤에 섬',`한 번에 ${T.stand.max}곳까지`],
  advance:['멈춘 아군을 다시 전진시킴','준비 시간에는 놓아 둔 위치 사수를 지움'],
  retreat:['아군을 뒤로 물려 지키게 함','턴마다 한 번. 본부 쪽으로 물러난 뒤 그 자리를 위치 사수로 지킴','도중에 아군 설치물이 있으면 그 뒤에 섬',`물러나는 동안 치명타를 맞을 확률 +${pct(T.retreat.crit)}`],
- muster:[`왕실 보병 ${T.muster.count}명을 받음`,`켜 둔 동안 매 턴 받는 기본 ${TURN_GOLD.join('/')}골드가 없음`,'왕실 보병이 출격한 턴에는 본부가 공격하지 못함','다시 누르면 해제'],
+ muster:[`왕실 보병 ${T.muster.count}명을 받음 (군주론 완료 시 ${T.muster.count+MONARCH.more}명)`,`켜 둔 동안 매 턴 받는 기본 ${TURN_GOLD.join('/')}골드가 없음`,'왕실 보병이 출격한 턴에는 본부가 공격하지 못함','다시 누르면 해제'],
  // 용의 보물과 비늘갉이 보상
- gnawer:['길들인 새끼 용을 1회 출격시킴',`알이 본부에 도착하면 길들인 새끼 용, 골드(${GNAWER.egg.goldBase}+턴×${GNAWER.egg.goldTurn}G, 상한 ${GNAWER.egg.goldMax}G), 교역소 1회용 주문 1개(+${pct(GNAWER.egg.extraRate)} 확률 추가 1개)를 얻음`,'라운드 중에 누르면 윗길과 가운데 길 중 적이 본부에 가장 가까이 온 길로 나옴',`첫 거점에 닿기 전까지 본부 수비 버프: 받는 피해 -${pct(1-GNAWER.homeGuard.dmg)}, 공격력 +${pct(GNAWER.homeGuard.atk-1)}, 이동 속도 +${pct(GNAWER.homeGuard.speed-1)}`,`${U.gnawer.sweep.every}번째 공격마다 앞쪽 적 ${U.gnawer.sweep.most}명까지 작은 화염 숨결로 공격 (화상 없음)`,'한 번만 나와 쓰러지면 끝'],
+ gnawer:['길들인 새끼 용을 1회 출격시킴',`용의 알이 본부에 도착하면 길들인 새끼 용, 골드(${GNAWER.egg.goldBase}+턴×${GNAWER.egg.goldTurn}G, 상한 ${GNAWER.egg.goldMax}G), 교역소 1회용 주문 1개(+${pct(GNAWER.egg.extraRate)} 확률 추가 1개)를 얻음`,'라운드 중에 누르면 윗길과 가운데 길 중 적이 본부에 가장 가까이 온 길로 나옴',`첫 거점에 닿기 전까지 본부 수비 버프: 받는 피해 -${pct(1-GNAWER.homeGuard.dmg)}, 공격력 +${pct(GNAWER.homeGuard.atk-1)}, 이동 속도 +${pct(GNAWER.homeGuard.speed-1)}`,`${U.gnawer.sweep.every}번째 공격마다 앞쪽 적 ${U.gnawer.sweep.most}명까지 작은 화염 숨결로 공격 (화상 없음)`,`학회가 '${QUESTS.drakestudy.name}'을 완료하면 체력과 공격력 +${pct(DRAKE.whelp)} (체력 ${U.gnawer.hp} → ${Math.round(U.gnawer.hp*(1+DRAKE.whelp))}, 공격 ${U.gnawer.atk} → ${Math.round(U.gnawer.atk*(1+DRAKE.whelp))})`,'한 번만 나와 쓰러지면 끝'],
  dEye:['본부가 넓은 범위의 적을 한꺼번에 공격',`${sec(C.dEye.time)} 동안 본부가 공격할 때마다 거리 ${C.dEye.r} 안의 모든 적이 맞음`,'길은 상관없고, 적마다 명중과 피해를 따로 굴림','남은 시간은 다음 라운드로 이어짐','용의 보물 사용 시 다음 턴까지 다른 용의 보물 사용 불가'],
  dFear:['모든 적 유닛이 달아나고 약해짐',`${sec(C.dFear.flee)} 동안 싸우지 못하고 자기 본부 쪽으로 달아남`,`그 뒤 ${sec(C.dFear.time)} 동안 공격력 ${pct(1-C.dFear.weak)} 감소`,'용의 보물 사용 시 다음 턴까지 다른 용의 보물 사용 불가'],
  dMolt:['부서진 건물을 되살리고 다친 건물을 수리',`이번 라운드에 부서진 건물과 설치물 중 비싼 것부터 ${C.dMolt.count}개까지 체력 ${pct(C.dMolt.hp)}로 부활`,`남은 수만큼 살아 있는 다친 아군 건물의 체력을 ${pct(C.dMolt.repair)} 수리`,'용의 보물 사용 시 다음 턴까지 다른 용의 보물 사용 불가'],

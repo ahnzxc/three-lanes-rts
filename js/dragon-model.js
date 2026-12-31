@@ -29,13 +29,13 @@ function dragonKit(key){
  const leg=(k)=>sculpt([limb(b,0,0,0,0,-.42,k*.16,.2*(k>0?1:1.2),.15),limb(d,0,-.42,k*.16,0,-.8,-k*.02,.14,.11),[box(.3,.14,.36),d,0,-.86,.08],...[-.1,0,.1].map(x=>[cone(.05,.2,4),h,x,-.88,.33,Math.PI/2+.25])]);
  return dragonKits[key]={core,neck,jaw,wings:[wing(-1),wing(1)],tail:[tail1,tail2,tail3],fore:leg(1),hind:leg(-1)};
 }
-const emberMat=new T.MeshBasicMaterial({color:'#ff8a2e',transparent:true,opacity:.85,depthWrite:false}),emberG=new T.SphereGeometry(1,14,10);
-function makeDragon(side,ghost){
- const k=dragonKit(side??'wild'),g3=new T.Group(),fly=new T.Group(),body=new T.Group(),at=(o,x,y,z,to)=>{const q=new T.Group();q.position.set(x,y,z);q.add(o.clone());to.add(q);return q};
+const emberMat=new T.MeshBasicMaterial({color:'#ffd22e',transparent:true,opacity:.85,depthWrite:false}),blueEmberMat=new T.MeshBasicMaterial({color:'#3f8dff',transparent:true,opacity:.85,depthWrite:false}),emberG=new T.SphereGeometry(1,14,10);
+function makeDragon(side,ghost,kit){
+ const k=kit||dragonKit(side??'wild'),g3=new T.Group(),fly=new T.Group(),body=new T.Group(),at=(o,x,y,z,to)=>{const q=new T.Group();q.position.set(x,y,z);q.add(o.clone());to.add(q);return q};
  body.add(k.core.clone());fly.add(body);g3.add(fly);
  const neck=at(k.neck,0,1.3,.72,body),jaw=at(k.jaw,0,1.37,.92,neck),wings=[-1,1].map((s,i)=>at(k.wings[i],s*.34,1.55,.25,body)),t1=at(k.tail[0],0,1,-1.1,body),t2=at(k.tail[1],0,-.24,-.78,t1),t3=at(k.tail[2],0,-.16,-.78,t2);
  const legs=[[-.5,.5],[.5,.5],[-.48,-.75],[.48,-.75]].map(([x,z],i)=>at(i<2?k.fore:k.hind,x,.95,z,fly));
- const ember=new T.Mesh(emberG,emberMat);ember.position.set(0,.62,.5);neck.add(ember);
+ const ember=new T.Mesh(emberG,blueEmberMat);ember.position.set(0,.62,.5);neck.add(ember);
  if(ghost)asGhost(g3);if(side===0||side===1)blob(g3,side,2.2);
  const none=()=>new T.Group();g3.scale.setScalar(side===undefined?DRAGON_SIZE:WYRM_SIZE);g3.userData={l:none(),r:none(),arm:none(),body,fly,neck,jaw,wings,tail:[t1,t2,t3],legs,ember,side,ghost};return g3;
 }

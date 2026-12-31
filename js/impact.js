@@ -2,14 +2,14 @@ if(!window.THREE)throw new Error('three') // 3D 라이브러리가 없으면 여
 // 모든 공격과 주문, 스킬의 타격감: 투사체, 이펙트, 효과음, 맞은 쪽의 움찔거림과 쏜 쪽의 반동. 모두 모양일 뿐이고 판정에는 영향이 없음 (피해는 쏘는 순간 들어감)
 // battle.js의 mark가 S.fx에 넣은 {id, clash:무기, mat:맞은 것의 재질, res:굴림의 결과, w:세기, x,y, a:때린 방향, to:맞은 것의 id, life, full, lag:맞기까지의 시간, tx,ty:쏜 곳, by:쏜 것의 id, src:쏜 것의 종류, soft}을 draw.js가 여기로 넘김
 // 무기. 적지 않은 근접 유닛은 베기(slash), 원거리 유닛은 비전(arcane), 건물은 화살(arrow). 폭발음만 내는 것은 blast
-const WEAPONS={stab:'royal scout gladeguard',claw:'fiend gnawer hound gargoyle thornsprite',blunt:'casket heavyinf king martyr pilgrim templar paladin inquisitor sapper artisan mastersmith manapot golem runegolem minigolem giantgolem statue',
- arrow:'archer gladebow tower',rock:'catapult',shell:'cannon siegetower bombard',laser:'crystal',holy:'priest angel pope',dark:'necro beast',arcane:'adept mirror',frost:'froster icespire',fire:'pyro furnace wyrm'};
+const WEAPONS={stab:'royal scout gladeguard',claw:'fiend gnawer hound gargoyle thornsprite',blunt:'casket heavyinf king martyr pilgrim templar paladin inquisitor sapper artisan mastersmith manapot golem runegolem minigolem giantgolem statue ringward',
+ arrow:'archer gladebow tower',rock:'catapult',shell:'cannon siegetower bombard',laser:'crystal',holy:'priest angel pope bahamut',dark:'necro beast',arcane:'adept mirror',frost:'froster icespire',fire:'pyro furnace wyrm'};
 const BASE_WEAPON={kingdom:'arrow',holy:'holy',academy:'fire',union:'arrow'}; // 본부의 공격
 // 날아가는 무기. slow: 맞기까지 걸리는 가장 긴 시간(초, 보통 .1), arc: 솟아오르는 높이(거리에 대한 비율), rgb: 빛, col: 색, r: 크기
 const SHOTS={arrow:{rgb:'255,240,200',col:'#ffe9b8',r:3},rock:{slow:.16,arc:.3,rgb:'216,200,168',col:'#a89a80',r:6},shell:{slow:.12,arc:.08,rgb:'255,190,90',col:'#3a3f4b',r:6},
  holy:{rgb:'255,240,170',col:'#fff3b0',r:4.5},dark:{rgb:'170,100,255',col:'#b48cff',r:5},arcane:{rgb:'255,215,120',col:'#ffe08a',r:4.5},relic:{slow:.28,arc:.22,rgb:'105,195,255',col:'#69c3ff',r:6.2},frost:{rgb:'130,220,255',col:'#8fe3ff',r:4.5},fire:{rgb:'255,120,40',col:'#ff9d2e',r:6},volt:{slow:.05,rgb:'255,235,140',col:'#ffe08a',r:4}};
 // 맞은 것의 재질. 적지 않은 유닛은 soft, 건물은 stone
-const MATTERS={metal:'heavyinf graveknight bell royal knight marshal king commander templar paladin seraph fallen mastersmith casket',stone:'golem runegolem minigolem giantgolem gargoyle',bone:'skeleton fang',
+const MATTERS={metal:'heavyinf graveknight bell royal knight marshal king commander templar paladin seraph fallen mastersmith casket ringward',stone:'golem runegolem minigolem giantgolem gargoyle',bone:'skeleton fang',
  wood:'catapult siegetower wagon thornsprite wall engineer supply altar smithy',ward:'barrier runewall wardstone pluto orb crusader emberling'};
 const kindOf=(table,kind,other)=>Object.keys(table).find(k=>table[k].split(' ').includes(kind))||other;
 // el: 이번 공격의 속성. 대마법사는 마법에 따라 무기가 달라짐
@@ -70,12 +70,13 @@ const WEAPON_FX={
   for(let i=0;i<3;i++){const a=d+Math.PI+(spray(f,i+7)-.5)*1.8;lance(off(p,a,(5+14*easeOut(k*1.5))*s),a,3*s,3*s,1*s*(1-k),'#d9a566')}},
  // 투석기의 돌: 땅이 울리는 고리와 굵은 돌덩이
  rock(p,d,s,k,f){shock(f,s,k,'#d8c8a8',26);for(let i=0;i<8;i++){const a=i*.785+spray(f,i),e=easeOut(k*1.4),q=off(p,a,(6+(10+spray(f,i+9)*14)*e)*s);q.y+=(k*k*26-15*k)*s*fxPx;chip(q,(1-k)*(3+spray(f,i+30)*3)*s,i+k*7,i%2?'#8d95a3':'#a89a80')}},
- // 포탄: 터지는 불덩이와 검은 연기
- shell(p,d,s,k,f){shock(f,s,k,'#ffd27a',30);const e=easeOut(k*2.2);for(let i=0;i<7;i++){const a=i*.9+spray(f,i),q=off(p,a,(3+15*e)*s);q.y-=k*9*s*fxPx;dot(q,(5+6*e)*s*(1-k*.5),i%2?'#4a4648aa':'#6b6058aa')}
-  if(k<.55){glow(p,26*s,'255,150,50',.9*(1-k/.55));starburst(p,(8+22*e)*s*(1-k),9,d,'#ff9d2e');starburst(p,(5+12*e)*s*(1-k),9,d+.3,'#fff3b0')}},
- // 불: 솟아오르는 불꽃
- fire(p,d,s,k,f){glow(p,(f.soft?12:22)*s,'255,110,30',.75*(1-k));const n=f.soft?3:7,e=easeOut(k*1.8);
-  for(let i=0;i<n;i++){const a=d+(spray(f,i)-.5)*(f.soft?6:3.4),q=off(p,a,(3+13*spray(f,i+11)*e)*s);q.y-=k*(10+spray(f,i+5)*12)*s*fxPx;const h=(1-k)*(9+spray(f,i+3)*8)*s*fxPx;q.y+=h*.4;flameAt(q,Math.max(.1,h))}},
+ // 포탄: 검은 연기와 튀는 불티. 큰 폭발은 flamefx.js의 drawFireburst
+ shell(p,d,s,k,f){shock(f,s,k,'#ffd27a',30);const e=easeOut(k*2.2);for(let i=0;i<6;i++){const a=i*1.05+spray(f,i),q=off(p,a,(3+15*e)*s);q.y-=k*14*s*fxPx;fade((1-k)*.6);stamp(smokeBlob,q,(9+11*e)*s*fxPx)}
+  if(k<.55){fade(1);glow(p,26*s,'255,150,50',.9*(1-k/.55));glow(p,11*s,'255,245,200',1-k/.55)}
+  for(let i=0;i<7;i++){const a=d+(spray(f,i+20)-.5)*4,at=v=>off(p,a,(6+30*easeOut(v))*s);fade((1-k)*1.5);fireSpark(at(Math.max(0,k-.12)),at(k),.9*s,WARM)}},
+ // 불: 솟아오르는 불꽃. soft(화상처럼 이어지는 약한 피해)는 작고 적게
+ fire(p,d,s,k,f){if(!f.soft)return fireHit(p,d,s,k,f,'255,110,30');glow(p,12*s,'255,110,30',.75*(1-k));const e=easeOut(k*1.8);
+  for(let i=0;i<3;i++){const a=d+(spray(f,i)-.5)*6,q=off(p,a,(3+13*spray(f,i+11)*e)*s);q.y-=k*(10+spray(f,i+5)*12)*s*fxPx;const h=(1-k)*(9+spray(f,i+3)*8)*s*fxPx;q.y+=h*.4;burnAt(q,Math.max(.1,h*1.5),k+spray(f,i+20))}},
  // 광선: 맞은 곳에서 튀는 불똥과 달아오르는 고리. 광선 자체는 draw.js의 drawLaser
  laser(p,d,s,k,f){glow(p,17*s,'255,120,50',.8*(1-k));halo(p,(3+11*easeOut(k*2))*s,2*s*(1-k),'#ffd08a');for(let i=0;i<6;i++){const a=d+(spray(f,i)-.5)*4.4;lance(off(p,a,(4+16*easeOut(k*1.6)*spray(f,i+9))*s),a,4*s,3*s,1.1*s*(1-k),i%2?'#fff0c0':'#ff8a3a')}},
  // 서리: 사방으로 돋는 얼음 가시와 눈가루
@@ -208,6 +209,7 @@ function scatter(p,d,s,k,f){
 }
 // hit: 맞은 곳이 보이는지. 쏜 쪽만 보이면 투사체만 그림
 function drawImpact(f,hit){
+ if(f.blue||f.gold)f={...f,clash:f.blue?'bluefire':'goldfire'}; // 용의 푸른 불, 새끼 용의 노란 불 (dragonfire.js, flamefx.js)
  const draw=has(WEAPON_FX,f.clash)&&WEAPON_FX[f.clash],lag=fxLag(f),t=fxAge(f),shot=f.tx!==undefined&&has(SHOTS,f.clash);
  if(shot)playShot(f);if(hit&&t>=lag)playHit(f);if(!draw)return;setFxPx(f);
  const k=clamp01((t-lag)/(f.full-lag)),size=unitSize()/UNIT_SCALE*(WIDE?1:.8),s=.85*size*f.w*(GRADE[f.res]||1),h=17*size+(f.air?AIR_H*50*unitSize():0),p=up(f.x,f.y,h),q=up(f.x+Math.cos(f.a)*20,f.y+Math.sin(f.a)*20,h),d=Math.atan2(q.y-p.y,q.x-p.x),crit=f.res=='crit';

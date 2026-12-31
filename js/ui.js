@@ -1,5 +1,6 @@
 if(!window.THREE)throw new Error('three') // 3D 라이브러리가 없으면 여기서 멈춤 (안내 문구는 scene.js)
 let trayKey=null;
+const AZURE_MARK='<svg class="azure" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0q1 4 4 7 3 4 0 7-4 3-8 0-3-4 0-8 1 2 2 2 0-5 2-8z" fill="#2f35d8"/><path d="M8 4q1 3 3 5 1 3-1 5-2 1-4 0-2-2 0-5l1 1q0-3 1-6z" fill="#2f86ff"/><path d="M8 9q2 2 1.500 4-1.500 1.500-3 0Q6 11 8 9z" fill="#d4f1ff"/></svg>'; // 지금 쓰면 푸른 불꽃이 되는 화염 주문의 표시
 // 상점: 분류 버튼 3개를 누르면 그 분류의 목록이 티어마다 한 줄씩 열림. 해당하는 것이 없는 티어는 줄을 만들지 않음
 // GOODS: 유닛 목록에서 함께 파는 것. 아이템은 가격이 있는 것(공중부양 빗자루)만 티어에 들어 있음
 const GOODS={...UNITS,...ITEMS};
@@ -11,13 +12,13 @@ let shopTab=null,tipTab=null,shopWide=null; // 열려 있는 분류의 순서 (�
 const SETS=['근접','원거리','공중','공격 건물','지원 건물','설치물','축복','저주','화염','냉기','비전','일반'];
 function setOf(k){
  const u=UNITS[k],b=BUILDINGS[k],sp=SPELLS[k];if(ITEMS[k])return'공중';if(u)return u.air?'공중':u.range<50?'근접':'원거리';
- if(b)return b.wall?'설치물':b.atk||b.bomb?'공격 건물':'지원 건물';
+ if(b)return b.wall?'설치물':b.atk||b.bomb||b.mortar||b.cloud?'공격 건물':'지원 건물';
  return sp.el?ELEMENTS[sp.el].name:sp.bless?'축복':sp.curse?'저주':'일반';
 }
 const sortSets=list=>SETS.map(s=>[s,list.filter(k=>setOf(k)==s).sort((a,b)=>COST[a]-COST[b])]).filter(([,l])=>l.length);
 // 설명의 첫 줄: 갈래와, 고를 때 필요한 비용(마나, 라운드당 횟수, 본부 체력). 자세한 수치는 적지 않음
 function tagsOf(k,loan){
- const u=UNITS[k],b=BUILDINGS[k],sp=SPELLS[k];if(TROVE.cards[k])return troveSet(k)+' · 1회용 · 쓸 때까지 남음';if(k=='gnawer')return'비늘갉이 알 보상 · 1회용 · 쓸 때까지 남음';if(ITEMS[k]&&COST[k])return'장비 · 유닛마다 1개';if(ITEMS[k])return'장인 아이템 · 유닛마다 '+ITEM_MAX+'개까지';if(k=='surge')return'1회용 · 쓸 때까지 남음';if(k=='modgate')return'1회용 · 쓸 때까지 남음 · 판매 불가(0G)';if(sp?.market)return'교역소 1회용 · 쓸 때까지 남음';if(MARKET_ITEMS[k])return'숲속 교역소 · 즉시 발동';if(loan)return'1회용 · 다음 턴이 시작되면 사라짐';
+ const u=UNITS[k],b=BUILDINGS[k],sp=SPELLS[k];if(TROVE.cards[k])return troveSet(k)+' · 1회용 · 쓸 때까지 남음';if(k=='gnawer')return'용의 알 보상 · 1회용 · 쓸 때까지 남음';if(ITEMS[k]&&COST[k])return'장비 · 유닛마다 1개';if(ITEMS[k])return'장인 아이템 · 유닛마다 '+ITEM_MAX+'개까지';if(k=='surge')return'1회용 · 쓸 때까지 남음';if(k=='modgate')return'1회용 · 쓸 때까지 남음 · 판매 불가(0G)';if(sp?.market)return'교역소 1회용 · 쓸 때까지 남음';if(MARKET_ITEMS[k])return'숲속 교역소 · 즉시 발동';if(loan)return'1회용 · 다음 턴이 시작되면 사라짐';
  if(u)return(u.air?'공중 · ':'')+(u.range<50?'근접':'원거리')+(u.limit?' · '+u.limit+'명만':'')+(u.pack?' · 한 번에 '+u.pack+'마리':'');
  if(b)return(b.outpost?'가운데 전진 토대 · 짓는 데 '+OUTPOST.build.time+'초':(b.wall?'길 위에 놓음':'길 옆에 놓음')+(b.limit?' · 최대 '+b.limit+'채':'')+(S.phase=='round'?' · 짓는 데 '+BUILD.time+'초':''));
  return[sp.el&&ELEMENTS[sp.el].name,sp.recharge?'기적 사용마다 1회 충전':sp.mana?'마나 '+manaCost(S.p[0],k,true):'라운드당 '+spellUses(S.p[0],k)+'회'+(S.phase=='round'&&!S.p[0].spells[k].length?'(지금 사면 '+usesIfBought(S.p[0],k)+'회)':''),sp.toll&&'본부 체력 '+sp.toll+' 소모'].filter(Boolean).join(' · ');
@@ -67,7 +68,7 @@ function buildShop(){shopTab=tipTab=null;shopIced=iced(0);if(shopWide!==WIDE||!S
   `<div class="tier" data-tier="${n}"><div class="label"><b>${n}티어</b><small></small></div><div class="sets">`+sortSets(list).map(([set,l])=>`<div class="set" style="--set:${SET_COL[set]}"><small>${set}</small><div>`+l.map(k=>{const name=kinds[k].name;
    return buyButton(k,name)}).join('')+'</div></div>').join('')+'</div></div>').join('')+'</div>').join('')}
 // 전술 줄: 전술이 있는 세력에게만 보임
-function buildTactics(){const list=NATIONS[S.p[0].nation].tactics||[];$('#tactics').innerHTML=list.length?'<div class="tier"><span class="label">전술</span>'+list.map(k=>{const t=TACTICS[k];
+function buildTactics(){const list=(typeof tutorOff=='function'&&tutorOff('tactic'))?[]:NATIONS[S.p[0].nation].tactics||[];$('#tactics').innerHTML=list.length?'<div class="tier"><span class="label">전술</span>'+list.map(k=>{const t=TACTICS[k];
  return`<button data-tactic="${k}" aria-label="전술: ${t.name}">${icon(k)}<span class="cost">${t.short}</span><span class="tip"><b>${t.name}</b>${shortOf(k)}${HINT}</span></button>`}).join('')+'</div>':'';buildMiracles()}
 // 기적 줄: 기적이 있는 세력에게만 보임. 금기된 타락 상태에서는 일반 기적이 사라지고 '종말'만 보임
 function buildMiracles(){const list=NATIONS[S.p[0].nation].miracles||[];$('#miracles').innerHTML=list.length?'<div class="tier"><span class="label">기적</span>'+list.map(k=>{const m=MIRACLES[k];
@@ -77,40 +78,50 @@ function buildMiracles(){const list=NATIONS[S.p[0].nation].miracles||[];$('#mira
 let questSide=0; // 창에 보이는 진영 (0 나, 1 상대)
 const plainQuests=()=>Object.keys(QUESTS).filter(id=>!QUESTS[id].vow&&questShown(0,id));
 let quitAsk=null; // 그만둘지 한 번 더 묻고 있는 퀘스트 (맹세 카드와 함께 씀)
-let questKey=null;const questFold={},folded=id=>questFold[id]??(!WIDE||STUDIES.includes(id)&&(canStudy(0)||!!questRival(0,id))||!!QUESTS[id].vow&&(innerHeight<760||plainQuests().length>0)||!!(S.p[0].quests[id]||{}).done);
+let questKey=null;const questFold={},folded=id=>questFold[id]??(!WIDE||(STUDIES.includes(id)||EDICTS.includes(id))&&(canStudy(0)||canEdictCard(0)||!!questRival(0,id))||!!QUESTS[id].vow&&(innerHeight<760||plainQuests().length>0)||!!(S.p[0].quests[id]||{}).done);
 // 보상 글. 이름은 그 진영에서 부르는 것으로 (시골 용사, 숙련된 주문)
-const prizeOf=(side,id)=>{const q=QUESTS[id];return(q.reward||[q.gold&&q.gold+'골드',q.perk,q.gift&&q.gift.map(k=>nameOf(k,side)).join(' 또는 ')+' 1명을 무작위로 획득',unlocksOf(id).length&&unlocksOf(id).map(k=>nameOf(k,side)).join(', ')+' 해금'].filter(Boolean).join(', '))+(q.next?`, '${QUESTS[q.next].name}' 시작`:'')};
+const prizeOf=(side,id)=>{const q=QUESTS[id];if(id=='monarch')return`왕실 보병 ${TACTICS.muster.count+MONARCH.more}명 · 왕명 집행`;return(q.reward||[q.gold&&q.gold+'골드',q.perk,q.gift&&q.gift.map(k=>nameOf(k,side)).join(' 또는 ')+' 1명을 무작위로 획득',unlocksOf(id).length&&unlocksOf(id).map(k=>nameOf(k,side)).join(', ')+' 해금'].filter(Boolean).join(', '))+(q.next?`, '${QUESTS[q.next].name}' 시작`:'')};
 // 퀘스트의 목표마다 {ok:달성했는지, text, n:채운 수, of:목표}. 가진 수를 세는 목표는 턴이 시작되기 전에도 지금 가진 수를 보여 줌
 function myGoals(id){
  const P=S.p[0],on=P.quests[id];
- return QUESTS[id].goals.map((g,i)=>{const got=on?Math.floor(on.got[i]):0,ok=got>=g.n;return{ok,text:g.text+(g.type=='planets'&&!ok?` (지금 ${planetCount(P,g.kinds)}/${g.min||g.kinds.length}종)`:''),n:ok?g.n:g.type=='own'?Math.min(g.n,owned(P,g.kind)):g.type=='stack'?Math.min(g.n,P.stacks):g.type=='basehp'?Math.min(g.n,Math.floor(Math.max(0,P.base.hp))):g.type=='mana'?Math.min(g.n,P.mana):g.type=='wgold'?Math.min(g.n,Math.floor(P.alchGold||0)):got,of:g.n}});
+ return QUESTS[id].goals.map((g,i)=>{const got=g.type=='monarch'?monarchStep(0):on?goalGot(g,on.got[i]):0,ok=got>=g.n;return{ok,text:g.type=='monarch'?`정책 ${g.n}종 완료 ${got}/${g.n} (왕실 보병 공격력·체력 +${Math.round(MONARCH.buff*got*100)}%)`:g.text+(g.type=='planets'&&!ok?` (지금 ${planetCount(P,g.kinds)}/${g.min||g.kinds.length}종)`:g.type=='posts'&&g.knights&&!ok?` (지금 기사 ${liveKnights(0)}/${g.knights})`:g.type=='worthier'&&!ok&&got>0?` (다음 제물: ${P.offerMax||0}G 초과)`:''),n:ok?g.n:g.type=='own'?Math.min(g.n,owned(P,g.kind)):g.type=='stack'?Math.min(g.n,P.stacks):g.type=='basehp'?Math.min(g.n,Math.floor(Math.max(0,P.base.hp))):g.type=='mana'?Math.min(g.n,P.mana):g.type=='wgold'?Math.min(g.n,Math.floor(P.alchGold||0)):got,of:g.n,seals:g.type=='seal'}});
 }
 // 상대의 것은 실제로 센 수만. 건물을 짐작할 수 있는 것은 수를 숨김(blur)
-function foeGoals(id){const on=foeView(S.p[1]).quests[id];return QUESTS[id].goals.map((g,i)=>{const n=on?Math.min(g.n,Math.floor(on.got[i])):0;return{ok:n>=g.n||!!on&&on.done,text:g.text,n,of:g.n,blur:foeBlurs(id)}})}
-const goalList=(goals,any)=>`<ul class="goals">${goals.map((g,i)=>`<li class="${g.ok?'ok':''}"><span>${any&&i?'또는 ':''}${g.text}</span><b>${g.ok?'✓':g.blur?'비공개':g.n+'/'+g.of}</b></li>`).join('')}</ul>`;
+function foeGoals(id){const on=foeView(S.p[1]).quests[id];return QUESTS[id].goals.map((g,i)=>{const n=on?Math.min(g.n,goalGot(g,on.got[i])):0;return{ok:id!='monarch'&&(n>=g.n||!!on&&on.done),text:g.text,n,of:g.n,seals:g.type=='seal',blur:foeBlurs(id)}})}
+const goalList=(goals,any)=>`<ul class="goals">${goals.map((g,i)=>`<li class="${g.ok?'ok':''}"><span>${any&&i?'또는 ':''}${g.text}</span><b>${g.ok?'✓':g.blur?'비공개':g.n+'/'+g.of}</b></li>`).join('')}</ul>${goals.filter(g=>g.seals).map(g=>`<p aria-hidden="true" style="letter-spacing:3px">${[...Array(g.of)].map((_,i)=>`<span style="color:${i<g.n?'#ffd76a':'#5a6374'}">●</span>`).join('')}</p>`).join('')}`;
+// 바하무트가 쓰러져 있는 동안의 안내 (내 창에만)
+const bahamutLine=()=>bahamutLeft(0)?` · ${bahamutLeft(0)}턴 뒤 다시 출격`:'';
 const prizeLine=(side,id)=>`<p class="prize">🎁 ${prizeOf(side,id)}</p>`,MORE_BTN='<button class="more" data-more="1">자세히</button>';
+// 시작할 때 고르는 것(왕국의 정책, 성국의 절대선과 금기, 학회의 연구)을 맨 위로. 그중에서는 진행 중인 것부터
+const pickFirst=(P,ids)=>{const rank=id=>!(STUDIES.includes(id)||EDICTS.includes(id)||PATHS.includes(id))?2:P.quests[id]&&!P.quests[id].done?0:1;return[...ids].sort((a,b)=>rank(a)-rank(b))};
 // 상대의 퀘스트: 시작한 것과 완료한 적이 있는 것만, 실제로 센 수만 보여 줌 (지금 가진 유닛의 수 같은 것은 알려 주지 않음). 늘 접힌 채로 시작
 function foeQuests(){
- const P=foeView(S.p[1]),ids=Object.keys(QUESTS).filter(id=>P.quests[id]||P.boons[id]);
+ const P=foeView(S.p[1]),ids=pickFirst(P,Object.keys(QUESTS).filter(id=>P.quests[id]||P.boons[id]));
  return ids.map(id=>{
   const q=QUESTS[id],on=P.quests[id],key='foe:'+id,fold=questFold[key]??true,times=P.boons[id]||0,blur=foeBlurs(id);
   const goals=foeGoals(id);
-  const state=[on&&(on.done?'완료':blur?'진행도 비공개':goals.map(g=>g.ok?'✓':g.n+'/'+g.of).join(q.any?' 또는 ':' · ')),times&&!q.once&&times+'회 완료'].filter(Boolean).join(' · ');
+  const state=[on&&(id=='monarch'?'비공개':on.done?'완료':blur?'진행도 비공개':goals.map(g=>g.ok?'✓':g.n+'/'+g.of).join(q.any?' 또는 ':' · ')),times&&!q.once&&times+'회 완료'].filter(Boolean).join(' · ');
   return`<div data-info="foe:${id}" class="quest foe${on?on.done?' done':' on':''}"><button class="qhead" data-fold="${key}" aria-expanded="${!fold}">${icon(ICONS[id]?id:q.unlock)}<span><b>${q.name}</b><small>${state}</small></span></button>`+
    (fold?'':goalList(goals,q.any)+prizeLine(1,id)+MORE_BTN)+'</div>'}).join('')+'<span class="qleft">건물을 짐작할 수 있는 것은 보이지 않습니다</span>';
 }
+// '숨결 분석'이 진행 중이고 용이 살아 있는 동안, 내가 용에게 준 피해
+const drakeLine=()=>{const q=drakeView(0);return q?`<p class="need">용에게 준 피해 ${Math.floor(q.n)} (${Math.round(q.need)} 초과 필요)</p>`:''};
 function questUi(){
- const P=S.p[0],ids=P.nation?[...plainQuests(),...P.vows]:[];
+ if(typeof tutorOff=='function'&&tutorOff('quest')){if(questKey!==''){questKey='';$('#quests').innerHTML=''}return}
+ const P=S.p[0],ids=P.nation?pickFirst(P,[...plainQuests(),...P.vows]):[];
  const tabs=!P.nation?'':'<div class="qtabs">'+['내 ','상대 '].map((t,i)=>`<button data-side="${i}" class="${i===questSide?'on':''}" aria-pressed="${i===questSide}">${t+questWord(i)}</button>`).join('')+'</div>';
- const html=tabs+(questSide&&P.nation?foeQuests():(canStudy(0)?'<button class="qgo" data-cards="1">연구 고르기</button>':'')+(!ids.length&&!canPath(0,'balance')?'':(canPath(0,'balance')?'<button class="qgo" data-cards="1">맹세 고르기</button>':pathVows(P).length&&S.phase=='prep'?`<span class="qleft">맹세 바꾸기: 준비 시간마다 +1회 <b>(${P.reroll}회 남음)</b></span><button class="qgo" data-cards="1">계시 카드 보기</button>`:'')+ids.map(id=>{
+ const html=tabs+(questSide&&P.nation?foeQuests():(canStudy(0)?'<button class="qgo" data-cards="1">연구 고르기</button>':canEdictCard(0)?'<button class="qgo" data-cards="1">칙령 고르기</button>':'')+(!ids.length&&!canPath(0,'balance')?'':(canPath(0,'balance')?'<button class="qgo" data-cards="1">맹세 고르기</button>':pathVows(P).length&&S.phase=='prep'?`<span class="qleft">맹세 바꾸기: 준비 시간마다 +1회 <b>(${P.reroll}회 남음)</b></span><button class="qgo" data-cards="1">계시 카드 보기</button>`:'')+ids.map(id=>{
   const q=QUESTS[id],on=P.quests[id],fold=folded(id),times=boon(0,id);
   const goals=myGoals(id);
-  const state=(on&&on.done?'완료':!fold?'진행 중':goals.map(g=>g.ok?'✓':g.n+'/'+g.of).join(q.any?' 또는 ':' · '))+(times&&!q.once?` · ${times}회 완료`:'');
+  const studyMarks=id=='apex'?' ('+STUDIES.map(k=>P.quests[k]?.done?'✓':'○').join('')+')':'';
+  const edictTag=q.edict&&on?.done?' · '+edictFx(0,id)+(P.edict===id?' · 효과 중':P.edictNext===id?' · 다음 턴에 바뀜':''):'';
+  const state=(on&&on.done?'완료':!fold?'진행 중':goals.map(g=>g.ok?'✓':g.n+'/'+g.of).join(q.any?' 또는 ':' · '))+studyMarks+edictTag+(id=='sevenseals'?bahamutLine():'')+(times&&!q.once?` · ${times}회 완료`:'');
   return`<div data-info="${id}" class="quest${on?on.done?' done':' on':''}"><button class="qhead" data-fold="${id}" aria-expanded="${!fold}">${icon(ICONS[id]?id:q.unlock)}<span><b>${q.name}</b><small>${state}</small></span></button>`+
-   (fold?'':goalList(goals,q.any)+prizeLine(0,id)+(q.note?`<p class="need">${q.note}</p>`:'')+MORE_BTN)+
-   (q.vow&&fold?'</div>':(on||!q.manual?'':(q.spell&&!P.studied?`<p class="prize">🎁 시작하면 '${nameOf(q.spell)}' 주문 무료</p>`:'')+`<button class="qgo" data-quest="${id}" ${canQuest(0,id)?'':'disabled'}>${questRival(0,id)?questRival(0,id)+' 진행 중':'시작'}</button>`)+
-   (canQuit(0,id)&&!fold?quitAsk===id?`<p>진행한 것이 사라집니다.${PATHS.includes(id)?' 이 맹세는 다시 고를 수 없습니다.'+(id=='forbidden'?` 대신 무작위 맹세 ${VOW_SHOW}개가 나타납니다.`:''):QUESTS[id].pledge?` 다시 시작할 수 없고, ${PEACE.fine.time}초 동안 과부하가 ${PEACE.fine.heat}단계 높아집니다. 마나 최대치 ${PEACE.mana}는 돌아오지 않습니다.`:''}</p><button class="qgo stop" data-quit="${id}">정말 그만두기</button><button class="qgo alt" data-keep="1">계속 진행</button>`:`<button class="qgo alt" data-quit="${id}">그만두기</button>`:'')+
-   (canReroll(0,id)?`<button class="qgo alt" data-reroll="${id}">다른 맹세로 바꾸기 (${P.reroll}회)</button>`:'')+'</div>')}).join(''))); // 맹세는 여러 개가 보이므로, 접으면 버튼도 숨겨 지도를 덜 가림
+   (fold?'':goalList(goals,q.any)+(q.edict&&on?.done?`<p class="prize">${edictFx(0,id)}</p><p class="need">${edictNext(0,id)}${P.edict===id?'':' (효과를 켠 동안에만 성장)'}</p>`:prizeLine(0,id))+(id=='azureflame'?drakeLine():'')+(q.note?`<p class="need">${q.note}</p>`:'')+MORE_BTN)+
+   (q.vow&&fold?'</div>':(on||!q.manual?'':(q.spell&&!P.studied?`<p class="prize">🎁 시작하면 '${nameOf(q.spell)}' 주문 무료</p>`:'')+(q.oath&&fold?`<p class="need">${q.note}</p>`:'')+`<button class="qgo" data-quest="${id}" ${canQuest(0,id)?'':'disabled'}>${q.oath?(S.phase=='prep'?'서약하기':'준비 시간에 서약할 수 있음'):q.edict&&!canEdict(0)?(questRival(0,id)?questRival(0,id)+' 진행 중':'다음 준비 시간에 선포'):questRival(0,id)?questRival(0,id)+' 진행 중':q.edict?'선포':'시작'}</button>`)+
+   (q.edict&&on?.done?`<button class="qgo alt" data-edict="${id}">${P.edict===id?(P.edictNext?'변경 예약 취소':'효과 중'):P.edictNext===id?'다음 턴에 바뀜':'효과 켜기'}</button>`:'')+
+   (canQuit(0,id)&&!fold?quitAsk===id?`<p>진행한 것이 사라집니다.${PATHS.includes(id)?' 이 맹세는 다시 고를 수 없습니다.'+(id=='forbidden'?` 대신 무작위 맹세 ${VOW_SHOW}개가 나타납니다.`:''):QUESTS[id].pledge?` 다시 시작할 수 없고, ${PEACE.fine.time}초 동안 과부하가 ${PEACE.fine.heat}단계 높아집니다. 마나 최대치 ${PEACE.mana}는 돌아오지 않습니다.`:QUESTS[id].oath?' 남은 단계가 모두 사라지고 다시 할 수 없습니다. 이미 받은 보상은 남고, 경계가 바로 해제됩니다.':''}</p><button class="qgo stop" data-quit="${id}">정말 그만두기</button><button class="qgo alt" data-keep="1">계속 진행</button>`:`<button class="qgo alt" data-quit="${id}">그만두기</button>`:'')+
+   (canReroll(0,id)?`<button class="qgo alt" data-reroll="${id}">다른 맹세로 바꾸기 (${P.reroll}회)</button>`:'')+(id=='worthier'&&on&&!on.done&&!fold?`<button class="qgo alt" data-reset-worthier="1">처음부터 다시</button>`:'')+'</div>')}).join(''))); // 맹세는 여러 개가 보이므로, 접으면 버튼도 숨겨 지도를 덜 가림
  if(html!==questKey){questKey=html;$('#quests').innerHTML=html}
 }
 // 세력의 고유 자원: 학회의 마나, 성국의 신앙심(금기된 타락이면 신앙심 대신 죄악). 다른 세력은 비워 두면 줄이 사라짐
@@ -150,7 +161,9 @@ function sellUi(on){
  if(sellKey!==t){sellKey=t;d.innerHTML=t}d.classList.toggle('no',!!no);d.classList.toggle('over',!!drag.sell);
 }
 function ui(){
- questUi();vowUi();omenUi();castUi();troveUi();infoUi();viewUi();if(aim&&(aim.i===LOAN&&(aim.k=='modgate'?!S.p[0].modgate:S.p[0].loan!==aim.k)||aim.i>=BAG&&S.p[0].bag[aim.i-BAG]?.k!==aim.k))aim=false; // 겨누던 1회용 주문이 사라짐
+ questUi();vowUi();omenUi();castUi();troveUi();infoUi();
+ try{viewUi()}catch(e){console.error(e);viewUnit(null);say('정보 창 오류: '+(e?.message||e))} // 정보 창에서 오류가 나면 창만 닫음. 그대로 두면 매 프레임 되풀이되어 화면이 멈춤
+ if(aim&&(aim.i===LOAN&&(aim.k=='modgate'?!S.p[0].modgate:S.p[0].loan!==aim.k)||aim.i>=BAG&&S.p[0].bag[aim.i-BAG]?.k!==aim.k))aim=false; // 겨누던 1회용 주문이 사라짐
  const P=S.p[0],prep=S.phase=='prep';
  if(P.nation&&(shopIced!==iced(0)||shopWide!==WIDE)){const t=shopTab;buildShop();shopTab=t} // 냉기 주문의 이름, 티어, 설명이 바뀌거나, 화면의 넓이가 바뀜
  if(prep!=shopPrep){shopPrep=prep;if(!WIDE)shopTab=null} // 휴대폰: 라운드가 시작되거나 끝나면 목록을 닫음
@@ -161,7 +174,7 @@ function ui(){
   const spell=SHOP[c][1]===SPELLS,t=`<kbd>${c+1}</kbd><b>${SHOP[c][0]}</b>`+(spell?`<small title="쓴 주문의 종류">${P.tried.length}/${spellMax(P)}종</small>`:'')+(prep?'':`<small class="rush">+${RUSH_PRICE-100}%</small>`);if(b.html!==t){b.html=t;b.innerHTML=t;b.setAttribute('aria-expanded',false)}if(b.getAttribute('aria-expanded')!=String(c===shopTab))b.setAttribute('aria-expanded',c===shopTab)});
  const purse=$('#purse');if(purse&&purse.textContent!=P.gold+'G')purse.textContent=P.gold+'G';
  document.querySelectorAll('[data-tactic]').forEach(b=>{const k=b.dataset.tactic;
-  if(TACTICS[k].toggle){const on=P.muster,t=on?'해제':TACTICS[k].short,c=b.querySelector('.cost');setOff(b,!canMuster(0));b.classList.toggle('on',on);if(c.textContent!=t){c.textContent=t;b.setAttribute('aria-label','전술: '+TACTICS[k].name+(on?' 해제':''))}return} // 총동원령
+  if(TACTICS[k].toggle){const on=P.muster,t=on?'해제':TACTICS[k].short,c=b.querySelector('.cost'),tip=b.querySelector('.tip'),lv=monarchStep(0),cnt=musterCount(0);setOff(b,!canMuster(0));b.classList.toggle('on',on);if(tip){const nt=`<b>${TACTICS[k].name}</b>왕실 보병 ${cnt}명${lv?` (공·체 +${Math.round(MONARCH.buff*lv*100)}%)`:''}${HINT}`;if(tip.innerHTML!==nt)tip.innerHTML=nt}if(c.textContent!=t){c.textContent=t;b.setAttribute('aria-label','전술: '+TACTICS[k].name+(on?' 해제':''))}return} // 총동원령
   setOff(b,S.over||S.waiting||(k=='retreat'?!canRetreat(0):k=='stand'?standOver():prep&&!S.orders.some(o=>!o.side)));b.classList.toggle('on',!!aim&&aim.k==k)});
  {const forb=hasForbidden(0),ml=$('#miracles .label');if(ml){const t=forb?'금기':'기적';if(ml.textContent!=t)ml.textContent=t}
   if(aim&&MIRACLES[aim.k]&&(MIRACLES[aim.k].forbidden?!forb:forb))aim=false;
@@ -197,9 +210,9 @@ isFree(P,k)?'0':manaCost(P,k),!!SPELLS[k].mana&&overRate(P,k)>0&&!isFree(P,k),k=
  if(P.modgate)chips.unshift(['modgate',LOAN,nameOf('modgate'),0,!!aim&&aim.k=='modgate',prep||locked(),0,false,0]); // '살상 금지 명령'이 준 마개조된 차원문
  P.bag.forEach((o,bi)=>chips.unshift([o.k,BAG+bi,nameOf(o.k),0,!!aim&&aim.i===BAG+bi,prep,0,false,0])); // 숲속 교역소 1회용 주문
  P.rewards.forEach(o=>{const tw=o.k!='gnawer'&&P.troveWait>0?P.troveWait:0;chips.unshift([o.k,o.id,nameOf(o.k),0,false,prep||tw>0,0,false,0,0,null,null,0,o.id,tw])}); // 드래곤·비늘갉이 보상 (쓸 때까지 남음)
- const key=chips.join()+(peaceOn(P)?'!':'')+(P.modgate?'?':'');
+ const key=chips.join()+(chips.some(c=>azureNow(P,c[0]))?'b':'')+(peaceOn(P)?'!':'')+(P.modgate?'?':'');
  if(key==trayKey)return;trayKey=key;
- $('#tray').innerHTML='<span>대기 칸</span>'+chips.map(([k,i,name,wait,on,off,cost,over,dmg,fresh,left,holy,ink,rid,tw])=>{const once=i===LOAN||i>=BAG||!!rid,prev=rid?(k=='gnawer'?'가장 밀리는 길에 1회 출격. ':troveNow(k)?troveNow(k)+'. ':''):'';return`<button data-item="${k}" data-i="${i}"${rid?` data-reward="${rid}"`:''} aria-label="${name}${wait?' '+wait+'초 뒤':''}${tw?' '+tw+'턴 뒤':''}${left!=null?' '+left+'회 남음':''}${cost?' 마나 '+cost+(over?' 과부하':''):''}${fresh?' 아직 쓰지 않음':''}" class="${on?'on':''}${once?' loan':''}${ITEMS[k]?' gear':''}${fresh?' untried':''}${taboo(0,k)?' taboo':''}${off&&(SPELLS[k]&&!once||rid)?' dim':''}" aria-disabled="${!!off&&!(SPELLS[k]&&!once)&&!rid}">${icon(k)}${wait?`<span class="wait">${wait}초</span>`:tw?`<span class="wait">${tw}턴</span>`:''}${cost?`<span class="mp${over?' over':''}">${cost}</span>`:''}${left!=null?`<span class="left${left||ink?'':' none'}">${left}</span>`:''}${once?`<span class="once">${rid?'보상':'1회'}</span>`:''}<span class="tip"><b>${name}</b>${tipOf(k,once)}<span class="now">${tabooText(k)}${prev}${ink?'<span class="new">비술 잉크: 이번 1회 무료!</span> ':''}${fresh?`<span class="new">${fresh>1?`주문 ${spellMax(P)}종류를 모두 써서 쓸 수 없음`:'한 번도 쓰지 않음'}</span>`:''}${left!=null?(left?`${left}번 남음. `:holy!=null?'기적을 쓰면 재충전. ':'이번 라운드에 모두 씀. '):''}${wait&&left!==0?wait+'초 뒤 사용 가능. ':''}${tw?`용의 보물은 다음 턴까지 사용 불가 (${tw}턴 뒤). `:''}${over?'과부하: 마나 '+cost+'. ':''}${dmg?'지금 피해 '+dmg+'. ':''}${rid&&prep?'라운드 중에 사용할 수 있습니다. ':''}</span>${HINT}</span></button>`}).join('');
+ $('#tray').innerHTML='<span>대기 칸</span>'+chips.map(([k,i,name,wait,on,off,cost,over,dmg,fresh,left,holy,ink,rid,tw])=>{const once=i===LOAN||i>=BAG||!!rid,prev=rid?(k=='gnawer'?'가장 밀리는 길에 1회 출격. ':troveNow(k)?troveNow(k)+'. ':''):'';return`<button data-item="${k}" data-i="${i}"${rid?` data-reward="${rid}"`:''} aria-label="${name}${wait?' '+wait+'초 뒤':''}${tw?' '+tw+'턴 뒤':''}${left!=null?' '+left+'회 남음':''}${cost?' 마나 '+cost+(over?' 과부하':''):''}${fresh?' 아직 쓰지 않음':''}" class="${on?'on':''}${once?' loan':''}${ITEMS[k]?' gear':''}${fresh?' untried':''}${taboo(0,k)?' taboo':''}${off&&(SPELLS[k]&&!once||rid)?' dim':''}" aria-disabled="${!!off&&!(SPELLS[k]&&!once)&&!rid}">${icon(k)}${wait?`<span class="wait">${wait}초</span>`:tw?`<span class="wait">${tw}턴</span>`:''}${cost?`<span class="mp${over?' over':''}">${cost}</span>`:''}${left!=null?`<span class="left${left||ink?'':' none'}">${left}</span>`:''}${once?`<span class="once">${rid?'보상':'1회'}</span>`:''}${azureNow(P,k)?AZURE_MARK:''}<span class="tip"><b>${name}</b>${tipOf(k,once)}<span class="now">${tabooText(k)}${prev}${azureNow(P,k)?'지금 쓰면 푸른 불꽃. ':''}${ink?'<span class="new">비술 잉크: 이번 1회 무료!</span> ':''}${fresh?`<span class="new">${fresh>1?`주문 ${spellMax(P)}종류를 모두 써서 쓸 수 없음`:'한 번도 쓰지 않음'}</span>`:''}${left!=null?(left?`${left}번 남음. `:holy!=null?'기적을 쓰면 재충전. ':'이번 라운드에 모두 씀. '):''}${wait&&left!==0?wait+'초 뒤 사용 가능. ':''}${tw?`용의 보물은 다음 턴까지 사용 불가 (${tw}턴 뒤). `:''}${over?'과부하: 마나 '+cost+'. ':''}${dmg?'지금 피해 '+dmg+'. ':''}${rid&&prep?'라운드 중에 사용할 수 있습니다. ':''}</span>${HINT}</span></button>`}).join('');
  // 오른쪽 절반에 있는 버튼은 설명을 왼쪽으로 펼침
  const tray=$('#tray');if(!WIDE)tray.querySelectorAll('button').forEach(b=>b.classList.toggle('right',b.offsetLeft-tray.offsetLeft>tray.clientWidth/2));
 }

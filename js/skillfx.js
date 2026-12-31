@@ -143,7 +143,7 @@ const SKILL_FX={
    for(const d of[-1,1])path([{x:p.x+d*w-3*s,y:p.y-h*1.25},{x:p.x+d*w+3*s,y:p.y-h*1.25},{x:p.x+d*w+3*s,y:p.y+h*1.25},{x:p.x+d*w-3*s,y:p.y+h*1.25}],'#ffd65a','#7a5fd0',1.6);
    if(t>.6){dot(p,5.5,'#7a5fd0');dot(p,2.8,'#ffe08a')}}
  },
- // 전설의 대장장이: 달궈진 망치 자국이 땅에 찍히고 불똥이 튀며, 불을 뿜을 쪽으로 열기가 번짐 (불길은 drawBreath)
+ // 명장: 달궈진 망치 자국이 땅에 찍히고 불똥이 튀며, 불을 뿜을 쪽으로 열기가 번짐 (불길은 flamefx.js의 drawBreath)
  breath(f,k){
   const o=easeOut(k*3),p=up(f.x,f.y,30),s=fxPx,a=Math.atan2(f.ty-f.y,f.tx-f.x);fade((1-k)*2);
   ring(f.x,f.y,34*o,'#ffb03a','#ff5a1e44');sigil(f.x,f.y,34*o,6,2,k*2,'#ffd65a',2);glow(p,48*(1-k*.5),'255,150,50',.9);
@@ -180,6 +180,35 @@ const SKILL_FX={
   sigil(f.x,f.y,f.r*.95*o,7,3,(ph===2?-1:1)*k*2.5,col,3);sigil(f.x,f.y,f.r*.55*o,7,2,-k*3,'#ff3b52',2);
   pillar(f.x,f.y,22*(1-k*.5),170*o*(1-k*.3),rgb,.85);glow(up(f.x,f.y,36),f.r*.7*(1-k*.5),rgb,.9);
   for(let i=0;i<18;i++){const a=i*TAU/18+k*2,d=f.r*(ph===2?1-.7*o:.2+.8*o),p=up(f.x+Math.cos(a)*d,f.y+Math.sin(a)*d,14+Math.sin(clamp01(k*1.3)*Math.PI)*42);chip(p,6*(1-k*.5),a+k*7,i%3?col:'#ffd26a')}
+ },
+ // 마나 도둑: 적에게서 푸른 빛줄기가 마나 도둑으로 빨려 들어옴
+ filch(f,k){
+  const h=easeOut(k*2.6);fade((1-k)*2);
+  for(let i=0;i<8;i++){const t=clamp01(h*1.15-i*.06),p=up(f.tx+(f.x-f.tx)*t,f.ty+(f.y-f.ty)*t,18+Math.sin(t*Math.PI)*18);glow(p,12-i*.9,'110,210,255',.95-i*.08)}
+  ring(f.tx,f.ty,24*(1-k),'#88e0ff');ring(f.x,f.y,22*h,'#62c4ff');
+ },
+ // 고리 파수꾼: 토성의 고리가 겹겹이 퍼져 나가고, 닿은 땅에 서리가 돋음
+ ripple(f,k){
+  const s=fxPx;fade((1-k)*1.9);ring(f.x,f.y,f.r*easeOut(k*1.9),'#dff9ff','#8fe3ff14');
+  for(let i=0;i<3;i++){const t=clamp01(k*1.7-i*.17);if(!t||t>=1)continue;const d=f.r*easeOut(t);fade((1-t)*1.7);
+   g.strokeStyle=i%2?'#ffe3a8':'#e3c98f';g.lineWidth=Math.max(1.5,(9-i*2)*s*(1-t*.6));g.beginPath();for(let j=0;j<=40;j++){const a=j*TAU/40,p=up(f.x+Math.cos(a)*d,f.y+Math.sin(a)*d,16*(1-t)+4);j?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y)}g.stroke()}
+  fade((1-k)*2);glow(up(f.x,f.y,20),36*(1-k),'255,230,170',.8);
+  for(let i=0;i<16;i++){const a=i*2.4,d=f.r*Math.sqrt((i+.5)/16),t=clamp01(k*2.4-d/f.r*.9);if(t>0)chip(up(f.x+Math.cos(a)*d,f.y+Math.sin(a)*d,3+t*10),6*(1-k*.6)*easeOut(t*2),a,i%3?'#bff0ff':'#ffffff')}
+ },
+ // 왕명 집행: 창이 꿰뚫고 지나간 뒤 대상 위에 금빛 왕관 인장이 찍힘
+ decree(f,k){
+  const a=Math.atan2(f.ty-f.y,f.tx-f.x),c=Math.cos(a),s=Math.sin(a),hit=clamp01(k*3.2),t=clamp01((k-.18)*1.5);
+  fade((1-k)*1.9);ring(f.tx,f.ty,18+20*easeOut(hit),'#ffd25a','#ffbe3c33');
+  if(k<.65){
+   const back=up(f.x-c*8,f.y-s*8,16),tip=up(f.tx+c*28*easeOut(hit),f.ty+s*28*easeOut(hit),16);
+   g.strokeStyle='#ffe08a';g.lineWidth=Math.max(2,4.5*fxPx*(1-k));g.beginPath();g.moveTo(back.x,back.y);g.lineTo(tip.x,tip.y);g.stroke();
+   glow(up(f.tx,f.ty,16),24*(1-k*.5),'255,216,110',.95);
+  }
+  const seal=up(f.tx,f.ty,34+10*easeOut(t)),w=16*fxPx,h=11*fxPx;
+  fade((1-k)*2.1*easeOut(hit));
+  g.fillStyle='#ffd25a';g.strokeStyle='#fff3b0';g.lineWidth=Math.max(1,1.6*fxPx);
+  g.beginPath();g.moveTo(seal.x-w,seal.y+h*.5);g.lineTo(seal.x-w*.85,seal.y-h*.5);g.lineTo(seal.x-w*.35,seal.y);g.lineTo(seal.x,seal.y-h*.85);g.lineTo(seal.x+w*.35,seal.y);g.lineTo(seal.x+w*.85,seal.y-h*.5);g.lineTo(seal.x+w,seal.y+h*.5);g.closePath();g.fill();g.stroke();
+  sigil(f.tx,f.ty,16+10*easeOut(t),6,2,k*.8,'#ffe08a',1.8);
  }
 };
 // 스킬을 쓰는 몸놀림. 방패 밀기: 방패를 당겼다가 온몸으로 밀쳐 냄. 돌파: 몸을 숙이고 검을 앞으로 뻗은 채 달림. 모양일 뿐 판정에는 영향이 없음
@@ -190,16 +219,6 @@ function poseSkill(u,m,arm,body){
    const d=push*.42*unitSize();m.position.x+=Math.sin(m.rotation.y)*d;m.position.z+=Math.cos(m.rotation.y)*d}
   else{const q=clamp01(1-(t-Math.hypot(f.tx-f.x,f.ty-f.y)/520)/.15);if(q>0){lean=q*.4;arm.rotation.x=.2+q*1.2;l.rotation.x=q*.8;r.rotation.x=-q*.8}}}
  body.rotation.x=lean;if(ward){ward.rotation.x=lean*.4;ward.position.set(-Math.max(0,push)*.3,Math.max(0,push)*.06,push*.5)}
-}
-// 불을 뿜는 동안의 원뿔 불길. 입에서 흰빛으로 나와 멀어질수록 붉어지며 퍼짐
-function drawBreath(u,now){
- const{r,arc}=UNITS[u.kind].skill.breath,f=u.face||{x:u.x+1,y:u.y},a=Math.atan2(f.y-u.y,f.x-u.x);setFxPx(u);g.save();
- const o=scr(u.x,u.y,.1);g.beginPath();g.moveTo(o.x,o.y);for(let i=0;i<=12;i++){const c=a+arc*(i/6-1),p=scr(u.x+Math.cos(c)*r,u.y+Math.sin(c)*r,.1);g.lineTo(p.x,p.y)}g.closePath();g.fillStyle='#ff5a1e44';g.fill();g.strokeStyle='#ffb03a88';g.lineWidth=2;g.stroke();
- const puffs=[];for(let i=0;i<60;i++){const t=(now*.11+i*.7549)%1,c=a+((i*.5698)%1*2-1)*arc*.92;puffs.push([t,c])}
- puffs.sort((x,y)=>y[0]-x[0]);
- for(const[t,c]of puffs){const d=u.r+(r-u.r)*t,p=up(u.x+Math.cos(c)*d,u.y+Math.sin(c)*d,22*(1-t)+8+t*t*16);
-  fade(t<.08?t/.08:(1-t)*2.2);glow(p,9+t*24,t<.3?'255,236,170':t<.65?'255,150,40':'230,60,20',.95)}
- g.restore();
 }
 function setFxPx(f){const a=scr(f.x-20,f.y),b=scr(f.x+20,f.y);fxPx=Math.hypot(b.x-a.x,b.y-a.y)/40*(WIDE?.8:1.15)} // 좁은 화면은 지도가 작게 보여서 조금 키움
 function drawSkill(f){

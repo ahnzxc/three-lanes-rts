@@ -1,6 +1,6 @@
 // 중립 드래곤과 보물 상자. 드래곤 → 바닥의 상자 → 상자를 든 유닛 → 본부 도착(용의 보물 발동, trove.js) → 몇 턴 뒤 드래곤 순서로 돈다
 // war: 전투가 시작된 뒤 지난 시간 (비전투 중이면 null), rest: 마지막으로 싸운 뒤 지난 시간
-function spawnDragon(){S.dragon={...DRAGON,max:DRAGON.hp,cd:0,energy:0,war:null,rest:0,neutral:true,asleep:true,felled:[false,false]}} // asleep, felled: 비늘갉이를 모두 잡을 때까지 잠들어 있음 (gnawer.js)
+function spawnDragon(){S.dragon={...DRAGON,max:DRAGON.hp,cd:0,energy:0,war:null,rest:0,neutral:true,dealt:[0,0],asleep:true,felled:[false,false]}} // asleep, felled: 비늘갉이를 모두 잡을 때까지 잠들어 있음 (gnawer.js)
 // 용의 비늘: 전투를 시작한 직후에는 받는 피해가 크게 줄어듦. 중립 드래곤에게만 있고 맹약의 용에는 없음
 const scaleOf=d=>d.war===null?1:(d.scales.find(([t])=>d.war<t)||[0,1])[1];
 function rouse(d){if(d.war===null)d.war=0;d.rest=0}
@@ -35,19 +35,20 @@ function pickUp(u){
 function dropCarry(u){
  if(!u.chest)return;
  const egg=!!u.egg;u.chest=u.egg=false;u.grab=0;u.grabAt=null;
- if(egg){dropEgg(u);tell(u.side,'방해 효과에 걸려 비늘갉이의 알을 떨어뜨렸습니다.');tell(1-u.side,'상대가 비늘갉이의 알을 떨어뜨렸습니다!')}
+ if(egg){dropEgg(u);tell(u.side,'방해 효과에 걸려 용의 알을 떨어뜨렸습니다.');tell(1-u.side,'상대가 용의 알을 떨어뜨렸습니다!')}
  else{S.chest={x:u.x,y:u.y};if(S.p[u.side].hoard)S.p[u.side].hoard=null;tell(u.side,'방해 효과에 걸려 용의 보물을 떨어뜨렸습니다.');tell(1-u.side,'상대가 용의 보물을 떨어뜨렸습니다!')}
- note(u,egg?'알 떨어뜨림!':'보물 떨어뜨림!','#ffe08a');
+ note(u,egg?'용의 알 떨어뜨림!':'보물 떨어뜨림!','#ffe08a');
 }
 // 드래곤이 죽거나 상자를 든 유닛이 죽으면 그 자리에 상자가 생김
 function dropChests(){
- denFall();for(const u of S.units)if(u.egg&&u.hp<=0){u.chest=u.egg=false;u.grab=0;u.grabAt=null;dropEgg(u);tell(u.side,'알을 나르던 유닛이 쓰러져 알을 떨어뜨렸습니다.')}
- if(S.dragon&&S.dragon.hp<=0){questMonster(S.dragon);S.chest={x:S.dragon.x,y:S.dragon.y};S.dragon=null}
+ denFall();for(const u of S.units)if(u.egg&&u.hp<=0){u.chest=u.egg=false;u.grab=0;u.grabAt=null;dropEgg(u);tell(u.side,'용의 알을 나르던 유닛이 쓰러져 알을 떨어뜨렸습니다.')}
+ if(S.dragon&&S.dragon.hp<=0){questMonster(S.dragon);questWild(S.dragon);for(const side of[0,1])breakSeals(side,QUESTS.sevenseals.dragon);S.chest={x:S.dragon.x,y:S.dragon.y};S.dragon=null}
  for(const u of S.units)if(u.chest&&u.hp<=0){u.chest=false;u.grab=0;u.grabAt=null;S.chest={x:u.x,y:u.y};if(S.p[u.side].hoard){S.p[u.side].hoard=null;tell(u.side,'용의 보물을 나르던 유닛이 쓰러져 상자를 떨어뜨렸습니다.')}}
 }
 // 길목 거점: 유닛이 적 본부 쪽으로 길 한가운데를 넘으면 그 진영이 차지함. 라운드가 바뀌어도 유지
 // u.past: 이미 넘었는지. 30 넘게 되돌아가야 다시 통과할 수 있음(경계에서 흔들릴 때마다 차지하는 것을 막음). 환영은 차지하지 못함
 function postStep(){
+ if(typeof tutorOff=='function'&&tutorOff('post'))return;
  POSTS.forEach((q,i)=>{
   const mid=project(q.lane,q);
   for(const u of S.units){if(u.lane!==q.lane||u.hp<=0||u.phantom)continue;
@@ -77,6 +78,8 @@ const postBoost=side=>1+BOON.post*boon(side,'mission');
 // 이 진영이 다음에 골드를 받으면 몇 번째로 이어서 받는 것인지. 상대가 대신 받은 적이 있으면 1 (cap이 있으면 최대 cap)
 const postRun=(side,i)=>{const p=S.posts[i],q=POSTS[i],raw=q.climb&&p.paid===side?p.run+1:1;return q.cap?Math.min(q.cap,raw):raw};
 const postGold=(side,i)=>POSTS[i].gold?Math.round(postBase(i)*postRun(side,i)*postBoost(side)):0;
+// 턴이 시작될 때 이 진영이 거점 i의 골드를 받는지 (청야전술 중인 가운데 거점과 거점을 끈 튜토리얼에서는 받지 못함)
+const postPays=(side,i)=>!!POSTS[i].gold&&S.posts[i].owner===side&&!(i===1&&(S.wastes?.[1]?.t||0)>0)&&!(typeof tutorOff=='function'&&tutorOff('post'));
 const postLabel=(i,owner)=>{const q=POSTS[i];if(!q.gold)return'고대 감시탑';const s=owner===0?0:null,n=Math.round(postBase(i)*(owner===null?1:postRun(owner,i))*postBoost(s));return(q.climb?'다음 턴 +':'매 턴 +')+n+'G'};
 // '언덕의 왕'을 완료한 진영: 차지한 거점 주변에 있는 1티어 유닛의 공격 속도 배수. 티어가 없는 유닛(왕실 보병)은 1티어로 침. 길은 상관없고, 두 거점에 함께 닿아도 한 번만
 function hillTempo(u){
@@ -85,8 +88,8 @@ function hillTempo(u){
 }
 // 탈환 보상: 상대가 다음 턴에 받을 예정이던 골드의 lootMul배(반올림)를 바로 받음. 진영마다 한 턴에 한 번. '선교의 계시'의 증가는 빼앗은 진영의 것을 적용
 function lootPost(i,side,was){
- const p=S.posts[i],q=POSTS[i],now=S.round*1000+S.turn;if(!q.loot||!q.gold||was===null||p.looted[side]===now)return 0;
- const n=Math.round(postBase(i)*postRun(was,i)*postBoost(side)*(q.lootMul||1));p.looted[side]=now;S.p[side].gold+=n;return n}
+ const p=S.posts[i],q=POSTS[i],now=S.round*1000+S.turn;if(!q.loot||!q.gold||was===null||p.looted[side]===now||i===1&&(S.wastes?.[1]?.t||0)>0)return 0;
+ const n=Math.round(postBase(i)*postRun(was,i)*postBoost(side)*(q.lootMul||1));p.looted[side]=now;S.p[side].gold+=n;if(S.learn&&!side)S.learn.loot=n;return n}
 function takePost(i,side){
  const p=S.posts[i],q=POSTS[i],was=p.owner;if(was===side)return;
  p.owner=side;if(i===0)turretShift(side);const got=lootPost(i,side,was);if(typeof balLogPost==='function')balLogPost(i,side,got);S.fx.push({side,x:q.x,y:q.y,text:got?`탈환! +${got}G`:'점령!',col:'#ffe08a',life:1});

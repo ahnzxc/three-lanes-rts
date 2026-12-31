@@ -2,22 +2,25 @@
 // u.energy: 지금 에너지. 저절로 조금씩 차고(chargeEnergy), 공격할 때마다 더 참(gainEnergy). 가득 차면 모두 소모하며 스킬을 씀(useSkill)
 // 학회가 주문에 쓰는 진영의 마나(S.p[side].mana)와는 별개
 const energyOf=u=>u.energy||0;
+const unitSkill=u=>u.kind=='royal'?u.decree?MONARCH.skill:null:UNITS[u.kind].skill||null;
 // 정화에 걸린 동안(silence)에는 차지 않음
-function addEnergy(u,n){if(UNITS[u.kind].skill&&!(u.silence>0))u.energy=Math.min(ENERGY.max,energyOf(u)+n*(1+gearOf(u,'energy'))*(typeof leadEnergyMul=='function'?leadEnergyMul(u):1))}
+function addEnergy(u,n){if(unitSkill(u)&&!(u.silence>0))u.energy=Math.min(ENERGY.max,energyOf(u)+n*(1+gearOf(u,'energy'))*(typeof leadEnergyMul=='function'?leadEnergyMul(u):1)*(inWaste(u)?SPELLS.wasteland.cut:1))}
 const chargeEnergy=(u,dt)=>addEnergy(u,ENERGY.regen*(UNITS[u.kind].energyMul||1)*(u.haste>0?SPELLS.haste.rate:1)*dt);
 // 아군이 주문을 쓸 때마다 에너지를 얻는 유닛(비전 검사)
 function attuneAll(side){for(const u of S.units){const n=traitOf(u,'attune');if(n&&u.side===side&&u.hp>0&&!stopped(u))addEnergy(u,n)}}
-function gainEnergy(u){const s=UNITS[u.kind].skill;if(s)addEnergy(u,s.gain[0]+rand(s.gain[1]-s.gain[0]+1))}
+function gainEnergy(u){const s=unitSkill(u);if(s)addEnergy(u,s.gain[0]+rand(s.gain[1]-s.gain[0]+1))}
 // 환영은 에너지가 차는 것처럼 보이지만 스킬은 쓰지 않음. 정화에 걸린 동안에도 쓰지 못함
 function useSkill(u,foes,towers){
- const s=UNITS[u.kind].skill;if(!s||u.phantom||u.hp<=0||u.silence>0||u.hush>0||energyOf(u)<ENERGY.max-1e-6)return;
+ const s=unitSkill(u);if(!s||u.phantom||u.hp<=0||u.silence>0||u.hush>0||laneTruce(u.lane)||energyOf(u)<ENERGY.max-1e-6)return;
  const type=Object.keys(SKILLS).find(k=>s[k]);if(SKILLS[type](u,s[type],foes,towers)){u.energy=0;reveal(u)}
 }
 // 스킬 이펙트를 남김. 모양은 skillfx.js의 SKILL_FX, 숫자는 보이는 시간(초). o의 x, y는 이펙트의 중심(없으면 유닛의 자리), tx, ty는 이어지는 곳
-const FX_TIME={aura:1.2,heal:1.1,self:1,raise:1.3,swords:1,hell:1.1,quake:1,mirror:1,empower:1,seize:1.3,echo:1.2,breath:1,pour:.9,pierce:.8,inferno:1.5,bash:.7,dash:.8,absolve:1.4,devour:1.1,seal:1.6,overheat:1.2};
+const FX_TIME={aura:1.2,heal:1.1,self:1,raise:1.3,swords:1,hell:1.1,quake:1,mirror:1,empower:1,seize:1.3,echo:1.2,breath:1,pour:.9,pierce:.8,inferno:1.5,bash:.7,dash:.8,absolve:1.4,devour:1.1,seal:1.6,overheat:1.2,filch:.9,decree:1,ripple:1,radiance:1.2};
 function castFx(u,skill,o){S.fx.push({id:newId(),skill,side:u.side,x:u.x,y:u.y,life:FX_TIME[skill],full:FX_TIME[skill],...o});return true}
 // 교황의 스킬이 회복시키는 체력(평균). 가진 신앙심이 많을수록 큼
 const absolveHeal=side=>{const{hp,per,most}=UNITS.pope.skill.absolve;return Math.min(most,hp+per*Math.floor(S.p[side].faith/100))};
+// 고리 파수꾼의 스킬 피해(평균). 완성된 우리 토성 중 가장 많은 중첩을 따름
+const rippleDmg=side=>{const{dmg,up,most}=UNITS.ringward.skill.ripple;return Math.min(most,dmg+up*Math.max(0,...S.p[side].towers.filter(t=>t.kind=='saturn'&&built(t)).map(t=>t.stock||0)))};
 // 자신이나 r 안의 아군이 싸우고 있는지. 전진하는 동안 스킬을 헛되이 쓰지 않게 함
 const engaged=(u,r)=>u.fighting||S.units.some(o=>o.side==u.side&&o.hp>0&&o.fighting&&dist(o,u)<=r);
 // 스킬의 종류마다 효과. 쓸 대상이 없으면 false를 돌려주고, 에너지가 가득 찬 채로 기다림
@@ -29,7 +32,7 @@ const SKILLS={
   const needHeal=u.hp<u.max-1e-6,needShield=engaged(u,s.r)&&allies.some(o=>!(o.shield>=s.shield));
   if(!needHeal&&!needShield)return false;
   if(needHeal){const n=healUnit(u,s.hp*dice());if(n)note(u,'+'+Math.ceil(n),'#8df09a')}
-  for(const o of allies){if(!(o.shield>=s.shield))castRite('shielded',u.side,o.x,o.y,o.r,o.id);o.shield=Math.max(o.shield||0,s.shield)}
+  for(const o of allies){const sh=s.shield*shieldMul(o);if(!(o.shield>=sh))castRite('shielded',u.side,o.x,o.y,o.r,o.id);o.shield=Math.max(o.shield||0,sh)}
   return castFx(u,'self',{r:s.r});
  },
  raise(u,s){
@@ -49,6 +52,22 @@ const SKILLS={
   S.graves=S.graves.filter(o=>o!==q);usedGraves(u.side,1);u.rage=Math.min(s.most,(u.rage||0)+s.atk);const got=healUnit(u,s.hp*dice());if(got)note(u,'+'+Math.ceil(got),'#8df09a');
   return castFx(u,'devour',{tx:q.x,ty:q.y});
  },
+ // 마나 도둑: 범위 150 안, 보이는 적 중 에너지가 가장 많은(30 이상) 유닛의 에너지를 0으로 만들고 마나 +8 (팀 턴당 최대 40)
+ filch(u,s){
+  const r=UNITS[u.kind].filchR||150,eye=eyes(u.side);
+  const tg=S.units.filter(o=>o.side!==u.side&&o.hp>0&&!o.phantom&&!(o.miracle>0)&&!(typeof hasLeadWard=='function'&&hasLeadWard(o))&&energyOf(o)>=s.min&&dist(u,o)<=r&&seenBy(eye,o)).sort((a,b)=>energyOf(b)-energyOf(a))[0];
+  if(!tg)return false;
+  tg.energy=0;note(tg,'에너지 탈취!','#88d8ff');
+  const P=S.p[u.side],left=Math.max(0,s.cap-(P.thiefMana||0));
+  if(left>0){const got=gainPool(u.side,Math.min(s.mana,left));P.thiefMana=(P.thiefMana||0)+Math.min(s.mana,left);if(got)note(u,'마나 +'+got,'#88d8ff')}
+  return castFx(u,'filch',{tx:tg.x,ty:tg.y});
+ },
+ // 고리 파수꾼: 둘레의 지상 적 모두에게 피해와 빙결. 토성의 중첩이 많을수록 강함. 보이는 지상 적이 없으면 기다림
+ ripple(u,s){
+  const list=S.units.filter(o=>o.side!==u.side&&o.hp>0&&!airUnit(o)&&!isOrb(o)&&dist(o,u)<=s.r+o.r);if(!list.some(o=>!(o.veil>0)))return false;
+  for(const o of list){scorch(o,skillDmg(u,rippleDmg(u.side)),true,'ice',{k:'frost',from:u,side:u.side});if(o.hp>0&&!(o.miracle>0))chillUp(o)}
+  return castFx(u,'ripple',{r:s.r});
+ },
  // 종말의 짐승: 묵시록 3인장 순환 (1 전쟁 → 2 기근 → 3 죽음)
  seal(u,s){
   const e=1-u.side,eUnits=S.units.filter(o=>o.side===e&&o.hp>0&&!isOrb(o)&&dist(o,u)<=s.r+o.r);
@@ -61,7 +80,7 @@ const SKILLS={
    for(const o of eUnits)if(o.hp>0&&!(o.miracle>0))o.wither=Math.max(o.wither||0,s.warTime*mercyMul(u.side));
   }else if(phase===2){ // 기근의 인장: 광역 어둠 피해 + 화상(회복 감소) + 피해의 50% 본부 회복 + 상대 신앙심/마나 증발
    note(u,'기근의 인장!','#d4a6ff');let total=0;
-   for(const o of[...eUnits,...eTowers]){const before=Math.max(0,o.hp)+(o.shield||0);scorch(o,skillDmg(u,s.famineDmg),true,'',{k:'dark',from:u,side:u.side});total+=Math.max(0,before-Math.max(0,o.hp)-(o.shield||0));if(UNITS[o.kind]&&o.hp>0)kindle(o)}
+   for(const o of[...eUnits,...eTowers]){const before=Math.max(0,o.hp)+(o.shield||0);scorch(o,skillDmg(u,s.famineDmg),true,'',{k:'dark',from:u,side:u.side});total+=Math.max(0,before-Math.max(0,o.hp)-(o.shield||0));if(UNITS[o.kind]&&o.hp>0)kindle(o,u.side)}
    if(total>0)healBase(u.side,total*s.famineLeech);
    if(S.p[e].nation=='holy'&&S.p[e].faith>0){const lost=Math.min(S.p[e].faith,s.famineFaith);S.p[e].faith-=lost;if(lost>0)note(S.p[e].base,'신앙심 -'+Math.round(lost),'#d4a6ff')}
    if(S.p[e].nation=='academy'&&S.p[e].mana>0){const lost=Math.min(S.p[e].mana,s.famineMana);S.p[e].mana-=lost;if(lost>0)note(S.p[e].base,'마나 -'+Math.round(lost),'#d4a6ff')}
@@ -82,8 +101,25 @@ const SKILLS={
  empower(u,s){u.shield=(u.shield||0)+s.shield;u.edge=(u.edge||0)+s.crit;return castFx(u,'empower')},
  // 마나 화수분: 진영의 마나를 채움. 마나가 이미 가득하면 에너지가 찬 채로 기다림. 싸우지 않을 때도 바로 씀
  pour(u,s){const[lo,hi]=s.mana,got=gainPool(u.side,lo+rand(hi-lo+1));if(!got)return false;questWell(u.side,got);note(u,'마나 +'+got,'#8fc8ff');return castFx(u,'pour')},
- mirror:makePhantom,seize,echo,bash,overheat,dash,breath:openBreath,pierce,inferno:(u,s,foes,towers)=>inferno(u,s,towers) // openBreath는 craft.js, overheat는 siege.js, pierce는 hunt.js
+ mirror:makePhantom,seize,echo,bash,overheat,dash,breath:openBreath,pierce,inferno:(u,s,foes,towers)=>inferno(u,s,towers),decree,radiance:openRadiance // openRadiance는 bahamut.js, openBreath는 craft.js, overheat는 siege.js, pierce는 hunt.js
 };
+// 왕실 보병(군주론 완료 후 출격): 몸 사이 거리 r 안 같은 길의 적 유닛 중 (체력+방어막 < 최대 체력*hpRate)인 적 1명을 즉시 처치하고 체력 heal 회복
+function decree(u,s,foes,towers){
+ const ok=o=>o.side!==u.side&&o.lane===u.lane&&o.hp>0&&!!UNITS[o.kind]&&o.kind!='gnawer'&&!o.phantom&&!isOrb(o)&&sees(u,o)&&canHit(u,o)&&!wallBlocked(u,o,towers)&&!(o.miracle>0)&&!inGarden(o)&&o.reborn!==1&&gapTo(u,o)<=s.r&&o.hp+(o.shield||0)<o.max*s.hpRate;
+ const tg=S.units.filter(ok).sort((a,b)=>b.max-a.max||gapTo(u,a)-gapTo(u,b))[0];if(!tg)return false;
+ u.face={x:tg.x,y:tg.y};tg.hp=0;
+ if(UNITS[tg.kind]&&!tg.phantom&&!tg.revived&&!tg.cloned&&!tg.gated&&!tg.suicide&&!tg.eaten&&tg.kind!='sixwing'&&!UNITS[tg.kind].sacred&&!tg.wingSaved){
+  const sw=UNITS.sixwing.sixWings;
+  const savior=S.units.filter(w=>w.side===tg.side&&w.kind=='sixwing'&&w.hp>0&&!w.phantom&&traitOf(w,'sixWings')&&(w.wings??sw.count)>0&&gapTo(tg,w)<=sw.r).sort((a,b)=>gapTo(tg,a)-gapTo(tg,b))[0];
+  if(savior){savior.wings=(savior.wings??sw.count)-1;tg.hp=Math.max(1,tg.max*sw.hpRate);tg.wingSaved=true;note(tg,'여섯 날개!','#ffe08a');S.fx.push({side:tg.side,x:savior.x,y:savior.y,tx:tg.x,ty:tg.y,life:.65,col:'#ffe08a',w:3})}
+ }
+ if(tg.hp<=0&&!tg.phantom&&!tg.reborn&&!tg.suicide&&traitOf(tg,'revive')){
+  tg.hp=1;tg.reborn=1;tg.reviveT=UNITS[tg.kind].revive.time;tg.dash=null;cleanse(tg);note(tg,'치명상 치유 중!','#ff4a5a');castRite('beastWound',tg.side,tg.x,tg.y,tg.r+30,tg.id);
+ }
+ note(tg,'왕명 집행','#ffe08a');
+ if(tg.hp<=0){slain(u,tg);const got=healUnit(u,s.heal*dice());if(got)note(u,'+'+Math.ceil(got),'#8df09a')}
+ return castFx(u,'decree',{by:u.id,tx:tg.x,ty:tg.y});
+}
 // 중갑 보병: 겨눈 적을 방패로 밀쳐 기절시킴. 이미 기절하거나 자는 적이면 바로 앞의 다른 적을 고르고, 없으면 기다림. 피해는 없음. 건물, 본부, 드래곤에는 쓰지 못함
 function bash(u,{time},foes){
  if(!u.fighting||u.whirl>0)return false;
@@ -154,14 +190,28 @@ function phantomOf(t,m){
 }
 // 학회의 '비전 연마': 차원문, 공간 이동, 시간 가속, 투명화의 영향을 받은 유닛마다 거울 환술사의 것과 같은 환영을 하나 만듦. 환영과 명왕신은 제외
 function mirage(u){
- if(!arcane(u.side)||u.phantom||u.hp<=0||UNITS[u.kind].star||UNITS[u.kind].dart)return;
+ if(!arcane(u.side)||u.phantom||u.hp<=0||UNITS[u.kind].star||UNITS[u.kind].dart||UNITS[u.kind].sacred)return;
  const p=phantomOf(u,UNITS.mirror.skill.mirror);S.fx.push({side:u.side,x:p.x,y:p.y,r:p.r+14,life:.6,line:'#d9c8ff',fill:'#b48cff66'});
 }
-// '비전 연마': 공격이나 주문으로 파괴된 환영(수명 종료 u.fade 제외)이 폭발해 주변 적 유닛에게 피해
+// 거울 세계: 고른 길의 아군 유닛마다 바로 옆에 공격하는 환영을 1기씩 만듦 (최대 20기, 비싼 유닛부터)
+function castMirrorWorld(side,l){
+ const sp=SPELLS.mirrorworld;
+ const eligible=S.units.filter(u=>u.side===side&&u.lane===l&&u.hp>0&&!u.phantom&&!UNITS[u.kind].star&&!isOrb(u)&&!UNITS[u.kind].dart&&!UNITS[u.kind].sacred).sort((a,b)=>(COST[b.kind]||0)-(COST[a.kind]||0)).slice(0,sp.max);
+ if(!eligible.length)return false;
+ for(const src of eligible){
+  const hp=Math.max(1,Math.round(src.max*sp.hpRate));
+  sortie(side,src.kind,l,src.x+rand(21)-10,src.y+rand(21)-10,src.items);
+  const p=S.units.at(-1);
+  Object.assign(p,{hp,max:hp,phantom:true,atkPhantom:true,life:sp.time,veil:0,pAtk:atkOf(src),pCd:UNITS[src.kind].cd,pRange:UNITS[src.kind].range});
+  S.fx.push({side,x:p.x,y:p.y,r:p.r+14,life:.6,line:'#d9c8ff',fill:'#b48cff66'});
+ }
+ return true;
+}
+// '비전 연마': 공격이나 주문으로 파괴된 환영(수명 종료 u.fade 및 거울 세계 환영 제외)이 폭발해 주변 적 유닛에게 피해
 function mirageBurst(){
  const{dmg,r}=ARCANA.burst;
  for(const u of S.units){
-  if(!u.phantom||u.hp>0||u.fade||!arcane(u.side))continue;
+  if(!u.phantom||u.atkPhantom||u.hp>0||u.fade||!arcane(u.side))continue;
   for(const o of S.units)if(o.side!==u.side&&o.hp>0&&!isOrb(o)&&dist(o,u)<r+o.r)scorch(o,dmg,false,'',{k:'arcane',from:u,side:u.side});
   S.fx.push({side:u.side,x:u.x,y:u.y,r,life:.45,line:'#d9c8ff',fill:'#9f7bff55'});
  }
@@ -169,7 +219,7 @@ function mirageBurst(){
 // 거울 환술사: 가까운 아군부터 환영을 만듦. '비전 연마'를 완료하면 쓸 때마다 ARCANA.twin의 확률로 1기 대신 2기를 만들고, 아군이 모자라면 같은 아군의 환영을 더 만듦. 공격하지 않고, 시간이 지나면 사라짐. 명왕신은 고르지 않음
 function makePhantom(u,m){
  if(!engaged(u,m.r))return false;
- const list=S.units.filter(o=>o!==u&&o.side==u.side&&o.hp>0&&!o.phantom&&!UNITS[o.kind].star&&!UNITS[o.kind].dart&&dist(o,u)<=m.r).sort((a,b)=>dist(a,u)-dist(b,u));if(!list.length)return false;
+ const list=S.units.filter(o=>o!==u&&o.side==u.side&&o.hp>0&&!o.phantom&&!UNITS[o.kind].star&&!UNITS[o.kind].dart&&!UNITS[o.kind].sacred&&dist(o,u)<=m.r).sort((a,b)=>dist(a,u)-dist(b,u));if(!list.length)return false;
  for(let i=0,n=arcane(u.side)&&Math.random()<ARCANA.twin?2:1;i<n;i++){const p=phantomOf(list[i%list.length],m);castFx(u,'mirror',{tx:p.x,ty:p.y})}
  return true;
 }

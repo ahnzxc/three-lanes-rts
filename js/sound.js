@@ -52,6 +52,7 @@ const SKILL_SOUNDS={
  // 타천사: 불길이 터지는 폭음과 낮은 으르렁거림
  hell({tone,noise}){tone({f:130,to:34,dur:.6,vol:.5});noise({f:260,to:2300,dur:.3,vol:.35,rise:.15});noise({f:2300,to:240,at:.22,dur:.95,vol:.4,rise:.04});[73,77.8,110].forEach(f=>tone({f,to:f*.8,type:'sawtooth',dur:1,vol:.13,rise:.06,cut:520}))},
  // 거대 골렘: 땅이 울리고 돌이 굴러떨어짐
+ ripple({tone,noise},r){[294,440,587].forEach((f,i)=>tone({f,to:f*.75,at:i*.09*r,dur:.5,vol:.15}));noise({f:5200,to:1800,pass:'bandpass',q:1.2,at:.05*r,dur:.5,vol:.2,rise:.05})},
  quake({tone,noise},r){tone({f:92,to:27,dur:.8,vol:.65});noise({f:170,to:70,dur:.95,vol:.75});noise({f:900,to:200,dur:.18,vol:.4});for(let i=0;i<6;i++)noise({f:480+i%3*230,pass:'bandpass',q:7,at:(.28+i*.095)*r,dur:.07,vol:.5-i*.05})},
  // 거울 환술사: 유리가 울리다가 깨짐
  mirror({tone,noise},r){tone({f:1200,to:1900,dur:.36*r,vol:.11,rise:.12,wobble:[13,45]});tone({f:1807,to:2850,dur:.36*r,vol:.06,rise:.12});const at=.35*r;noise({f:3600,pass:'highpass',at,dur:.32,vol:.27});for(let i=0;i<9;i++)tone({f:2300+(i*733)%3100,at:at+i*.028,dur:.17,vol:.075})},
@@ -63,10 +64,12 @@ const SKILL_SOUNDS={
  seize({tone,noise},r){for(let i=0;i<4;i++)noise({f:1800+i*500,to:900,pass:'bandpass',q:1.5,at:i*.09*r,dur:.1,vol:.28});[147,155.6,220].forEach(f=>tone({f,type:'sawtooth',dur:.75*r,vol:.1,rise:.2,cut:750,wobble:[5,4]}));const at=.65*r;tone({f:150,to:45,at,dur:.35,vol:.5});noise({f:5200,to:1500,pass:'highpass',at,dur:.45,vol:.14})},
  // 대마법사: 세 원소의 음이 차례로 올라가다가, 두루마리가 펼쳐지며 메아리처럼 되풀이되는 종소리
  echo({tone,noise},r){[523,659,784].forEach((f,i)=>tone({f,to:f*1.5,type:'triangle',at:i*.12*r,dur:.4,vol:.13,rise:.04,wobble:[8,9]}));noise({f:900,to:3600,pass:'bandpass',q:3,dur:.5*r,vol:.16,rise:.2});for(let i=0;i<3;i++){const at=(.48+i*.17)*r;[1047,1568].forEach(f=>tone({f,at,dur:.5,vol:.13/(i+1)}))}noise({f:3000,to:1400,pass:'bandpass',q:1.5,at:.48*r,dur:.16,vol:.2})},
- // 전설의 대장장이: 망치가 모루를 치는 소리, 이어서 3초 동안 불을 뿜는 소리
+ // 명장: 망치가 모루를 치는 소리, 이어서 3초 동안 불을 뿜는 소리
  breath({tone,noise},r){[1240,2310,3480].forEach((f,i)=>tone({f,dur:.5-i*.12,vol:.12-i*.03}));tone({f:110,to:48,at:.05,dur:.35,vol:.35});for(let i=0;i<7;i++){const at=(.06+i*.38)*r,dur=.8*r;noise({f:700+i%3*250,to:380,at,dur,vol:.3,rise:.15});noise({f:220,to:120,at,dur,vol:.34,rise:.2});noise({f:2600-i%2*500,pass:'bandpass',q:1.5,at,dur,vol:.07,rise:.15})}},
  // 종말의 짐승: 묵시록 인장 해방 (낮은 나팔 + 인장 파쇄 굉음)
- seal({tone,noise},r){[65,98,103.8].forEach(f=>tone({f,to:f*.92,type:'sawtooth',dur:1.3*r,vol:.16,rise:.15,cut:700,wobble:[6,4]}));tone({f:140,to:38,at:.15*r,dur:.8,vol:.55});noise({f:2400,to:220,at:.15*r,dur:.65,vol:.38});[440,554,659].forEach((f,i)=>tone({f,at:(.2+i*.08)*r,dur:.7,vol:.09}))}
+ seal({tone,noise},r){[65,98,103.8].forEach(f=>tone({f,to:f*.92,type:'sawtooth',dur:1.3*r,vol:.16,rise:.15,cut:700,wobble:[6,4]}));tone({f:140,to:38,at:.15*r,dur:.8,vol:.55});noise({f:2400,to:220,at:.15*r,dur:.65,vol:.38});[440,554,659].forEach((f,i)=>tone({f,at:(.2+i*.08)*r,dur:.7,vol:.09}))},
+ // 왕명 집행: 창이 가르는 날카로운 소리와 금빛 인장이 찍히는 울림
+ decree({tone,noise},r){noise({f:3400,to:1100,pass:'bandpass',q:3,dur:.2*r,vol:.32});tone({f:160,to:48,at:.08*r,dur:.28,vol:.42});[523,659,784,1047].forEach((f,i)=>tone({f,at:(.12+i*.04)*r,dur:.55-i*.08,vol:.11}))}
 };
 // 브라우저는 사용자가 화면을 누르기 전에는 소리를 막으므로, 처음 누를 때 준비함
 function wakeSound(){
@@ -93,6 +96,10 @@ function playSkill(f,name=f.skill,sounds=SKILL_SOUNDS){ // 성국의 주문도 �
 }
 // 화면 어디를 보고 있어도 들리는 소리: 기적(miracle), 상대의 신앙심 경고(omen), 상대가 주문을 썼다는 알림(cast)
 const WIDE_SOUNDS={
+ // 왕국의 칙령 화면: 양피지가 펼쳐지는 소리
+ scroll({noise}){[0,.12,.24].forEach((at,i)=>noise({f:1500+i*350,to:3600,pass:'bandpass',q:1.2,at,dur:.42,vol:.1,rise:.12}))},
+ // 칙령 선포: 도장이 내려찍히고(.3초, style.css의 ct-stamp와 맞춤) 종이가 말린 뒤 짧은 나팔
+ seal({tone,noise}){tone({f:150,to:46,at:.3,dur:.42,vol:.5});noise({f:700,to:140,at:.3,dur:.22,vol:.4});noise({f:3200,to:1300,pass:'bandpass',q:1.2,at:.5,dur:.42,vol:.1,rise:.1});[[392,.62,.16],[523,.78,.16],[659,.94,.7]].forEach(([f,at,dur])=>{tone({f,type:'sawtooth',at,dur,vol:.11,rise:.03,cut:1700});tone({f:f*1.5,type:'triangle',at,dur,vol:.05,rise:.03})})},
  // 땅을 울리는 북, 성가대처럼 겹치는 화음, 위로 흩어지는 종소리
  miracle({tone,noise}){tone({f:98,to:36,dur:1.3,vol:.6});noise({f:180,to:3200,dur:1,vol:.2,rise:.7});[131,196,262,330,392,523].forEach((f,i)=>{tone({f,type:'sawtooth',at:.12+i*.05,dur:2.9,vol:.085,rise:.7,cut:1300,wobble:[5,2.5]});tone({f:f*2,type:'triangle',at:.3+i*.05,dur:2.4,vol:.04,rise:.8})});[1047,1319,1568,2093,2637].forEach((f,i)=>{tone({f,at:.55+i*.13,dur:1.6,vol:.075});tone({f:f*2.01,at:.55+i*.13,dur:.6,vol:.02})})},
  // 낮게 두 번 울리는 종

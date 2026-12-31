@@ -44,11 +44,6 @@ const drawBlood=(u,now)=>ring(u.x,u.y,u.r+6+2*Math.max(0,Math.sin(now*.6)),'#ff4
 // 용의 숨결: 길을 따라 날며 앞쪽 아래로 불을 뿜는 용. 모형은 모델로, 불길은 화면 위에 그림
 const FLIGHT_H=1.5;
 function flightModel(f,now){const m=model('flight'+f.id,()=>makeDragon(f.side),f.x,f.y);m.scale.setScalar(.85);m.position.y=FLIGHT_H;faceTo(m,f.x,f.y,f.x+(f.dx||0),f.y+(f.dy||0));poseDragon(m,now,{soar:true,energy:1})}
-function drawFlight(f,now){
- setFxPx(f);g.save();const x=f.dx||0,y=f.dy||0;
- for(let i=0;i<34;i++){const t=(now*.16+i*.618)%1,w=((i*.37)%1-.5)*t*130,h=(FLIGHT_H*50+45)*(1-t);fade(t<.1?t*8:(1-t)*2);glow(up(f.x+x*(75+t*150)-y*w,f.y+y*(75+t*150)+x*w,h),16+t*34,t<.3?'255,240,180':t<.65?'255,150,40':'225,55,20',.95)}
- g.restore();
-}
 // 용의 비늘: 중립 드래곤을 감싸는 비늘 모양의 보호막. 피해가 많이 줄어드는 동안 더 짙음
 function drawScales(d,now){
  const v=1-scaleOf(d);if(!v)return;setFxPx(d);g.save();const strong=v>.5;ring(d.x,d.y,d.r+26,strong?'#8fe3ff':'#8fe3ff88',strong?'#4da3ff33':'#4da3ff18');
@@ -58,15 +53,6 @@ function drawScales(d,now){
 }
 // 겁화를 쓰는 정도 (모형의 목과 날개를 움직임)
 const infernoRage=o=>{const f=S.fx.find(f=>f.skill=='inferno'&&dist(f,o)<30);if(!f)return 0;const k=1-f.life/f.full;return Math.min(1,k*9)*clamp01((.75-k)*4)};
-// 겁화: 원뿔을 따라 겹겹이 밀려 나가는 불의 파도와, 그을린 땅에서 타오르는 불꽃
-SKILL_FX.inferno=(f,k)=>{
- const a=Math.atan2(f.ty-f.y,f.tx-f.x),arc=UNITS.wyrm.skill.inferno.arc,L=f.r,front=easeOut(k*2.6),fan=(d,col,al)=>{const o=scr(f.x,f.y,.08);fade(al);g.beginPath();g.moveTo(o.x,o.y);for(let i=0;i<=14;i++){const c=a+arc*(i/7-1),p=scr(f.x+Math.cos(c)*d,f.y+Math.sin(c)*d,.08);g.lineTo(p.x,p.y)}g.closePath();g.fillStyle=col;g.fill()};
- fan(L*front,'#2a120c',(1-k)*.75);fan(L*front*.97,'#ff5a1e',(1-k)*.5);
- for(let i=0;i<90;i++){const v=(i*.618)%1,w=((i*.7549)%1*2-1)*arc*.95,start=v*.38,t=(k-start)/.5;if(t<=0||t>=1)continue;const d=30+(L-30)*Math.min(1,v+t*.25),c=a+w;
-  fade((1-t)*1.8);glow(up(f.x+Math.cos(c)*d,f.y+Math.sin(c)*d,75*(1-v)*(1-t)+8+t*38),(12+v*24)*(.7+t*.6),t<.25?'255,245,190':t<.6?'255,155,45':'220,50,20',.95)}
- fade((1-k)*2);const mouth=up(f.x+Math.cos(a)*40,f.y+Math.sin(a)*40,95);glow(mouth,46*(1-k),'255,240,190',1);
- for(let i=0;i<14;i++){const c=a+((i*.37)%1*2-1)*arc*.9,d=L*(.25+(i*.618)%1*.7);if(d<L*front){fade((1-k)*1.7);flameAt(scr(f.x+Math.cos(c)*d,f.y+Math.sin(c)*d,.05),(26+i%4*9)*fxPx*Math.min(1,k*5)*(.8+.25*Math.sin(k*40+i)))}}
-};
 SKILL_SOUNDS.inferno=({tone,noise},r)=>{tone({f:150,to:58,type:'sawtooth',dur:.9*r,vol:.3,rise:.08,cut:620,wobble:[17,16]});tone({f:75,to:32,dur:1*r,vol:.5});for(let i=0;i<4;i++)noise({f:500+i*260,to:260,at:(.06+i*.16)*r,dur:.7*r,vol:.38,rise:.08});noise({f:3200,to:900,pass:'bandpass',q:1.2,at:.05,dur:.9*r,vol:.12})};
 // 용의 울음: 낮게 끓다가 치솟아 길게 갈라지는 소리와, 쏟아지는 금화
 WIDE_SOUNDS.trove=({tone,noise})=>{tone({f:62,to:40,dur:2.2,vol:.55});for(const[f,to,at,dur]of[[95,250,0,.5],[250,110,.45,1.5],[380,150,.5,1.2]])tone({f,to,type:'sawtooth',at,dur,vol:.2,rise:.1,cut:1300,wobble:[23,26]});noise({f:420,to:1700,pass:'bandpass',q:1.4,dur:.6,vol:.3,rise:.3});noise({f:1700,to:300,pass:'bandpass',q:1.1,at:.5,dur:1.4,vol:.32});for(let i=0;i<9;i++)tone({f:2100+(i*733)%1700,at:1+i*.07,dur:.22,vol:.05})};

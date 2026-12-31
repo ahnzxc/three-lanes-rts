@@ -33,17 +33,20 @@ function gapTo(u,t){
 // 건물의 원래 자리. 깨어난 수호상(t.home이 있음)은 t.x, t.y가 지금 서 있는 곳이므로, 사거리나 배치 간격은 이것으로 잴 것
 const homeOf=t=>t.home||t;
 // 외곽 효과: 본부에서 멀리 놓인 매 턴 이득 건물은 매 턴 효과가 늘어남. remote: 외곽에 있는 대상 건물인지(흉내 낸 수성 포함), yieldOf: 값 n에 외곽 배수를 곱한 값(반올림)
-const remoteAt=(kind,side,p)=>earner(kind)&&dist(p,S.p[side].base)>=OUTSKIRT.r;
-const remote=t=>remoteAt(mimicKind(t),t.side,t);
-const yieldOf=(t,n)=>remote(t)?Math.round(n*OUTSKIRT.k):n;
+const remoteAt=(kind,side,p)=>(earner(kind)||!!BUILDINGS[kind]?.egg)&&dist(p,S.p[side].base)>=OUTSKIRT.r;
+const remote=t=>!t.converted&&remoteAt(mimicKind(t),t.side,t);
+const outK=side=>S.p[side]?.edict=='edictThrive'?1+edictPow(side,'edictThrive'):OUTSKIRT.k;
+const yieldOf=(t,n)=>remote(t)?Math.round(n*outK(t.side)):n;
 const toSide=(side,p)=>side?flip(p):{x:p.x,y:p.y};
 const sideLane=(side,l)=>side?2-l:l;
 // 설치물이 서는 자리. 옆길이 처음 꺾이는 곳(BEND) 근처에서는 적이 옆에서 들어와 막지 못하므로, 가까운 쪽으로 밀어 놓음
 const BEND=LO-EDGE;
 function wallSpot(side,l,s){const L=len(l);let o=side?L-s:s;if(l!==1&&Math.abs(o-BEND)<50)o=o<BEND?BEND-50:BEND+50;return onLane(l,point(l,side?L-o:o))}
 // 1라운드에는 아랫길에 배치할 수 없음 (l은 양쪽 공통 길 번호)
-const laneOpen=l=>S.round>1||l!==2;
-function placeUnit(side,u,p){const q=toSide(side,p),l=unitLane(q);if(l===null||!laneOpen(sideLane(side,l))||soleOut(side,u.kind)||UNITS[u.kind].cargo&&!buildable(sideLane(side,l)))return false;const from=u.lane;Object.assign(u,{lane:sideLane(side,l),x:p.x,y:p.y});if(u.ride)u.ride=0;if(UNITS[u.kind].cargo)wagonMoved(side,u,from);return true} // 수송 마차는 아랫길로 가지 못함. 탄 유닛을 놓으면 마차에서 내림
+const tutorLaneOk=l=>!S.learn||!(typeof tutorLanes=='function')||tutorLanes().includes(l);
+const tutorLaneNote=()=>tutorLanes().length>1?'이 연습은 윗길과 가운데 길만 써요.':tutorLanes()[0]===2?'이 연습은 아랫길만 써요.':'이 연습은 가운데 길만 써요.';
+const laneOpen=l=>S.learn?!tutorLaneOk(l)?false:S.round>1||l!==2:S.round>1||l!==2;
+function placeUnit(side,u,p){const q=toSide(side,p),l=unitLane(q);if(l===null)return false;const sl=sideLane(side,l);if(S.learn&&!side&&!tutorLaneOk(sl)){tell(0,tutorLaneNote());return false}if(!laneOpen(sl)||soleOut(side,u.kind)||UNITS[u.kind].cargo&&!buildable(sl))return false;const from=u.lane;Object.assign(u,{lane:sl,x:p.x,y:p.y});if(u.ride)u.ride=0;if(UNITS[u.kind].cargo)wagonMoved(side,u,from);return true} // 수송 마차는 아랫길로 가지 못함. 탄 유닛을 놓으면 마차에서 내림
 // 산 유닛은 대기 칸을 거치지 않고 가운데 길의 빈자리에 배치됨. 근접 유닛은 앞줄부터, 원거리 유닛은 뒷줄부터 채움. 큰 수송 마차는 가운데 줄에, 둘레를 더 띄움(big). 빈자리가 없으면 가장 덜 붐비는 곳
 function musterMid(side,u){
  const own=S.p[side].roster.filter(o=>o!==u&&o.lane===1&&!o.ride).flatMap(o=>packSpots(o.kind,o.x,o.y).map(q=>({...q,big:UNITS[o.kind].cargo?20:0}))),big=UNITS[u.kind].cargo?20:0,rows=[215,193,171,149,127,105,83],L=len(1);let best=null,room=-1;
@@ -67,7 +70,8 @@ function teamSpots(list,p){
 function towerAt(t,p){
  const wall=!!BUILDINGS[t.kind].wall,q=toSide(t.side,p),own=spotLane(t.kind,q,t.side);if(own===null)return null;
  const l=sideLane(t.side,own),at=wall?wallSpot(t.side,l,project(l,p)):{x:p.x,y:p.y};
- if(!laneOpen(l)||S.p[t.side].towers.some(o=>o!==t&&o.lane!==null&&!!o.dir==wall&&(!wall||o.lane==l)&&dist(homeOf(o),at)<(wall?30:TOWER_GAP-.5)))return null; // .5: 딱 붙여 놓은 건물이 반올림 때문에 막히지 않게 함
+ if(S.learn&&!t.side&&!tutorLaneOk(l)){tell(0,tutorLaneNote());return null}
+ if(!laneOpen(l)||S.p[t.side].towers.some(o=>o!==t&&o.lane!==null&&!o.march&&!!o.dir==wall&&(!wall||o.lane==l)&&dist(homeOf(o),at)<(wall?30:TOWER_GAP-.5)))return null; // .5: 딱 붙여 놓은 건물이 반올림 때문에 막히지 않게 함
  if(BUILDINGS[t.kind].onePerLane&&S.p[t.side].towers.some(o=>o!==t&&o.kind===t.kind&&o.lane===l))return null;
  return{l,at}}
 // 건물이 서는 줄: 길가 줄과 그 바깥 줄. 가운데 길은 양쪽에 두 줄씩, 윗길은 안쪽에 두 줄, 바깥쪽에 한 줄. 두 줄의 간격이 건물 간격보다 넓어 어디서든 나란히 두 채가 들어감
@@ -85,7 +89,7 @@ function rowSpot(t,p){
  const own=S.p[t.side].towers.filter(o=>o!==t&&o.lane!==null&&!o.dir).map(homeOf),hit=list.find(([,q])=>own.every(o=>dist(o,q)>=TOWER_GAP-.5));
  return hit?{x:hit[1].x,y:hit[1].y}:null}
 function placeTower(t,p){
- if(S.phase=='round'&&t.lane!==null)return false; // 라운드 중에는 새로 놓을 수만 있고 옮길 수 없음
+ if(t.converted||S.phase=='round'&&t.lane!==null)return false; // 개종된 건물은 옮길 수 없고, 라운드 중에는 새로 놓을 수만 있음
  const spot=towerAt(t,p);if(!spot)return false;
  Object.assign(t,{lane:spot.l,ghost:false},spot.at);delete t.paid;if(S.phase=='round')startBuild(t);if(t.home)t.home=t.aim=null;if(BUILDINGS[t.kind].ward)setWard(t);checkPlans(t.side);return true}
 // 사람이 산 건물은 놓기 전까지 맵에 흐릿하게 보임(t.ghost. lane은 null이고 x, y만 있음). 준비 시간에는 끌어서 놓거나 두 번 누르면 놓이고, 준비 시간이 끝나면 그 자리에 놓임. 라운드 중에는 자리만 옮겨지고(movePlan), '짓기' 버튼을 눌러야 놓임(input.js의 planUi)

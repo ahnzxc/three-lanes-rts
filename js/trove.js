@@ -18,11 +18,11 @@ function openTrove(side){
 function useReward(side,rid){
  if(S.over||S.phase!='round')return false;
  const P=S.p[side],idx=P.rewards.findIndex(o=>o.id===rid);if(idx<0)return false;
- const {k}=P.rewards[idx];
- if(k=='gnawer'){P.rewards.splice(idx,1);hatchNow(side);return true}
+ const {k}=P.rewards[idx],learnt=()=>{if(S.learn&&!side)(S.learn.used||(S.learn.used=[])).push(k)}; // 튜토리얼: 쓴 보상
+ if(k=='gnawer'){P.rewards.splice(idx,1);learnt();hatchNow(side);return true}
  if(P.troveWait>0){tell(side,`용의 보물은 다음 턴까지 사용할 수 없습니다. (${P.troveWait}턴 뒤 사용 가능)`);return false}
  const c=TROVE.cards[k],b=P.base;if(!c)return false;
- P.rewards.splice(idx,1);P.troveWait=TROVE.cool;
+ P.rewards.splice(idx,1);P.troveWait=TROVE.cool;learnt();
  const got=TROVE_FX[k](side,c),life=TROVE.show*(S.pvp?1:speed||1);
  S.fx.push({id:newId(),trove:k,side,x:b.x,y:b.y,life,full:life});
  tell(side,`'${c.name}' 발동! ${got}`);
@@ -38,7 +38,7 @@ const scaleHeal=side=>{const c=TROVE.cards.dScale;return Math.max(c.min,(S.p[1-s
 const bloodGain=side=>{const c=TROVE.cards.dBlood;return c.atk+c.more*Math.floor(lostRate(S.p[side].base)*10+1e-6)};
 const bloodOf=u=>UNITS[u.kind]&&S.p[u.side]?.blood>0?1+bloodGain(u.side):1;
 // 용아병의 수: 전장에 있는 유닛의 가격 차이로 정함 (최소 2기 보장). list: 셀 유닛 (화면과 AI는 보이는 것만 셈)
-const armyWorth=(side,list)=>list.reduce((n,u)=>n+(u.side===side&&u.hp>0&&!u.phantom?worth(u.kind)*(u.count||1)/(UNITS[u.kind].pack||1):0),0);
+const armyWorth=(side,list)=>list.reduce((n,u)=>n+(u.side===side&&u.hp>0&&!u.phantom?(UNITS[u.kind].fangs||worth(u.kind))*(u.count||1)/(UNITS[u.kind].pack||1):0),0);
 const fangCount=(side,list=S.units)=>{const c=TROVE.cards.dFang,d=Math.max(0,armyWorth(1-side,list)-armyWorth(side,list));return Math.max(c.min,Math.min(c.most,Math.round(d*c.rate/worth('fang'))))};
 const moltList=side=>[...S.p[side].fallen].sort((a,b)=>COST[b.kind]-COST[a.kind]).slice(0,TROVE.cards.dMolt.count);
 const moltRepairList=(side,left)=>left<=0?[]:S.p[side].towers.filter(t=>built(t)&&t.hp<t.max-1e-6&&!BUILDINGS[t.kind].outpost&&t.kind!='barrier').sort((a,b)=>(COST[b.kind]||0)-(COST[a.kind]||0)).slice(0,left);
@@ -77,9 +77,9 @@ function troveStep(towers,dt){
  const c=TROVE.cards.dBreath;
  for(const f of S.flights){
   const L=len(f.lane),was=f.s;f.s+=c.speed*dt;const q=onLane(f.lane,point(f.lane,f.side?L-f.s:f.s)),k=f.side?-1:1;f.x=q.x;f.y=q.y;f.dx=q.dir.x*k;f.dy=q.dir.y*k;
-  while(f.mark<f.s){const p=point(f.lane,f.side?L-f.mark:f.mark);S.fx.push({boom:true,x:p.x,y:p.y,r:52*laneK(f.lane)**.5,life:.8,side:f.side});f.mark+=58}
+  while(f.mark<f.s){const p=point(f.lane,f.side?L-f.mark:f.mark);S.fx.push({boom:true,x:p.x,y:p.y,r:52*laneK(f.lane)**.5,life:.8,full:.8,side:f.side,blue:1});f.mark+=58}
   for(const u of S.units){if(u.side===f.side||u.hp<=0||u.lane!==f.lane||f.hit.has(u.id))continue;const d=troveDeep(f.side,u);if(d>f.s||d<was-70)continue;
-   f.hit.add(u.id);scorch(u,c.dmg,true,'fire',{k:'fire',w:1.4,side:f.side});kindle(u)}}
+   f.hit.add(u.id);scorch(u,c.dmg,true,'fire',{k:'fire',w:1.4,side:f.side},{blue:1});kindle(u,f.side)}}
  S.flights=S.flights.filter(f=>f.s<len(f.lane)/2);
  if(S.nest!==null&&S.nest<=0&&!S.units.some(u=>u.kind=='wyrm'&&u.hp>0&&!u.phantom)){S.nest=null;spawnDragon();for(const side of[0,1])tell(side,'아랫길 한가운데에 드래곤이 잠든 채로 다시 나타났습니다. 양쪽 비늘갉이가 모두 쓰러지면 깨어납니다.')}
 }
@@ -90,6 +90,6 @@ function inferno(u,s,towers=[]){
  const f=u.face;if(!f)return false;const d=dist(u,f)||1,x=(f.x-u.x)/d,y=(f.y-u.y)/d,cos=Math.cos(s.arc);
  const list=[...S.units,...towers].filter(o=>{const a=o.x-u.x,b=o.y-u.y,k=Math.hypot(a,b);return(u.neutral||o.side!==u.side)&&o.hp>0&&k<=s.len+o.r&&(k<=u.r+o.r+6||a*x+b*y>=k*cos)});
  if(!list.some(o=>!(o.veil>0)&&!immune(o)))return false;
- for(const o of list){scorch(o,u.neutral?s.dmg:skillDmg(u,s.dmg),true,'fire',{k:'fire',from:u,w:1.3,lag:.08+dist(u,o)/900});kindle(o)}
- note(u,'겁화!','#ff9d2e');return castFx(u,'inferno',{tx:u.x+x*s.len,ty:u.y+y*s.len,r:s.len});
+ for(const o of list){scorch(o,u.neutral?s.dmg:skillDmg(u,s.dmg),true,'fire',{k:'fire',from:u,w:1.3,lag:.08+dist(u,o)/900},{blue:1});kindle(o,u.side)}
+ note(u,'겁화!','#7fb8ff');return castFx(u,'inferno',{tx:u.x+x*s.len,ty:u.y+y*s.len,r:s.len});
 }

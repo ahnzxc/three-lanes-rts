@@ -2,7 +2,7 @@ if(!window.THREE)throw new Error('three') // 3D 라이브러리가 없으면 여
 // 성국의 기적을 쓸 때의 이펙트와, 상대의 신앙심이 찼을 때의 경고
 // faith.js의 useMiracle이 S.fx에 {id, miracle:종류, side, x,y,r, life, full}을 넣고, draw.js가 모든 것을 그린 뒤 여기로 넘김
 // 화면 전체의 빛, 가운데의 글(#omen), 소리는 안개와 관계없이 양쪽 모두에게, 빛기둥은 그곳이 보일 때만(here) 나타남
-const HOLY_LIGHT={genesis:['190,255,160','#8df09a'],undying:['255,214,110','#ffe08a'],revive:['190,220,255','#dff0ff'],beast:['235,45,75','#ff4a60']}; // 기적마다의 빛 색
+const HOLY_LIGHT={genesis:['190,255,160','#8df09a'],undying:['255,214,110','#ffe08a'],revive:['190,220,255','#dff0ff'],beast:['235,45,75','#ff4a60'],smite:['255,220,100','#ffe08a']}; // 기적마다의 빛 색
 const calm=matchMedia('(prefers-reduced-motion:reduce)');
 // 하늘(화면 위쪽 끝)에서 땅까지 이어지는 빛기둥
 function skyBeam(x,y,w,rgb,a){
@@ -56,9 +56,13 @@ function showOmen(cls,top,title,sub,ic){
 // S.omenSeen: 이미 알렸는지. PvP 참가자는 모였는지만 받고 양은 알 수 없으므로, 여기서도 양은 보여 주지 않음
 function omenUi(){
  const N=S.p[1].nation,live=!S.waiting&&!S.over&&!!N,forb=live&&hasForbidden(1),on=live&&!!NATIONS[N].miracles&&!forb&&S.p[1].faith>=MIRACLE_COST,beast=live&&!!NATIONS[N].miracles&&(S.p[1].crimson||0)>=BEAST_COST,w=$('#warn');
- const text=beast?'⚠ 적이 종말을 일으킬 수 있습니다':on?'⚠ 적이 기적을 쓸 수 있습니다':live&&NATIONS[N].mana&&S.p[1].mana>=MANA_WARN?'⚠ 적의 마나가 끓어오릅니다':'';
+ const rq=S.p[1].quests.rapture,rapLeft=live&&S.round>=3&&rq&&!rq.done?Math.max(0,QUESTS.rapture.goals[0].n-Math.floor(rq.got[0]||0)):0;
+ const text=rapLeft>0?`⚠ 적의 구원의 날까지 ${rapLeft}턴`:beast?'⚠ 적이 종말을 일으킬 수 있습니다':on?'⚠ 적이 기적을 쓸 수 있습니다':live&&NATIONS[N].mana&&S.p[1].mana>=MANA_WARN?'⚠ 적의 마나가 끓어오릅니다':'';
  if(w.hidden===!!text||text&&w.textContent!==text){w.hidden=!text;w.textContent=text}
- if(beast&&!S.beastOmenSeen){showOmen('warn','종말의 경고','적의 죄악이 '+BEAST_COST+'에 도달했습니다','언제든 종말의 짐승이 깨어날 수 있습니다','crimson');playWide('omen')}
+ if(rapLeft>0&&!S.rapSeen){S.rapSeen=1;showOmen('warn','구원의 날의 징조','상대가 구원의 날을 준비합니다',rapLeft+'턴 뒤 적의 구원의 날이 완성됩니다','rapture');playWide('omen')}
+ else if(rapLeft>0&&rapLeft<=PASSION.warn&&(S.rapSeen||0)<2){S.rapSeen=2;showOmen('warn','구원의 날 임박','적의 구원의 날까지 '+rapLeft+'턴','그전에 적 본부를 파괴해야 합니다','rapture');playWide('omen')}
+ else if(beast&&!S.beastOmenSeen){showOmen('warn','종말의 경고','적의 죄악이 '+BEAST_COST+'에 도달했습니다','언제든 종말의 짐승이 깨어날 수 있습니다','crimson');playWide('omen')}
  else if(on&&!S.omenSeen){showOmen('warn','경고','적의 신앙심이 '+MIRACLE_COST+'에 도달했습니다','언제든 기적이 일어날 수 있습니다','faith');playWide('omen')}
+ if(!rapLeft)S.rapSeen=0;
  S.omenSeen=on;S.beastOmenSeen=beast;
 }

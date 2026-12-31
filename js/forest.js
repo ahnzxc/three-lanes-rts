@@ -15,6 +15,7 @@ function turretShift(side){
  note(OUTPOST,'고대 감시탑 전환 중…',col);
 }
 function turretStep(dt){
+ if(typeof tutorOff=='function'&&tutorOff('turret'))return;
  const T=S.turret;
  if(T.owner===null){T.aim=null;return}
  if(T.wait>0){T.wait=Math.max(0,T.wait-dt);T.aim=null;if(T.wait<=1e-6){T.wait=0;note(OUTPOST,'고대 감시탑 가동!',T.owner?'#ff6b6b':'#4da3ff')}return}
@@ -90,7 +91,7 @@ function buyMarket(side,idx){
   tell(side,`행군 피리! ${item.time}초 동안 모든 아군 유닛의 이동 속도가 ${Math.round(item.speed*100)}% 증가합니다.`);
  }else if(k=='m_bell'){
   let n=0;
-  for(const u of S.units)if(u.side===side&&u.hp>0&&!u.phantom&&UNITS[u.kind].skill){
+  for(const u of S.units)if(u.side===side&&u.hp>0&&!u.phantom&&unitSkill(u)){
    u.energy=Math.min(ENERGY.max,(u.energy||0)+item.energy);n++;
    S.fx.push({side,x:u.x,y:u.y,r:u.r+14,life:.45,line:'#5fd4ff',fill:'#5fd4ff33'});
   }
@@ -174,7 +175,7 @@ function castMarketSpell(side,k,x,y){
  }
  if(k=='m_drain'){
   const eye=eyes(side);
-  const list=S.units.filter(u=>u.side!==side&&u.hp>0&&!u.phantom&&UNITS[u.kind].skill&&seenBy(eye,u)&&dist(u,at)<sp.r+u.r).sort((a,b)=>dist(a,at)-dist(b,at)).slice(0,sp.most);
+  const list=S.units.filter(u=>u.side!==side&&u.hp>0&&!u.phantom&&unitSkill(u)&&seenBy(eye,u)&&dist(u,at)<sp.r+u.r).sort((a,b)=>dist(a,at)-dist(b,at)).slice(0,sp.most);
   if(!list.length)return false;
   list.forEach(u=>{u.energy=Math.max(0,(u.energy||0)-sp.drain);note(u,'에너지 -'+sp.drain,'#d9b8ff')});
   S.fx.push({spell:true,x,y,r:sp.r,life:SPELL_SHOW*(S.pvp?1:speed||1),side,line:sp.line,fill:sp.fill});return true;
@@ -191,6 +192,7 @@ function forestStep(dt){
  }
 }
 function forestTurn(){
+ if(typeof tutorOff=='function'&&tutorOff('market'))return;
  marketTurn();
  for(const side of[0,1]){
   const P=S.p[side];

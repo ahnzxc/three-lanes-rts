@@ -1,13 +1,17 @@
 if(!window.THREE)throw new Error('three') // 3D 라이브러리가 없으면 여기서 멈춤 (안내 문구는 scene.js)
-// 시작 화면: 대전 방식(mode) → 내 세력(mine) → PvE는 상대 AI의 세력(foe), PvP는 만나는 방법(how, 방 코드는 room) → 상대 찾기(find) → 게임 시작
+// 시작 화면: 튜토리얼 또는 대전 방식(mode) → PvE는 난이도(level) → 내 세력(mine) → PvE는 상대 AI의 세력(foe), PvP는 만나는 방법(how, 방 코드는 room) → 상대 찾기(find) → 게임 시작
 let picked={};
 // 만드는 중인 세력(draft)은 내 컴퓨터에서 파일로 열었을 때(더블클릭)만 PvE에 보임. 웹 주소로 하는 사람과 PvP에는 보이지 않음
 const DRAFTS=['file:'].includes(location.protocol)||['localhost','127.0.0.1'].includes(location.hostname)?Object.keys(NATIONS).filter(n=>NATIONS[n].draft):[];
 const nationCards=()=>[...PLAYABLE,...picked.mode=='pve'?DRAFTS:[]].map(n=>{const{name,desc,tiers,draft}=NATIONS[n];return[n,n=='kingdom'?'king':n,name+(draft?' (제작 중)':''),desc,tiers.flat().filter(k=>UNITS[k]||ITEMS[k])]});
 const MENU={
- mode:{title:'대전 방식을 선택하세요',cards:()=>[['pve','pve','PvE','컴퓨터(AI)를 상대로 겨룹니다.'],['pve_adv','pve','상급 인공지능 전투','추론·상태 유지·콤보 차단이 적용된 상급 AI와 겨룹니다.'],['pvp','pvp','PvP','지금 접속해 있는 다른 플레이어와 겨룹니다.'],['learn','learn','튜토리얼','기본 조작만 짧게 배웁니다.']],
-  pick(v){if(v=='learn'){startLearn();return}picked={mode:v=='pve_adv'?'pve':v,adv:v=='pve_adv'};showMenu('mine')}},
- mine:{title:'내 세력을 선택하세요',back:'mode',cards:nationCards,
+ mode:{title:'대전 방식을 선택하세요',cards:()=>[['learn','learn','튜토리얼','규칙을 실습으로 차례로 배웁니다.'],['pve','pve','PvE','컴퓨터(AI)를 상대로 겨룹니다.'],['pvp','pvp','PvP','지금 접속해 있는 다른 플레이어와 겨룹니다.']],
+  pick(v){if(v=='learn'){showMenu('tutor');return}picked={mode:v};showMenu(v=='pve'?'level':'mine')}},
+ level:{title:'난이도를 선택하세요',back:'mode',cards:()=>[['normal','pve','보통','기본 AI와 겨룹니다.'],['hard','pveHard','상급','상황을 추론하고 콤보를 끊는 상급 AI와 겨룹니다.']],
+  pick(v){picked={mode:'pve',adv:v=='hard'};showMenu('mine')}},
+ tutor:{title:'튜토리얼 장을 선택하세요',back:'mode',cards:()=>tutorCards(),
+  pick(v){const i=LESSONS.findIndex(c=>c.id===v);if(i>=0)startLearn(i)}},
+ mine:{title:'내 세력을 선택하세요',back:()=>picked.mode=='pve'?'level':'mode',cards:nationCards,
   pick(v){picked.mine=v;showMenu(picked.mode=='pvp'?'how':'foe')}},
  foe:{title:'상대 AI의 세력을 선택하세요',back:'mine',cards:()=>[...nationCards(),['random','random','무작위','시작할 때 고를 수 있는 세력 중 하나로 정해집니다.']],
   pick(v){begin(picked.mine,v=='random'?PLAYABLE[rand(PLAYABLE.length)]:v,false,!!picked.adv)}},
@@ -22,11 +26,17 @@ const MENU={
    status('연결 서버에 접속하는 중입니다…');findMatch(picked.mine,status,picked.room)}}
 };
 let menuStep=null;
+// 카드: [고를 값, 아이콘, 이름, 설명, 유닛 아이콘 배열(없어도 됨), 묶음(튜토리얼 장: core, faction)]
+const menuCard=([v,ic,name,desc,kinds=[]])=>`<button data-pick="${v}">${icon(ic)}<b>${name}</b><span>${desc}</span>${kinds.length?`<span class="kinds">${kinds.map(icon).join('')}</span>`:''}</button>`;
 function showMenu(step){
  menuStep=step;const m=MENU[step];
  $('#nation').style.display='grid';$('#menuTitle').textContent=m.title;$('#menuNote').textContent='';
  $('#menuBack').style.display=m.back?'':'none';$('#menuBack').textContent=step=='find'?'취소':'뒤로';
- $('#nations').innerHTML=m.cards().map(([v,ic,name,desc,kinds=[]])=>`<button data-pick="${v}">${icon(ic)}<b>${name}</b><span>${desc}</span>${kinds.length?`<span class="kinds">${kinds.map(icon).join('')}</span>`:''}</button>`).join('');
+ const list=m.cards();
+ if(step=='tutor'){
+  const core=list.filter(c=>c[5]!=='faction'),fac=list.filter(c=>c[5]==='faction');
+  $('#nations').innerHTML=core.map(menuCard).join('')+(fac.length?`<div class="facRow"><h2>세력 배우기</h2><div>${fac.map(menuCard).join('')}</div></div>`:'');
+ }else $('#nations').innerHTML=list.map(menuCard).join('');
  $('#menuRoom').style.display=step=='room'?'':'none';
  if(m.open)m.open();
 }

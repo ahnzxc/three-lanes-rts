@@ -1,11 +1,12 @@
 // 비늘갉이: 아랫길의 약한 중립 몬스터. 진영마다 관문과 공터 사이의 둥지(lowroad.js의 DENS)에 한 마리씩, 2라운드부터. 수치는 config.js의 GNAWER
-// 쓰러짐 → 바닥의 알(S.eggs) → 알을 든 유닛(u.chest와 u.egg) → 본부 도착(우리 편 길들인 새끼 용 UNITS.gnawer가 나옴). 몇 턴 뒤 둥지에 다시 나타남
+// 쓰러짐 → 바닥의 용의 알(S.eggs) → 알을 든 유닛(u.chest와 u.egg) → 본부 도착(우리 편 길들인 새끼 용 UNITS.gnawer가 나옴). 몇 턴 뒤 둥지에 다시 나타남
 // S.dens[진영]: {beast: 살아 있는 야생 비늘갉이(없으면 null), wait: 다시 나타날 때까지 남은 턴(기다리지 않으면 null)}
 // beast: 드래곤처럼 neutral이고 kind가 없음. den: 자기 둥지, mad: 맞아서 화난 채로 남은 시간, blows: 때린 횟수, move: 걷는 중인지
+// dealt: 진영마다 이 몬스터에게 준 피해(실제로 줄인 체력). 드래곤에게도 있고, 새로 나타나면 0부터 (quest.js의 questWild)
 // 두 둥지의 비늘갉이가 모두 한 번씩 쓰러져야 드래곤이 깨어남. S.dragon.asleep: 잠들어 있는지(무적), felled: 이 드래곤이 나타난 뒤 쓰러진 둥지
 const newDens=()=>[0,1].map(()=>({beast:null,wait:null}));
 const gnawGuardOn=u=>!!(u&&u.kind==='gnawer'&&u.homeGuard&&u.hp>0);
-function newBeast(i){const s=GNAWER.stats[Math.min(3,Math.max(2,S.round))],q=DENS[i];return{id:newId(),neutral:true,den:q,x:q.x,y:q.y,r:GNAWER.r,hp:s.hp,max:s.hp,atk:s.atk,every:s.cd,cd:0,mad:0,blows:0,move:false,face:RING}}
+function newBeast(i){const s=GNAWER.stats[Math.min(3,Math.max(2,S.round))],q=DENS[i];return{id:newId(),neutral:true,dealt:[0,0],den:q,x:q.x,y:q.y,r:GNAWER.r,hp:s.hp,max:s.hp,atk:s.atk,every:s.cd,cd:0,mad:0,blows:0,move:false,face:RING}}
 const beasts=()=>S.dens.map(q=>q.beast).filter(b=>b&&b.hp>0);
 const woken=()=>S.dragon&&!S.dragon.asleep?S.dragon:null;
 // 공격과 주문이 닿는 중립 몬스터 모두. 잠든 드래곤은 무적이라 제외
@@ -50,17 +51,17 @@ function fetchStep(){
  for(const side of[0,1])for(const o of items){
   if(lowDeep(side,o)>=LOW_MID+LOW.gate)continue; // 상대 관문 너머에 떨어진 보상은 줍지 못함
   let who=null,best=1e9;
-  for(const u of S.units){if(u.side!==side||u.lane!==LOW.lane||u.hp<=0||u.fetch||u.phantom||u.chest||u.stand||u.retreat||stopped(u)||UNITS[u.kind].star||UNITS[u.kind].dart||u.at&&!u.at.neutral)continue;
+  for(const u of S.units){if(u.side!==side||u.lane!==LOW.lane||u.hp<=0||u.fetch||u.phantom||u.chest||u.stand||u.retreat||stopped(u)||UNITS[u.kind].star||UNITS[u.kind].dart||UNITS[u.kind].sacred||u.at&&!u.at.neutral)continue;
    const d=u.grabAt===o?-1:dist(u,o);if(d<best&&(u.grabAt===o||d<=(u.post?RING.r*2:CHEST_SIGHT))){best=d;who=u}}
   if(who)who.fetch=o}
 }
 function pickEgg(u,egg){
  u.chest=u.egg=true;u.grab=0;u.grabAt=null;S.eggs=S.eggs.filter(o=>o!==egg);reveal(u);if(typeof balLogEggPick==='function')balLogEggPick(u.side);
- tell(u.side,'비늘갉이의 알을 주웠습니다. 본부에 도착하면 길들인 새끼 용과 교역소 1회용 주문을 얻습니다.');
- tell(1-u.side,'상대가 비늘갉이의 알을 주웠습니다! 위치가 드러나며 방해 효과나 처치로 빼앗을 수 있습니다.');
+ tell(u.side,'용의 알을 주웠습니다. 본부에 도착하면 길들인 새끼 용과 교역소 1회용 주문을 얻습니다.');
+ tell(1-u.side,'상대가 용의 알을 주웠습니다! 위치가 드러나며 방해 효과나 처치로 빼앗을 수 있습니다.');
 }
 const dropEgg=o=>S.eggs.push({id:newId(),x:o.x,y:o.y});
-// 알이 본부에 도착함: 대기 칸(P.rewards)에 길들인 새끼 용 + 골드(60+턴*10, 상한 200G) + 교역소 1회용 주문 1개 확정(+30% 확률 중복 제외 추가 1개, 칸 초과 시 개당 +30G)
+// 용의 알이 본부에 도착함: 대기 칸(P.rewards)에 길들인 새끼 용 + 골드(60+턴*10, 상한 200G) + 교역소 1회용 주문 1개 확정(+30% 확률 중복 제외 추가 1개, 칸 초과 시 개당 +30G)
 function hatch(side){
  const P=S.p[side],cfg=GNAWER.egg;
  P.rewards.push({id:newId(),k:'gnawer'});
@@ -78,20 +79,20 @@ function hatch(side){
  if(gotNames.length)extra+=`, 교역소 주문 '${gotNames.join("', '")}'`;
  if(overflow)extra+=` (주문 칸 부족분 +${overflow}G 전환)`;
  if(typeof balLogEggHatch==='function')balLogEggHatch(side,gold,gotNames.length);
- tell(side,`알에서 길들인 새끼 용이 깨어나 대기 칸에 들어왔습니다.${extra} 획득!`);
- tell(1-side,'상대가 비늘갉이의 알을 본부로 가져갔습니다.');
+ tell(side,`용의 알에서 길들인 새끼 용이 깨어나 대기 칸에 들어왔습니다.${extra} 획득!`);
+ tell(1-side,'상대가 용의 알을 본부로 가져갔습니다.');
 }
 // 대기 칸의 길들인 새끼 용 보상을 사용함: 적이 본부에 가장 가까이 온 길(윗길과 가운데 길 중)로 우리 편 새끼 용이 나옴
 function hatchNow(side){
  const l=pressedLane(side),p=point(l,side?len(l)-110:110);sortie(side,'gnawer',l,p.x,p.y);
  tell(side,`길들인 새끼 용이 우리 편으로 ${NAMES[l]}에 나왔습니다!`);tell(1-side,'상대가 길들인 새끼 용을 내보냈습니다.');
 }
-// 야생 비늘갉이가 쓰러짐: 알을 남기고, 드래곤이 잠들어 있으면 이 둥지를 잡은 것으로 셈
+// 야생 비늘갉이가 쓰러짐: 용의 알을 남기고, 드래곤이 잠들어 있으면 이 둥지를 잡은 것으로 셈
 function denFall(){
  S.dens.forEach((q,i)=>{
-  const b=q.beast;if(!b||b.hp>0)return;
+  const b=q.beast;if(!b||b.hp>0)return;questWild(b);
   q.beast=null;q.wait=GNAWER.wait;dropEgg(b);const D=S.dragon;let woke=false,left=false;
-  if(D&&D.asleep){D.felled[i]=true;woke=D.felled.every(Boolean);left=!woke;if(woke){D.asleep=false;note(D,'용이 깨어났다!','#c58bff')}}
-  for(const side of[0,1])tell(side,(side===i?'우리':'상대')+' 쪽 비늘갉이가 쓰러져 알을 남겼습니다. '+(woke?'용이 잠에서 깨어났습니다!':left?(side===i?'상대':'우리')+' 쪽 비늘갉이도 쓰러지면 용이 깨어납니다.':''));
+  if(D&&D.asleep){D.felled[i]=true;woke=D.felled.every(Boolean);left=!woke;if(woke){D.asleep=false;S.fx.push({id:newId(),wake:1,x:D.x,y:D.y,life:3,full:3})}}
+  for(const side of[0,1])tell(side,(side===i?'우리':'상대')+' 쪽 비늘갉이가 쓰러져 용의 알을 남겼습니다. '+(woke?'용이 잠에서 깨어났습니다!':left?(side===i?'상대':'우리')+' 쪽 비늘갉이도 쓰러지면 용이 깨어납니다.':''));
  });
 }

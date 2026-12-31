@@ -4,9 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <!-- 비워 둘 것. 인터넷에 올릴 때 publish.ps1이 버전 번호를 채움 -->
-<meta name="build" content="20270101-022018">
+<meta name="build" content="20270101-081203">
 <title>3갈래 길 오토배틀</title>
-<link rel="stylesheet" href="css/style.css?v=20270101-022018">
+<link rel="stylesheet" href="css/edict-fonts.css?v=20270101-081203">
+<link rel="stylesheet" href="css/style.css?v=20270101-081203">
 </head>
 <body>
 <div id="app">
@@ -40,7 +41,15 @@
  <div id="minibox"><canvas id="mini"></canvas><span>화살표키나 미니맵으로 시점 이동</span></div>
 </div>
 <div id="nation"><h1 id="menuTitle"></h1><div id="nations"></div><form id="menuRoom" style="display:none"><input id="roomCode" aria-label="방 코드" placeholder="방 코드" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false"><button type="button" id="roomNew">새 코드 만들기</button><button id="roomGo">입장</button></form><p id="menuNote"></p><button id="menuBack">뒤로</button></div>
-<!-- 성국: 준비 시간이 시작될 때 뜨는 계시(맹세) 카드 -->
+<!-- 성국/학회: 계시·연구 카드, 왕국: 국왕의 칙령(.court) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+ <symbol id="ct-crown" viewBox="0 0 44 30"><path d="M4 25 1 8l10 7L22 2l11 13 10-7-3 17z" fill="#e3bb62" stroke="#6b4513" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 28h34" stroke="#e3bb62" stroke-width="3"/><circle cx="22" cy="18" r="3" fill="#8d1f2b"/></symbol>
+ <symbol id="ct-shield" viewBox="0 0 70 78"><path d="M4 5h62v34c0 18-14 29-31 36C18 68 4 57 4 39z" fill="currentColor" stroke="#b98d3e" stroke-width="4"/><path d="M9 10h52v29c0 14-11 24-26 30C20 63 9 53 9 39z" fill="none" stroke="#f3dc9d" stroke-opacity=".55"/></symbol>
+ <symbol id="ct-march" viewBox="0 0 70 78"><use href="#ct-shield"/><g id="ct-sw" transform="translate(35 37) rotate(40) scale(1.1) translate(-35 -36)"><path d="M35 9l4 6v31h-8V15z" fill="#eef0ee" stroke="#4d3018"/><path d="M35 14v31" stroke="#9aa0a0"/><path d="M25 46h20v4H25z" fill="#e3bb62" stroke="#4d3018"/><path d="M33 50h4v9h-4z" fill="#6b4020"/><circle cx="35" cy="61" r="3" fill="#e3bb62"/></g><use href="#ct-sw" transform="matrix(-1 0 0 1 70 0)"/></symbol>
+ <symbol id="ct-hold" viewBox="0 0 70 78"><use href="#ct-shield"/><path d="M17 53V21h7v6h7v-6h8v6h7v-6h7v32z" fill="#e4e0d2" stroke="#26323b" stroke-width="1.5"/><path d="M17 35h36M17 44h36M26 27v8M44 27v8M22 35v9M48 35v9" stroke="#8b9296"/><path d="M29 53V43a6 6 0 0 1 12 0v10z" fill="#4d3018"/></symbol>
+ <symbol id="ct-thrive" viewBox="0 0 70 78"><use href="#ct-shield"/><g fill="#f0c95f" stroke="#6b4a12" stroke-width=".9"><path d="M35 57V20" stroke-width="3" stroke="#f0c95f"/><ellipse cx="35" cy="17" rx="4" ry="7"/><g id="ct-ear"><ellipse cx="28" cy="25" rx="3.6" ry="7" transform="rotate(-32 28 25)"/><ellipse cx="28" cy="34" rx="3.6" ry="7" transform="rotate(-32 28 34)"/><ellipse cx="28" cy="43" rx="3.6" ry="7" transform="rotate(-32 28 43)"/></g><use href="#ct-ear" transform="matrix(-1 0 0 1 70 0)"/><circle cx="24" cy="56" r="6"/><circle cx="46" cy="56" r="6"/><circle cx="35" cy="60" r="7"/></g><path d="M35 56v8M24 53v6M46 53v6" stroke="#6b4a12" stroke-width="1.5"/></symbol>
+ <symbol id="ct-seal" viewBox="0 0 84 84"><path d="M42 4c9-3 13 5 20 7s13 5 13 13 6 12 4 20-7 10-8 18-9 9-16 12-12 6-20 4-13-1-18-8-10-9-11-18-3-13 1-20 5-13 12-17 14-8 23-11z" fill="#8e1420"/><circle cx="42" cy="42" r="27" fill="#a51b28" stroke="#650b14" stroke-width="3"/><path d="M27 53l-3-20 9 7 9-14 9 14 9-7-3 20z" fill="#c23843" stroke="#650b14" stroke-width="2" stroke-linejoin="round"/><path d="M28 58h28" stroke="#650b14" stroke-width="2.5"/></symbol>
+</defs></svg>
 <div id="vows" role="dialog" aria-labelledby="vowTitle"><h1 id="vowTitle"></h1><p id="vowInfo"></p><div id="vowCards"></div><button id="vowClose">닫고 배치하기</button></div>
 <div id="over"><div id="result"></div><button onclick="reset();homeCam()">다시 하기</button></div>
 <!-- 튜토리얼 안내 (tutorial.js) -->
@@ -49,63 +58,68 @@
 <div id="info" role="dialog" aria-label="자세한 설명" hidden></div>
 <!-- PvP 대화. Enter로 열고 보냄 -->
 <div id="chat" hidden><div id="chatLog" role="log" aria-label="대화"></div><input id="chatText" aria-label="상대에게 보낼 말" placeholder="Enter로 보내기, Esc로 닫기" maxlength="100" autocomplete="off" enterkeyhint="send" hidden></div>
-<script src="js/update.js?v=20270101-022018"></script>
+<script src="js/update.js?v=20270101-081203"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <!-- 온라인 대전용. 없어도 PvE는 할 수 있음 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 <!-- 순서대로 불러와야 함. 더블클릭 실행을 위해 type="module"은 쓰지 않음 -->
-<script src="js/config.js?v=20270101-022018"></script>
-<script src="js/guide.js?v=20270101-022018"></script>
-<script src="js/board.js?v=20270101-022018"></script>
-<script src="js/lowroad.js?v=20270101-022018"></script>
-<script src="js/game.js?v=20270101-022018"></script>
-<script src="js/undo.js?v=20270101-022018"></script>
-<script src="js/quest.js?v=20270101-022018"></script>
-<script src="js/faith.js?v=20270101-022018"></script>
-<script src="js/golem.js?v=20270101-022018"></script>
-<script src="js/craft.js?v=20270101-022018"></script>
-<script src="js/wagon.js?v=20270101-022018"></script>
-<script src="js/siege.js?v=20270101-022018"></script>
-<script src="js/orb.js?v=20270101-022018"></script>
-<script src="js/hunt.js?v=20270101-022018"></script>
-<script src="js/skill.js?v=20270101-022018"></script>
-<script src="js/fog.js?v=20270101-022018"></script>
-<script src="js/neutral.js?v=20270101-022018"></script>
-<script src="js/trove.js?v=20270101-022018"></script>
-<script src="js/gnawer.js?v=20270101-022018"></script>
-<script src="js/forest.js?v=20270101-022018"></script>
-<script src="js/ai.js?v=20270101-022018"></script>
-<script src="js/aibuild.js?v=20270101-022018"></script>
-<script src="js/ai_adv.js?v=20270101-022018"></script>
-<script src="js/balancelog.js?v=20270101-022018"></script>
-<script src="js/battle.js?v=20270101-022018"></script>
-<script src="js/scene.js?v=20270101-022018"></script>
-<script src="js/models.js?v=20270101-022018"></script>
-<script src="js/union-models.js?v=20270101-022018"></script>
-<script src="js/dragon-model.js?v=20270101-022018"></script>
-<script src="js/gnawer-model.js?v=20270101-022018"></script>
-<script src="js/map.js?v=20270101-022018"></script>
-<script src="js/camera.js?v=20270101-022018"></script>
-<script src="js/draw.js?v=20270101-022018"></script>
-<script src="js/skillfx.js?v=20270101-022018"></script>
-<script src="js/sound.js?v=20270101-022018"></script>
-<script src="js/impact.js?v=20270101-022018"></script>
-<script src="js/miraclefx.js?v=20270101-022018"></script>
-<script src="js/ritefx.js?v=20270101-022018"></script>
-<script src="js/trovefx.js?v=20270101-022018"></script>
-<script src="js/minimap.js?v=20270101-022018"></script>
-<script src="js/icons.js?v=20270101-022018"></script>
-<script src="js/ui.js?v=20270101-022018"></script>
-<script src="js/info.js?v=20270101-022018"></script>
-<script src="js/inspect.js?v=20270101-022018"></script>
-<script src="js/panel.js?v=20270101-022018"></script>
-<script src="js/troveui.js?v=20270101-022018"></script>
-<script src="js/vows.js?v=20270101-022018"></script>
-<script src="js/input.js?v=20270101-022018"></script>
-<script src="js/chat.js?v=20270101-022018"></script>
-<script src="js/net.js?v=20270101-022018"></script>
-<script src="js/menu.js?v=20270101-022018"></script>
-<script src="js/tutorial.js?v=20270101-022018"></script>
-<script src="js/main.js?v=20270101-022018"></script>
+<script src="js/config.js?v=20270101-081203"></script>
+<script src="js/guide.js?v=20270101-081203"></script>
+<script src="js/board.js?v=20270101-081203"></script>
+<script src="js/lowroad.js?v=20270101-081203"></script>
+<script src="js/game.js?v=20270101-081203"></script>
+<script src="js/undo.js?v=20270101-081203"></script>
+<script src="js/quest.js?v=20270101-081203"></script>
+<script src="js/faith.js?v=20270101-081203"></script>
+<script src="js/bahamut.js?v=20270101-081203"></script>
+<script src="js/golem.js?v=20270101-081203"></script>
+<script src="js/craft.js?v=20270101-081203"></script>
+<script src="js/wagon.js?v=20270101-081203"></script>
+<script src="js/siege.js?v=20270101-081203"></script>
+<script src="js/orb.js?v=20270101-081203"></script>
+<script src="js/hunt.js?v=20270101-081203"></script>
+<script src="js/skill.js?v=20270101-081203"></script>
+<script src="js/fog.js?v=20270101-081203"></script>
+<script src="js/neutral.js?v=20270101-081203"></script>
+<script src="js/trove.js?v=20270101-081203"></script>
+<script src="js/gnawer.js?v=20270101-081203"></script>
+<script src="js/forest.js?v=20270101-081203"></script>
+<script src="js/ai.js?v=20270101-081203"></script>
+<script src="js/aibuild.js?v=20270101-081203"></script>
+<script src="js/ai_adv.js?v=20270101-081203"></script>
+<script src="js/balancelog.js?v=20270101-081203"></script>
+<script src="js/battle.js?v=20270101-081203"></script>
+<script src="js/scene.js?v=20270101-081203"></script>
+<script src="js/models.js?v=20270101-081203"></script>
+<script src="js/union-models.js?v=20270101-081203"></script>
+<script src="js/dragon-model.js?v=20270101-081203"></script>
+<script src="js/gnawer-model.js?v=20270101-081203"></script>
+<script src="js/map.js?v=20270101-081203"></script>
+<script src="js/camera.js?v=20270101-081203"></script>
+<script src="js/draw.js?v=20270101-081203"></script>
+<script src="js/skillfx.js?v=20270101-081203"></script>
+<script src="js/sound.js?v=20270101-081203"></script>
+<script src="js/impact.js?v=20270101-081203"></script>
+<script src="js/miraclefx.js?v=20270101-081203"></script>
+<script src="js/ritefx.js?v=20270101-081203"></script>
+<script src="js/trovefx.js?v=20270101-081203"></script>
+<script src="js/dragonfire.js?v=20270101-081203"></script>
+<script src="js/flamefx.js?v=20270101-081203"></script>
+<script src="js/bahamutfx.js?v=20270101-081203"></script>
+<script src="js/dragonwake.js?v=20270101-081203"></script>
+<script src="js/minimap.js?v=20270101-081203"></script>
+<script src="js/icons.js?v=20270101-081203"></script>
+<script src="js/ui.js?v=20270101-081203"></script>
+<script src="js/info.js?v=20270101-081203"></script>
+<script src="js/inspect.js?v=20270101-081203"></script>
+<script src="js/panel.js?v=20270101-081203"></script>
+<script src="js/troveui.js?v=20270101-081203"></script>
+<script src="js/vows.js?v=20270101-081203"></script>
+<script src="js/input.js?v=20270101-081203"></script>
+<script src="js/chat.js?v=20270101-081203"></script>
+<script src="js/net.js?v=20270101-081203"></script>
+<script src="js/menu.js?v=20270101-081203"></script>
+<script src="js/tutorial.js?v=20270101-081203"></script>
+<script src="js/main.js?v=20270101-081203"></script>
 </body>
 </html>
