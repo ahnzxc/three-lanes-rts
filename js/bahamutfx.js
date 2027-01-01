@@ -28,5 +28,5 @@ function drawAdvent(f,here){
  if(!here)return;setFxPx(f);const o=easeOut(k*4),v=clamp01((1-k)*2.2);g.save();fade(v);sigil(f.x,f.y,80*o,7,3,k*2,'#ffd76a',3);skyBeam(f.x,f.y,44*o,'255,215,106',.4);skyBeam(f.x,f.y,18*o,'255,253,242',.9);g.restore();
 }
 SKILL_FX.radiance=(f,k)=>{fade((1-k)*1.6);ring(f.x,f.y,20+50*easeOut(k*2),'#ffd76a','#fffdf233')};
-SKILL_SOUNDS.radiance=({tone,noise},r)=>{[392,523,659,784].forEach((q,i)=>tone({f:q,type:'triangle',at:i*.05*r,dur:1.9,vol:.09,rise:.3,wobble:[5,2.5]}));noise({f:2400,to:5200,pass:'bandpass',q:1.1,dur:1.9,vol:.12,rise:.3})};
+SKILL_SOUNDS.radiance=({tone,noise},r)=>{[392,523,659,784].forEach((q,i)=>tone({f:q,type:'triangle',at:i*.05*r,dur:3.7*r,vol:.15,rise:.3*r,wobble:[5,2.5]}));noise({f:1800,to:4200,pass:'bandpass',q:1.1,dur:3.7*r,vol:.3,rise:.3*r})};
 WIDE_SOUNDS.advent=({tone,noise})=>{tone({f:70,to:44,dur:2.2,vol:.5});[196,294,392,587].forEach((f,i)=>tone({f,type:'sawtooth',at:.2+i*.09,dur:2.4,vol:.08,rise:.5,cut:1500}));for(let i=0;i<7;i++)tone({f:1047+i*157,at:.5+i*.12,dur:1.1,vol:.06});noise({f:300,to:2600,dur:1.1,vol:.2,rise:.7})};

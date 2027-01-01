@@ -92,7 +92,7 @@ function playSkill(f,name=f.skill,sounds=SKILL_SOUNDS){ // 성국의 주문도 �
  const now=audio.currentTime;if(now-(soundLast[name]??-9)<SOUND_GAP||soundLive>=SOUND_MAX)return;
  const out=soundAt(f.x,f.y);if(!out)return;
  soundLast[name]=now;sounds[name](soundKit(audio,out.to,now+.01),1/Math.max(1,S.pvp?1:speed),f);
- soundLive++;setTimeout(()=>{soundLive--;out.end()},name=='breath'?3400:2200);
+ soundLive++;setTimeout(()=>{soundLive--;out.end()},name=='breath'?3400:name=='radiance'?4200:2200);
 }
 // 화면 어디를 보고 있어도 들리는 소리: 기적(miracle), 상대의 신앙심 경고(omen), 상대가 주문을 썼다는 알림(cast)
 const WIDE_SOUNDS={

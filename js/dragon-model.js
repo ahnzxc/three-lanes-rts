@@ -35,7 +35,7 @@ function makeDragon(side,ghost,kit){
  body.add(k.core.clone());fly.add(body);g3.add(fly);
  const neck=at(k.neck,0,1.3,.72,body),jaw=at(k.jaw,0,1.37,.92,neck),wings=[-1,1].map((s,i)=>at(k.wings[i],s*.34,1.55,.25,body)),t1=at(k.tail[0],0,1,-1.1,body),t2=at(k.tail[1],0,-.24,-.78,t1),t3=at(k.tail[2],0,-.16,-.78,t2);
  const legs=[[-.5,.5],[.5,.5],[-.48,-.75],[.48,-.75]].map(([x,z],i)=>at(i<2?k.fore:k.hind,x,.95,z,fly));
- const ember=new T.Mesh(emberG,blueEmberMat);ember.position.set(0,.62,.5);neck.add(ember);
+ const ember=new T.Mesh(emberG,blueEmberMat);ember.position.set(0,.62,.5);ember.visible=false;neck.add(ember); // 움직이지 않는 모형(초상화, 대기 중)에서는 보이지 않음. poseDragon이 켬
  if(ghost)asGhost(g3);if(side===0||side===1)blob(g3,side,2.2);
  const none=()=>new T.Group();g3.scale.setScalar(side===undefined?DRAGON_SIZE:WYRM_SIZE);g3.userData={l:none(),r:none(),arm:none(),body,fly,neck,jaw,wings,tail:[t1,t2,t3],legs,ember,side,ghost};return g3;
 }
