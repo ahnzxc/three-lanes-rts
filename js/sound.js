@@ -62,8 +62,6 @@ const SKILL_SOUNDS={
  pour({tone,noise},r){[420,560,740].forEach((f,i)=>tone({f,to:f*1.9,at:i*.08*r,dur:.12,vol:.14}));noise({f:900,to:2400,pass:'bandpass',q:2,dur:.3*r,vol:.1,rise:.08});[1175,1760].forEach((f,i)=>tone({f,at:(.28+i*.08)*r,dur:.4,vol:.07}))},
  // 이단심문관: 책장이 넘어가는 소리, 속삭임, 낙인이 찍히는 쿵 소리
  seize({tone,noise},r){for(let i=0;i<4;i++)noise({f:1800+i*500,to:900,pass:'bandpass',q:1.5,at:i*.09*r,dur:.1,vol:.28});[147,155.6,220].forEach(f=>tone({f,type:'sawtooth',dur:.75*r,vol:.1,rise:.2,cut:750,wobble:[5,4]}));const at=.65*r;tone({f:150,to:45,at,dur:.35,vol:.5});noise({f:5200,to:1500,pass:'highpass',at,dur:.45,vol:.14})},
- // 대마법사: 세 원소의 음이 차례로 올라가다가, 두루마리가 펼쳐지며 메아리처럼 되풀이되는 종소리
- echo({tone,noise},r){[523,659,784].forEach((f,i)=>tone({f,to:f*1.5,type:'triangle',at:i*.12*r,dur:.4,vol:.13,rise:.04,wobble:[8,9]}));noise({f:900,to:3600,pass:'bandpass',q:3,dur:.5*r,vol:.16,rise:.2});for(let i=0;i<3;i++){const at=(.48+i*.17)*r;[1047,1568].forEach(f=>tone({f,at,dur:.5,vol:.13/(i+1)}))}noise({f:3000,to:1400,pass:'bandpass',q:1.5,at:.48*r,dur:.16,vol:.2})},
  // 명장: 망치가 모루를 치는 소리, 이어서 3초 동안 불을 뿜는 소리
  breath({tone,noise},r){[1240,2310,3480].forEach((f,i)=>tone({f,dur:.5-i*.12,vol:.12-i*.03}));tone({f:110,to:48,at:.05,dur:.35,vol:.35});for(let i=0;i<7;i++){const at=(.06+i*.38)*r,dur=.8*r;noise({f:700+i%3*250,to:380,at,dur,vol:.3,rise:.15});noise({f:220,to:120,at,dur,vol:.34,rise:.2});noise({f:2600-i%2*500,pass:'bandpass',q:1.5,at,dur,vol:.07,rise:.15})}},
  // 종말의 짐승: 묵시록 인장 해방 (낮은 나팔 + 인장 파쇄 굉음)

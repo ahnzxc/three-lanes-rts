@@ -19,6 +19,27 @@ function rebuildTurn(side){
  const o=[...P.fallen].sort((a,b)=>COST[b.kind]-COST[a.kind]).find(free);if(!o)return;
  note(revive(side,o,QUESTS.bulwark.rebuild),'재건!','#8df09a');tell(side,`재건: 부서진 ${josa(BUILDINGS[o.kind].name,'이','가')} 되살아났습니다.`);
 }
+// ---- 라운드 종료 회복과 준비 시간의 복구 (MEND). 설치물과 걷는 요새는 제외 ----
+function healTowers(P){for(const t of P.towers)if(!BUILDINGS[t.kind].wall&&!t.march&&t.hp>0&&t.hp<t.max)t.hp+=(t.max-t.hp)*MEND.heal}
+// S.p[side].ruins: 방금 끝난 라운드에 부서진 건물 [{id, kind, lane, x, y}]. 다음 라운드가 시작되면 사라짐. 초토화, 제물, 개종된 건물은 P.fallen에 들어가지 않아 저절로 빠짐
+function markRuins(P){P.ruins=S.learn?[]:P.fallen.filter(o=>!BUILDINGS[o.kind].wall).map(o=>({id:newId(),kind:o.kind,lane:o.lane,x:o.x,y:o.y}))}
+const ruinPrice=o=>Math.round(COST[o.kind]*MEND.price);
+// 지금 복구할 수 없는 까닭, 할 수 있으면 ''
+function ruinNo(side,o){
+ const P=S.p[side];if(S.phase!='prep'||S.over||S.waiting||!P.ruins.includes(o))return'준비 시간에만 복구할 수 있습니다.';
+ if(soldOut(P,o.kind))return nameOf(o.kind)+': 더 지을 수 없습니다.';
+ if(!towerAt({kind:o.kind,side},o))return'그 자리에 다른 건물이 있거나 이 길에 더 지을 수 없어 복구할 수 없습니다.';
+ return P.gold<ruinPrice(o)?`복구하려면 ${ruinPrice(o)}골드가 필요합니다.`:'';
+}
+// 체력이 가득 찬 새 건물로 되살림. 쌓인 중첩과 세관의 강화는 돌아오지 않음. remade: 복구한 가격. 판매 가격의 기준이 되어, 복구한 뒤 비싸게 팔 수 없음
+function mendRuin(side,id){
+ const P=S.p[side],o=P.ruins.find(o=>o.id===id);if(!o)return false;const no=ruinNo(side,o);if(no){tell(side,no);return false}
+ const had=Object.keys(P.quests),n=ruinPrice(o),t=newBuilding(o.kind,side);P.gold-=n;P.ruins=P.ruins.filter(q=>q!==o);
+ Object.assign(t,{lane:o.lane,x:o.x,y:o.y,remade:n});P.towers.push(t);
+ let kept=false;if(BUILDINGS[t.kind].ward){t.ward=P.towers.find(w=>w.kind=='barrier'&&w.lane===t.lane&&w.hp>0&&!P.towers.some(q=>q.ward===w)&&dist(w,wardSpot(side,t.lane,t))<30)||null;kept=!!t.ward;if(!t.ward)setWard(t)} // 결계석이 부서진 뒤 남은 결계가 있으면 이어받음
+ S.fx.push({side,x:t.x,y:t.y,r:46,life:1,line:'#8df09a',fill:'#8df09a55'});checkPlans(side);
+ logTrade(P,{buy:true,kind:t.kind,gold:n,o:t,had,ruin:o,kept});tell(side,`${josa(nameOf(t.kind),'을','를')} 복구했습니다: -${n}골드`);return true;
+}
 // ---- 떨어지고 있는 포탄 (S.shells) ----
 // 공성탑의 포탄 {u, x, y, r, dmg, t}: r 안(중심 사이 거리)의 적 구조물과 본부에 피해. 왕립 거포의 포탄 {b, id, x, y, dmg, t}: 쏜 순간에 겨눈 건물 하나에만 피해
 // 공성탑: 겨눈 것을 가운데로, 길을 따라 한 줄로 포탄을 떨어뜨림. 쏜 뒤에 공성탑이 쓰러져도 포탄은 떨어짐

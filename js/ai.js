@@ -11,11 +11,12 @@ const newMind=()=>({seen:[{},{},{}],towers:{},fields:false,main:1,lone:null,rest
 const AI_THINK=.4; // 판단하는 간격(초). 한 번에 주문을 하나만 씀
 const clock=()=>S.turn*TURN-S.t; // 이번 라운드가 시작된 뒤 흐른 시간
 const worth=k=>UNITS[k]?.sacred?0:COST[k]||UNITS[k]?.value||40; // 소환된 유닛과 왕실 보병은 가격이 없음
+const bodiesOf=k=>UNITS[k]?.pack||UNITS[k]?.trio?.n||1,bodyWorth=k=>worth(k)/bodiesOf(k); // 하나를 사면 나오는 몸의 수와, 전장에 있는 몸 하나의 가치 (사냥개, 헤카테)
 
 // ---- 상대 읽기 ----
 const aiThreat=l=>Object.entries(S.mind.seen[l]).reduce((n,[k,c])=>n+worth(k)*c,0);
 const aiForts=l=>Object.values(S.mind.towers).filter(t=>t.lane===l).length;
-const aiForce=l=>S.p[1].roster.reduce((n,u)=>n+(u.lane===l?worth(u.kind):0),0);
+const aiForce=l=>S.p[1].roster.reduce((n,u)=>n+(UNITS[u.kind].trio?goesTo(u,l)?bodyWorth(u.kind):0:u.lane===l?worth(u.kind):0),0); // 헤카테는 나가는 길마다 한 몸만큼
 // 본 상대 유닛의 특징별 비율(가격 기준, 0~1). 아무것도 못 봤으면 모두 0
 function aiRead(){
  const n={air:0,melee:0,ranged:0,swarm:0,heavy:0,armor:0,skill:0,race:0,immune:0};let sum=0;
@@ -41,7 +42,7 @@ function aiFit(k,e=aiRead()){
   if(u.jest)return .8+1.5*e.skill; // 궁정 광대: 스킬을 쓰는 적이 많을수록 좋음
   m*=u.range>=50||u.antiAir?1+e.air:1-.6*e.air; // 근접 유닛은 공중 유닛을 공격하지 못함
   if(u.air)m*=1+.7*(e.melee-e.ranged);
-  if(u.splash||u.rubble||u.blast||u.cycle||u.stack||u.skill?.hell||u.skill?.dash||u.skill?.breath||u.skill?.swords)m*=1+e.swarm;
+  if(u.splash||u.rubble||u.blast||u.trio||u.stack||u.skill?.hell||u.skill?.dash||u.skill?.breath||u.skill?.swords)m*=1+e.swarm;
   if(u.immune)m*=S.p[0].nation=='academy'?1.5:1+.4*e.skill;
   if(u.sunder)m*=S.p[0].nation=='holy'?1.8:S.p[0].nation=='academy'?1.2:.8; // 보호막을 얻는 것이 많은 세력에게
   if(u.plate)m*=S.p[0].nation=='academy'?1.3:1; // 견습 법사의 확정 치명타에 강함
@@ -69,8 +70,13 @@ function aiNeed(l){
  if(l===M.main)n*=hurt?1.2:S.p[0].disarm?2.2:1.7; // 상대 본부가 총동원령으로 공격하지 못하면 더 몰아붙임
  return n;
 }
+// 배교자의 무덤을 쓸 유닛(사령술사, 무덤 기사)의 수. l을 적으면 그 길에 배치한 것만
+const aiHeirs=l=>S.p[1].roster.filter(u=>HEIRS.includes(u.kind)&&(l===undefined||u.lane===l)).length;
+// 무덤을 쓸 유닛이 없는 길에 남은 배교자를, 있는 길로 옮김
+function aiPenance(){for(const u of S.p[1].roster)if(u.kind=='apostate'&&!aiHeirs(u.lane)){const l=aiLane(u.kind);if(aiHeirs(l)&&!laneNo(1,u,l))aiPlace(u,l)}}
 function aiLane(k){
  const P=S.p[1],M=S.mind,ok=l=>l!==undefined&&l!==null&&laneOpen(l)&&l!==M.lone;
+ if(k=='apostate'){const spare=l=>aiHeirs(l)-P.roster.filter(u=>u.kind==k&&u.lane===l).length,l=[0,1,2].filter(l=>ok(l)&&aiHeirs(l)).sort((a,b)=>spare(b)-spare(a))[0];if(l!==undefined)return l}
  if(k=='wagon')return M.lone===0?1:0; // 윗길로 (아랫길로는 가지 못함)
  if(k=='sapper'){const w=P.towers.find(t=>t.build===1&&ok(t.lane));if(w)return w.lane}
  if(k=='squire'){const s=P.towers.find(t=>t.kind=='school'&&ok(t.lane));if(s)return s.lane}
@@ -81,8 +87,13 @@ function aiLane(k){
 }
 // 밀집을 피하려고, 같은 종류(근접 또는 원거리)가 이미 많은 길은 덜 고르게 하는 배수
 const aiJam=(l,k)=>1+Math.max(0,S.p[1].roster.filter(u=>u.lane===l&&isFar(u)===isFar({kind:k})).length+1-CROWD.free)*(isFar({kind:k})?CROWD.far:CROWD.near)*2;
+// 유닛 u를 배치할 자리가 남은 길
+const aiRoom=u=>warLanes().filter(l=>l!==S.mind.lone&&!laneNo(1,u,l)&&(u.kind!='apostate'||aiHeirs(l)>0)).sort((a,b)=>aiForce(a)-aiForce(b));
+const aiHolds=k=>!UNITS[k]||aiRoom({kind:k,lane:null}).length>0;
 // 근접 유닛은 배치 범위의 앞쪽에, 원거리 유닛은 뒤쪽에 세움
+// 길이 가득 찼으면 본부까지 이어지는 다른 길 중 전력이 적은 곳으로. 이미 배치한 유닛은 그대로 둠
 function aiPlace(u,lane=aiLane(u.kind)){
+ if(laneNo(1,u,lane)){if(u.lane!==null)return;lane=aiRoom(u)[0];if(lane===undefined)return}
  const l=sideLane(1,lane),q=point(l,(UNITS[u.kind].range<50?165:95)+Math.random()*50);
  if(!placeUnit(1,u,toSide(1,{x:q.x+Math.random()*40-20,y:q.y+Math.random()*40-20}))||u.lane!==lane)randomUnit(1,u,lane);
 }
@@ -98,7 +109,7 @@ function aiBuild(k){
  if(randomTower(t))return true;
  sell(1,t);return false;
 }
-const aiRecruit=k=>buy(1,k)&&(UNITS[k]&&aiPlace(S.p[1].roster.at(-1)),true); // 빗자루는 대기 칸에 두었다가 aiGear에서 줌
+const aiRecruit=k=>aiHolds(k)&&buy(1,k)&&(UNITS[k]&&aiPlace(S.p[1].roster.at(-1)),true); // 빗자루는 대기 칸에 두었다가 aiGear에서 줌
 // '고독한 전사'와, 완료한 뒤의 일당백을 위해 비워 둘 길: 2라운드부터, 상대가 가장 적게 오는 길. 상대가 많이 오면 그만둠
 function aiLone(){
  const P=S.p[1],M=S.mind;M.lone=null;if(P.nation!='kingdom'||S.round<2||P.roster.length<5)return;
@@ -108,7 +119,7 @@ function aiLone(){
 // 이미 배치한 유닛을 옮김: 전력이 남는 길에서 모자란 길로. 차원문을 연 길의 유닛은 그대로 둠
 function aiArrange(){
  const P=S.p[1],M=S.mind;aiLone();if(M.main===M.lone)aiAim();
- const gated=l=>P.gates.includes(l),free=u=>!u.ride&&!UNITS[u.kind].cargo&&!gated(u.lane)&&!(u.kind=='squire'&&owned(P,'school'))&&u.kind!='sapper'&&u.kind!='artisan'&&!soleOut(1,u.kind)&&!UNITS[u.kind].sacred;
+ const gated=l=>P.gates.includes(l),free=u=>!u.ride&&!UNITS[u.kind].cargo&&!gated(u.lane)&&!(u.kind=='squire'&&owned(P,'school'))&&u.kind!='sapper'&&u.kind!='artisan'&&u.kind!='apostate'&&!soleOut(1,u.kind)&&!UNITS[u.kind].sacred&&!UNITS[u.kind].trio; // 헤카테는 어느 길에 놓아도 같으므로 옮기지 않음
  if(M.lone!==null){
   const here=P.roster.filter(u=>u.lane===M.lone),plain=u=>!UNITS[u.kind].escort&&!UNITS[u.kind].levy&&!UNITS[u.kind].sole;
   const keep=here.find(plain)||P.roster.filter(u=>plain(u)&&u.lane!==null&&free(u)).sort((a,b)=>UNITS[b.kind].hp-UNITS[a.kind].hp)[0];
@@ -117,13 +128,14 @@ function aiArrange(){
  const lanes=openLanes().filter(l=>l!==M.lone),ratio=l=>aiForce(l)/aiNeed(l);
  for(let i=0;i<Math.max(2,P.roster.length/4);i++){
   const a=lanes.reduce((x,y)=>ratio(y)>ratio(x)?y:x),b=lanes.reduce((x,y)=>ratio(y)<ratio(x)?y:x);if(ratio(a)<=ratio(b)*1.4+.1)break;
-  const u=P.roster.filter(u=>u.lane===a&&free(u)&&(aiForce(b)+worth(u.kind))/aiNeed(b)<ratio(a)).sort(()=>Math.random()-.5)[0];if(!u)break;
+  const u=P.roster.filter(u=>u.lane===a&&free(u)&&!laneNo(1,u,b)&&(aiForce(b)+worth(u.kind))/aiNeed(b)<ratio(a)).sort(()=>Math.random()-.5)[0];if(!u)break;
   aiPlace(u,b)}
+ aiPenance();
 }
 // 장인 아이템을 배치한 유닛에게 나누어 줌: 지팡이는 스킬이 있는 유닛에게, 나머지는 자리가 남은 비싼 유닛부터. 혼자 보내는 유닛은 어차피 쓰러지기 쉬워 제외
 function aiGear(){
  for(const o of[...S.p[1].items]){
-  const u=S.p[1].roster.filter(u=>canGear(1,u)&&fitsGear(o.kind,u,1)&&(u.items||[]).length<ITEM_MAX&&u.lane!==S.mind.lone&&!UNITS[u.kind].tend&&!UNITS[u.kind].levy).sort((a,b)=>worth(b.kind)-worth(a.kind))[0];
+  const u=S.p[1].roster.filter(u=>canGear(1,u)&&fitsGear(o.kind,u,1)&&(u.items||[]).length<ITEM_MAX&&u.lane!==S.mind.lone&&!UNITS[u.kind].tend&&!UNITS[u.kind].levy).sort((a,b)=>bodyWorth(b.kind)-bodyWorth(a.kind))[0];
   if(u)equip(1,o,u)}
 }
 // 퀘스트나 총동원령으로 받아 대기 칸에 있는 유닛을 배치
@@ -133,14 +145,14 @@ function aiGift(){S.p[1].roster.filter(u=>u.lane===null).forEach(u=>aiPlace(u))}
 // 고를 확률의 기본값. 여기에 aiFit을 곱함. 없는 것은 따로 다룸(hero, school, altar와 3티어 유닛)
 const AI_WEIGHT={
  inf:10,scout:4,wagon:8,heavyinf:12,squire:3,archer:22,sapper:5,artisan:5,knight:14,crusher:6,jester:4,catapult:9,commander:7,tower:9,cannon:6,mortar:6,furnace:8,supply:7,engineer:4,wall:4,rampart:4,
- templar:18,pilgrim:7,martyr:8,graveknight:9,shepherd:7,heavengate:7,ossuary:7,revivalshrine:7,holyegg:7,bell:6,priest:14,zealot:13,necro:11,paladin:9,dirgepriest:9,reliquary:9,inquisitor:7,silentmonk:7,gatekeeper:7,angel:10,statue:7,thorncrown:6,madonna:6,swordangel:6,wardstone:6,prayer:5,censer:5,stigmata:5,mercywell:5,chapel:6,oathstone:5,belfry:5,cloister:5,
+ templar:18,pilgrim:7,martyr:8,apostate:9,graveknight:9,shepherd:7,heavengate:7,ossuary:7,revivalshrine:7,holyegg:7,bell:6,priest:14,zealot:13,necro:11,paladin:9,dirgepriest:9,reliquary:9,inquisitor:7,silentmonk:7,gatekeeper:7,angel:10,statue:7,thorncrown:6,madonna:6,swordangel:6,wardstone:6,prayer:5,censer:5,stigmata:5,mercywell:5,chapel:6,oathstone:5,belfry:5,cloister:5,
  adept:12,spellblade:9,manapot:8,golem:12,runegolem:12,froster:9,skybroom:9,gargoyle:9,pyro:11,mirror:6,ringward:7,crystal:9,icespire:6,moon:7,manawell:6,mercury:6,workshop:7,observatory:5,warper:6,jupiter:5,saturn:8,uranus:12,neptune:9,runewall:5,
  hound:14,gladeguard:12,thornsprite:10,gladebow:16,rogue:9};
-const AI_ACE={kingdom:['marshal','king','mastersmith','siegetower'],holy:['seraph','fallen','pope','casket','sixwing'],academy:['archmage','pluto'],union:[]};
+const AI_ACE={kingdom:['marshal','king','mastersmith','siegetower'],holy:['seraph','fallen','pope','casket','sixwing'],academy:['hecate','pluto'],union:[]};
 const AI_SPELLS=n=>n=='academy'?[2,4,spellMax(S.p[1])]:[1,3,5]; // 라운드마다 갖추려는 주문의 수. 학회는 마나로 쓰므로 더 많이
 // 가중치에 비례해 하나를 고름. 모두 0이면 undefined
 function aiPick(list,f){const w=list.map(k=>Math.max(0,f(k)));let r=Math.random()*w.reduce((a,b)=>a+b,0);return list.find((k,i)=>w[i]>0&&(r-=w[i])<0)}
-const aiGoods=()=>NATIONS[S.p[1].nation].tiers.flat().filter(k=>canBuy(1,k));
+const aiGoods=()=>NATIONS[S.p[1].nation].tiers.flat().filter(k=>canBuy(1,k)&&aiHolds(k));
 // 절대선이나 금기의 맹세를 지키는 동안에는 그 맹세를 깨는 주문을 사거나 쓰지 않음
 const aiDark=()=>!!S.p[1].quests.forbidden,aiSworn=k=>{const q=S.p[1].quests[shutBy(k)];return!!q&&!q.done};
 const aiSpellPick=(most=1e9)=>{const e=aiRead();return aiPick(aiGoods().filter(k=>SPELLS[k]&&COST[k]<=most&&!aiSworn(k)),k=>aiFit(k,e)*(k=='raise'&&aiDark()?3:1))};
@@ -167,6 +179,7 @@ function aiWeight(k,e,bought){
  if(k=='scout'&&owned(P,'bombard'))w*=3; // 천둥포는 척후병이 찾은 적 건물을 최우선으로 쏨
  if(k=='jester'&&n)return 0; // 공격하지 않으므로 1명만 (해금 여부는 canBuy가 확인)
  if(k=='scout'&&n)return 0; // 전투력이 거의 없으므로 1명만
+ if(k=='apostate'&&n>=aiHeirs())return 0; // 무덤을 쓸 사령술사와 무덤 기사의 수까지만
  if(k=='manapot'&&n>=6)return 0; // 너무 많으면 마나가 넘치고 전투력이 모자람
  if(k=='golem'&&!P.quests.golemry?.done)w*=1.4;
  if((k=='necro'||k=='graveknight')&&aiDark())w*=2;
@@ -176,10 +189,17 @@ function aiWeight(k,e,bought){
 function aiTrade(){
  const P=S.p[1],e=aiRead(),keep=u=>!(u.paid>0)||!!UNITS[u.kind].cargo||!!u.ride||AI_ACE[P.nation].includes(u.kind)||['hero','sapper','artisan'].includes(u.kind)||u.kind=='squire'&&!P.quests.squires?.done||u.kind=='golem'&&!P.quests.golemry?.done;
  P.roster.filter(u=>!keep(u)&&aiFit(u.kind,e)<.75).slice(0,Math.ceil(P.roster.length/3)).forEach(u=>sell(1,u));
+ P.roster.filter(u=>u.kind=='apostate').slice(aiHeirs()).forEach(u=>sell(1,u)); // 무덤을 쓸 유닛보다 많은 배교자
+}
+// 부서진 건물의 복구: 가진 골드의 30%까지. 싸우는 건물을 먼저, 같으면 비싼 것부터. 마친 공양 제단처럼 곧 팔 것은 제외
+function aiMend(){
+ const P=S.p[1];let left=P.gold*.3;const gun=o=>{const b=BUILDINGS[o.kind];return b.atk||b.bomb||b.mortar||b.cloud||b.avenge||b.smite?1:0};
+ for(const o of P.ruins.filter(o=>o.kind!='altar').sort((a,b)=>gun(b)-gun(a)||COST[b.kind]-COST[a.kind])){const n=ruinPrice(o);if(n<=left&&!ruinNo(1,o)&&mendRuin(1,o.id))left-=n}
 }
 function aiShop(){
  if(S.learn)return; // 튜토리얼의 상대는 스스로 움직이지 않음
  for(const t of S.p[1].towers)if(canCash(1,t)&&(t.stock||0)>=3)cashWorkshop(1,t); // 준비 시간에는 쌓인 공방 골드를 꺼내 쇼핑에 씀
+ aiMend();
  if(S.round===1&&aiPrep())return; // 1라운드는 정해 둔 빌드대로 (aibuild.js)
  if(S.round===2&&aiRally())return; // 2라운드는 정해 둔 편성을 한 길에 모음
  const P=S.p[1],M=S.mind,can=k=>canBuy(1,k),bought={};M.rest=[0,0,0];M.next=0;M.volley=false;P.plan=null;choosePath(1,M.path);
@@ -191,7 +211,7 @@ function aiShop(){
  }
  aiGift();const e=aiRead();
  if(can('marshal'))aiRecruit('marshal');
- const ace=aiPick(AI_ACE[P.nation].filter(can),k=>aiFit(k,e));if(ace&&Math.random()<.6)aiRecruit(ace);
+ const ace=aiPick(AI_ACE[P.nation].filter(k=>can(k)&&aiHolds(k)),k=>aiFit(k,e));if(ace&&Math.random()<.6)aiRecruit(ace);
  if(can('bombard')&&!owned(P,'bombard')&&P.gold>=1400&&e.forts>=2&&aiBuild('bombard')&&!owned(P,'scout'))aiRecruit('scout');
  if(can('school')&&!owned(P,'school'))aiBuild('school');
  if(can('hero')&&Math.random()<(S.round>1?.6:.35))aiRecruit('hero');
@@ -214,7 +234,7 @@ const AI_VOWS=['devotion','justice','mercy','temperance','mission','offering'];
 function aiReady(id){
  const P=S.p[1];if(QUESTS[id].spell&&!P.studied)return true;
  if(id=='frostmaster')return P.spells.blizzard.length>0; // 냉기 통달: 눈보라를 산 뒤에
- if(id=='firemaster')return P.roster.some(u=>u.kind=='pyro'||u.kind=='archmage')||Object.keys(SPELLS).some(k=>SPELLS[k].el=='fire'&&P.spells[k].length>0); // 화염 숙련: 화상을 입힐 수 있을 때
+ if(id=='firemaster')return P.roster.some(u=>u.kind=='pyro')||Object.keys(SPELLS).some(k=>SPELLS[k].el=='fire'&&P.spells[k].length>0); // 화염 숙련: 화상을 입힐 수 있을 때
  if(id=='arcanemaster')return Object.keys(SPELLS).some(k=>SPELLS[k].el=='arcane'&&P.spells[k].length>0); // 비전 연마: 비전 주문이 있을 때
  return true;
 }
@@ -237,7 +257,7 @@ function aiQuest(){
 }
 
 // ---- 턴마다 ----
-const aiValue=list=>list.reduce((n,u)=>n+worth(u.kind)/(UNITS[u.kind].pack||1),0); // 전장에 있는 유닛의 가격 합
+const aiValue=list=>list.reduce((n,u)=>n+bodyWorth(u.kind),0); // 전장에 있는 유닛의 가격 합
 function aiTurn(){
  if(S.learn)return;
  const P=S.p[1],M=S.mind,watch=eyes(1),left=u=>u.side?project(u.lane,u):len(u.lane)-project(u.lane,u); // left: 상대 본부까지 남은 거리
@@ -284,7 +304,7 @@ function aiForest(){
 // 용의 보물: 상자를 줍자마자, 보이는 상황에서 가장 도움이 될 카드를 고름. 점수는 효과를 골드로 어림한 값
 function aiTrove(watch){
  const P=S.p[1],h=P.hoard;if(!h||h.pick)return;
- const lost=lostRate(P.base),seen=S.units.filter(u=>u.side===1||seenBy(watch,u)),foes=seen.filter(u=>!u.side&&u.hp>0),deep=u=>troveDeep(1,u),l=foes.filter(u=>u.lane!==LOW.lane).sort((a,b)=>deep(a)-deep(b))[0]?.lane??1,sum=list=>list.reduce((n,u)=>n+worth(u.kind),0);
+ const lost=lostRate(P.base),seen=S.units.filter(u=>u.side===1||seenBy(watch,u)),foes=seen.filter(u=>!u.side&&u.hp>0),deep=u=>troveDeep(1,u),l=foes.filter(u=>u.lane!==LOW.lane).sort((a,b)=>deep(a)-deep(b))[0]?.lane??1,sum=list=>list.reduce((n,u)=>n+bodyWorth(u.kind),0);
  const score={
   dEye:()=>150+sum(foes.filter(u=>dist(u,P.base)<600))*.8+lost*400,dFear:()=>sum(foes)*(.3+lost*.45),dMolt:()=>{const rev=moltList(1);return rev.reduce((n,t)=>n+COST[t.kind],0)+moltRepairList(1,TROVE.cards.dMolt.count-rev.length).reduce((n,t)=>n+(COST[t.kind]||0)*.4,0)},
   dPact:()=>300+lost*450,dClaw:()=>Object.values(S.mind.towers).length*65,dBreath:()=>sum(foes.filter(u=>u.lane===l&&deep(u)<len(l)/2))*1.1,
@@ -316,7 +336,7 @@ function aiBag(watch){
   }else if(k=='m_cleanse'){
    at=allies.find(u=>[...HAMPERS,'flame','tSlow'].some(h=>u[h]>0));
   }else if(k=='m_duel'){
-   at=allies.filter(u=>u.fighting&&!(u.duelCrit>0)).sort((a,b)=>worth(b.kind)-worth(a.kind))[0];
+   at=allies.filter(u=>u.fighting&&!(u.duelCrit>0)).sort((a,b)=>bodyWorth(b.kind)-bodyWorth(a.kind))[0];
   }else if(k=='m_drain'){
    at=foes.find(u=>UNITS[u.kind].skill&&(u.energy||0)>=45);
   }else if(k=='m_drop'){
@@ -402,7 +422,7 @@ function aiCast(watch){
  if(P.mana>=90&&!elquineOf(1).length)use('elquines',foes.filter(u=>u.fighting||stopped(u)),SPELLS.elquines.r,5); // 소환한 뒤에도 마나를 계속 쓰므로 마나가 넉넉할 때만
  use('salamander',foes.filter(u=>u.fighting||stopped(u)),SPELLS.salamander.r,4);
  use('fault',foes.filter(u=>u.fighting&&mid(u)>.5&&faultable({side:1,lane:u.lane,got:[]},u)),SPELLS.fault.r,6); // 전조가 길므로, 우리 쪽 깊숙이 들어와 싸우느라 머물 무리에게
- use('encase',own.filter(u=>u.fighting&&!u.phantom&&!(u.encase>0)&&worth(u.kind)>=200&&u.hp<u.max*.3&&encasePick(1,u.x,u.y)===u),1,1);
+ use('encase',own.filter(u=>u.fighting&&!u.phantom&&!(u.encase>0)&&bodyWorth(u.kind)>=200&&u.hp<u.max*.3&&encasePick(1,u.x,u.y)===u),1,1);
  use('isolate',foes.filter(u=>u.fighting&&mid(u)>.7&&own.filter(o=>dist(o,u)<150).length<=2),SPELLS.isolate.r,5);
  if(!done&&spellReady(P,'iceform')&&aiAfford(P,'iceform')){const u=foes.filter(u=>!u.fighting&&!airUnit(u)&&buildable(u.lane)&&mid(u)>.45&&foes.filter(o=>dist(o,u)<100).length>=4).sort((a,b)=>mid(b)-mid(a))[0];if(u){const q=point(u.lane,project(u.lane,u)+90);if(cast(1,'iceform',q.x,q.y)){done=true;if(P.plan=='iceform')P.plan=null}}}
  use('fire',foes.filter(u=>u.fighting||stopped(u)),SPELLS.fire.r,3);
@@ -419,10 +439,10 @@ function aiCast(watch){
  // 눈보라는 영역이 남으므로, 싸우느라 그 자리에 머물 무리와 그 옆의 구조물에. 이미 내 눈보라가 있는 곳은 피함
  use('blizzard',[...foes,...forts].filter(o=>!S.hells.some(z=>z.ice&&z.side===1&&dist(z,o)<z.r)&&foes.some(f=>(f.fighting||stopped(f))&&dist(f,o)<SPELLS.blizzard.r)),SPELLS.blizzard.r,3);
  // 점화는 싸우는 아군 중 여러 명을 때리는 유닛, 자주 때리는 유닛부터
- use('ignite',own.filter(u=>u.fighting&&!u.phantom&&!(u.ignite>0)&&!stopped(u)&&u.hp>u.max*.4).sort((a,b)=>!!(UNITS[b.kind].splash||UNITS[b.kind].cycle)-!!(UNITS[a.kind].splash||UNITS[a.kind].cycle)||UNITS[a.kind].cd-UNITS[b.kind].cd),SPELLS.ignite.r,2);
+ use('ignite',own.filter(u=>u.fighting&&!u.phantom&&!(u.ignite>0)&&!stopped(u)&&u.hp>u.max*.4).sort((a,b)=>!!UNITS[b.kind].splash-!!UNITS[a.kind].splash||UNITS[a.kind].cd-UNITS[b.kind].cd),SPELLS.ignite.r,2);
  // 시간 가속은 싸우는 아군이 3명 이상 모인 곳, 비싼 아군 1명, 또는 적이 사거리 안에 든 공격·달 건물에게. 곧 죽거나 막 걸린 것은 제외
  use('haste',own.filter(u=>u.fighting&&!u.phantom&&!(u.haste>0)&&!stopped(u)&&u.hp>u.max*.4),SPELLS.haste.r,3);
- use('haste',own.filter(u=>u.fighting&&!u.phantom&&!(u.haste>0)&&!stopped(u)&&worth(u.kind)*(u.count||1)>=300&&u.hp>u.max*.5).sort((a,b)=>worth(b.kind)*(b.count||1)-worth(a.kind)*(a.count||1)),1,1);
+ use('haste',own.filter(u=>u.fighting&&!u.phantom&&!(u.haste>0)&&!stopped(u)&&bodyWorth(u.kind)*(u.count||1)>=300&&u.hp>u.max*.5).sort((a,b)=>bodyWorth(b.kind)*(b.count||1)-bodyWorth(a.kind)*(a.count||1)),1,1);
  use('haste',P.towers.filter(t=>hasteable(t)&&!(t.haste>0)&&!(t.numb>0)&&seen.filter(f=>dist(f,t)<=rangeOf(t)).length>=2),1,1);
  // 투명화는 곧 적과 마주칠, 숨을 수 있는 아군 3명 이상이 모인 곳에
  use('vanish',own.filter(u=>canVanish(u)&&!u.fighting&&seen.some(f=>dist(f,u)<230)),SPELLS.vanish.r,3);
@@ -443,7 +463,7 @@ function aiCast(watch){
  use('taunt',own.filter(u=>u.fighting&&canTaunt(u)&&u.max>=250&&u.hp>=u.max*.5&&tauntHits(1,u).length>=3),1,1);
  use('firearrow',own.filter(u=>isFar(u)&&u.fighting&&!u.phantom&&!(u.ignite>0)&&!stopped(u)),SPELLS.firearrow.r,2);
  use('fortress',P.towers.filter(t=>built(t)&&!t.march&&!(t.demolish>0)&&SPELLS.fortress.kinds.includes(t.kind)&&t.hp>=t.max*.6&&own.filter(u=>u.lane===t.lane&&(t.side?project(t.lane,u)<project(t.lane,t):project(t.lane,u)>project(t.lane,t))).length>=4),1,1);
- use('demolish',P.towers.filter(t=>built(t)&&!t.march&&!(t.demolish>0)&&!BUILDINGS[t.kind].wall&&!BUILDINGS[t.kind].outpost&&t.hp>=200&&seen.filter(u=>dist(u,t)<=SPELLS.demolish.blast+u.r).length>=4||built(t)&&!t.march&&!(t.demolish>0)&&!BUILDINGS[t.kind].wall&&!BUILDINGS[t.kind].outpost&&t.hp>=200&&seen.filter(u=>dist(u,t)<=SPELLS.demolish.blast+u.r).reduce((n,u)=>n+(COST[u.kind]||40),0)>=500),1,1);
+ use('demolish',P.towers.filter(t=>built(t)&&!t.march&&!(t.demolish>0)&&!BUILDINGS[t.kind].wall&&!BUILDINGS[t.kind].outpost&&t.hp>=200&&seen.filter(u=>dist(u,t)<=SPELLS.demolish.blast+u.r).length>=4||built(t)&&!t.march&&!(t.demolish>0)&&!BUILDINGS[t.kind].wall&&!BUILDINGS[t.kind].outpost&&t.hp>=200&&seen.filter(u=>dist(u,t)<=SPELLS.demolish.blast+u.r).reduce((n,u)=>n+(bodyCost(u.kind)||40),0)>=500),1,1);
  if(!done&&spellReady(P,'truce')&&S.t<=6){const l=openLanes().find(l=>!laneTruce(l)&&seen.filter(u=>u.lane===l&&u.fighting).length>=2&&own.filter(u=>u.lane===l).length*2<=seen.filter(u=>u.lane===l).length);if(l!==undefined){const q=point(l,len(l)/2);if(cast(1,'truce',q.x,q.y))done=true}}
  use('heir',own.filter(u=>u.fighting&&canHeir(u)&&!u.heirMark&&tierOf(u.kind,1)>=3&&u.hp<=u.max*.5&&own.some(o=>o!==u&&o.lane===u.lane&&canHeir(o)&&dist(o,u)<=SPELLS.heir.pass)),1,1);
  if(!done&&spellReady(P,'wasteland')){const l=[0,1].find(l=>!(S.wastes[l]?.t>0)&&seen.filter(u=>u.lane===l&&project(l,u)>=len(l)/2).length>=5);if(l!==undefined){const q=point(l,len(l)*.75);if(cast(1,'wasteland',q.x,q.y))done=true}}
@@ -451,7 +471,7 @@ function aiCast(watch){
  use('talion',own.filter(u=>u.fighting&&own.filter(o=>o.fighting&&dist(o,u)<=SPELLS.talion.r).length>=4&&[...seen,...forts].filter(f=>dist(f,u)<=260).length>=3),1,1);
  if(own.some(u=>u.kind=='pope')||spellReady(P,'heal'))use('deathless',own.filter(u=>u.fighting),SPELLS.deathless.r,5);
  if(!done&&spellReady(P,'mirrorworld')){const ml=warLanes().find(l=>own.filter(u=>u.lane===l&&u.fighting).length>=8);if(ml!==undefined){const q=point(ml,len(ml)/2);if(cast(1,'mirrorworld',q.x,q.y))done=true}}
- use('midas',seen.filter(u=>(COST[u.kind]||0)>=400&&u.hp<=u.max*.6&&own.filter(o=>o.fighting&&dist(o,u)<=150).length>=4),1,1);
+ use('midas',seen.filter(u=>bodyCost(u.kind)>=400&&u.hp<=u.max*.6&&own.filter(o=>o.fighting&&dist(o,u)<=150).length>=4),1,1);
  // '자식을 삼키는 토성'은 곧 부서질 행성이나, 싸우는 고리 파수꾼이 밀릴 때 체력 비율이 낮은 행성부터
  if(!done&&spellReady(P,'cronus')){const list=P.towers.filter(canSwallow).sort((a,b)=>a.hp/a.max-b.hp/b.max),hard=own.some(u=>u.kind=='ringward'&&u.fighting&&u.hp<u.max*.7);if(list.length&&(list[0].hp<list[0].max*.8||hard||P.mana>=80)&&cast(1,'cronus',list[0].x,list[0].y))done=true}
  use('singularity',seen,SPELLS.singularity.r,6);
@@ -468,7 +488,7 @@ function aiCast(watch){
    if(flank!==undefined)go(near(own.filter(u=>!u.fighting&&mid(u)<.65&&aiValue(seen.filter(f=>f.lane===u.lane))>1.3*aiValue(own.filter(o=>o.lane===u.lane))),4),flank)}}
  // 차원문은 턴이 끝나기 직전에, 유닛을 3명 이상 배치했고 아군이 길의 1/3 넘게 나아간 길 중 가장 많이 나아간 곳으로
  if(!done&&S.t<2&&spellReady(P,'portal')&&(aiAfford(P,'portal')||P.mana>=60&&!M.volley&&!aiHoard(P))){
-  const far=l=>(gateFront(1,l)?.s||0)/len(l),l=warLanes().filter(l=>P.roster.filter(u=>u.lane===l).length>=3&&far(l)>1/3).sort((a,b)=>far(b)-far(a)).find(l=>{const q=gateFront(1,l);return portalAt(1,q.x,q.y)===l});
+  const far=l=>(gateFront(1,l)?.s||0)/len(l),l=warLanes().filter(l=>P.roster.filter(u=>goesTo(u,l)).length>=3&&far(l)>1/3).sort((a,b)=>far(b)-far(a)).find(l=>{const q=gateFront(1,l);return portalAt(1,q.x,q.y)===l});
   if(l!==undefined){const q=gateFront(1,l);done=cast(1,'portal',q.x,q.y)}}
  const graves=S.graves.filter(q=>seenBy(watch,q));
  use('sanctum',graves,100,8);if(P.base.hp>700)use('raise',graves,SPELLS.raise.r,aiDark()?AI_GRAVES-1:AI_GRAVES);
@@ -483,7 +503,7 @@ function aiCast(watch){
   use('wither',strong(seen,200).filter(u=>!(u.wither>0)),1,1);
   use('rot',forts.filter(t=>!BUILDINGS[t.kind].wall&&t.hp>80&&own.some(u=>u.fighting&&u.lane===t.lane&&gapTo(u,t)<=UNITS[u.kind].range)),1,1)}
  if(P.base.hp>500&&P.base.hp<P.base.max*.88)use('reap',[...own,...seen].filter(u=>u.fighting&&!S.hells.some(z=>z.reap&&z.side===1&&dist(z,u)<z.r)&&!S.falls.some(f=>f.k=='reap'&&f.side===1&&dist(f,u)<SPELLS.reap.r)),SPELLS.reap.r,6);
- if(!hasForbidden(1)&&P.faith<MIRACLE_COST&&P.faith+11*spellLeft(P,'sacrifice')>=MIRACLE_COST)use('sacrifice',own.filter(u=>u.hp>=u.max&&!UNITS[u.kind].sacred&&worth(u.kind)<=75).sort((a,b)=>worth(a.kind)-worth(b.kind)),1,1);
+ if(!hasForbidden(1)&&P.faith<MIRACLE_COST&&P.faith+11*spellLeft(P,'sacrifice')>=MIRACLE_COST)use('sacrifice',own.filter(u=>u.hp>=u.max&&!u.turned&&!UNITS[u.kind].sacred&&worth(u.kind)<=75).sort((a,b)=>worth(a.kind)-worth(b.kind)),1,1);
  use('rush',own.filter(u=>!u.stand&&!(u.rush>0)&&(u.stun>0||u.root>0||u.chill>0)),100,3); // 기절, 속박, 빙결 감속 돌파
  use('rush',own.filter(u=>!u.fighting&&!u.stand&&!(u.rush>0)&&mid(u)<.5),100,3);
  // 휠윈드는 닿는 적이 3명 이상인 근접 아군 중 공격력이 가장 높은 1명에게

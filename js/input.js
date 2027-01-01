@@ -38,6 +38,24 @@ $('#plan').addEventListener('click',e=>{
  if(act.tower(t,{x:t.x,y:t.y})){if(sel&&sel.item===t)sel=null;say('짓기 시작했습니다. '+secs(BUILD.time)+' 뒤 체력이 가득 차면 작동하고, 공격받는 동안에는 멈춥니다.')}
  else say('그곳에는 지을 수 없습니다. 다른 자리로 옮기세요.');
 });
+// 준비 시간에 부서진 내 건물 자리마다 '복구' 버튼(#ruins)을 붙임. 무언가를 끌거나 고르는 동안에는 숨김. 겹치는 버튼은 아래로 밀려남
+let ruinKey='';
+function ruinUi(){
+ const d=$('#ruins'),l=S.phase!='prep'||S.over||S.waiting||S.learn||drag||sel||aim||lasso||pinch?[]:S.p[0].ruins,key=l.map(o=>o.id).join();
+ if(key!==ruinKey){ruinKey=key;d.innerHTML=l.map(o=>`<button data-ruin="${o.id}">${nameOf(o.kind)} 복구 <b>${ruinPrice(o)}G</b></button>`).join('')}
+ const put=[],qs=$('#quests'),edge=l.length?qs.offsetLeft+qs.offsetWidth:0,foot=l.length?qs.offsetTop+qs.offsetHeight:0; // 왼쪽 퀘스트 창에 가려지는 버튼은 창의 오른쪽으로 밀어냄
+ l.forEach((o,i)=>{
+  const b=d.children[i],p=scr(o.x,o.y),on=p.x>0&&p.x<VW&&p.y>0&&p.y<VH;b.style.visibility=on?'':'hidden';setOff(b,!!ruinNo(0,o));if(!on)return;
+  const w=b.offsetWidth,h=b.offsetHeight,top=Math.min(VH-h-4,p.y+(WIDE?16:8)),x=Math.max(w/2+4+(top<foot?edge:0),Math.min(VW-w/2-4,p.x));let y=top;
+  for(let n=0;n<20;n++){const q=put.find(q=>Math.abs(q.x-x)<(q.w+w)/2+3&&Math.abs(q.y-y)<h+3);if(!q)break;y=q.y+h+3}
+  put.push({x,y,w});b.style.left=x+'px';b.style.top=y+'px';
+ });
+}
+$('#ruins').addEventListener('pointerdown',e=>e.stopPropagation());
+$('#ruins').addEventListener('click',e=>{
+ const b=e.target.closest('button'),o=b&&S.p[0].ruins.find(o=>o.id===+b.dataset.ruin);if(!o)return;
+ const no=ruinNo(0,o);if(no)say(no);else act.mend(o.id);
+});
 $('#wagonOut').addEventListener('pointerdown',e=>e.stopPropagation());
 $('#wagonOut').addEventListener('click',()=>{const w=runnableWagons()[0];if(w&&act.unload(w))say('마차에서 병사가 내립니다.')});
 function put(p){
@@ -53,6 +71,7 @@ function put(p){
  if(unit&&!locked())ok=act.unit(sel.item,p);
  if(!unit&&free&&S.phase=='prep')ok=act.tower(sel.item,p);
  if(ok){const low=unit&&sel.item.lane===LOW.lane;sel=null;say(low?'아랫길의 유닛은 한가운데까지만 나아가 기다립니다.':unit&&movable().length>1?'여러 명을 옮기려면 본부 근처의 빈 곳에서 끌어 네모로 감싸세요.':'')}
+ else if(unit&&l!==null&&laneOpen(l)&&laneNo(0,sel.item,l))say(laneNo(0,sel.item,l));
  else if(UNITS[sel.type]?.cargo)say(l===LOW.lane?'수송 마차는 아랫길로 갈 수 없습니다.':'그곳에는 놓을 수 없습니다. '+hint(sel.type));
  else if(l!==null&&!laneOpen(l))say('1라운드에는 아랫길에 배치할 수 없습니다.');
  else if(!unit&&l===null&&[0,1,2].map(l=>near(l,p)).sort((a,b)=>a.d-b.d)[0].l===LOW.lane&&near(LOW.lane,p).d<TOWER_IN)say('아랫길에는 건물을 지을 수 없습니다.');
@@ -73,10 +92,11 @@ function boxed(){
 const teamSay=()=>say(picks().length?picks().length+'명을 골랐습니다. 고른 유닛을 끌거나, 옮길 길의 파란 범위를 누르세요.':'');
 function moveTeam(p){
  const cart=wagonAt(scr(p.x,p.y));
- if(cart&&picks().some(u=>canRide(u.kind))){const n=picks().filter(u=>canRide(u.kind)&&act.board(u,cart)).length;group=[];say(n?n+'명이 마차에 탔습니다.':'마차가 가득 찼습니다.');return}
+ if(cart&&picks().some(u=>canRide(u.kind))){const list=picks().filter(u=>canRide(u.kind)),n=list.filter(u=>act.board(u,cart)).length,no=boardNo(0,list.at(-1),cart);group=[];say(n?n+'명이 마차에 탔습니다.':no||'마차가 가득 찼습니다.');return}
  const spots=teamSpots(picks(),p);
  if(!spots){const l=unitLane(p);say(l!==null&&!laneOpen(l)?'1라운드에는 아랫길에 배치할 수 없습니다.':'그곳에는 놓을 수 없습니다. '+hint(group[0].kind));return}
- const n=spots.filter(([u,q])=>act.unit(u,q)).length;group=[];say(n+'명을 '+NAMES[spots[0][0].lane]+'로 옮겼습니다.');
+ const l=unitLane(p),left=spots.filter(([u,q])=>!act.unit(u,q)).map(([u])=>u),n=spots.length-left.length;group=[];
+ say((n?n+'명을 '+NAMES[l]+'로 옮겼습니다.':'')+(left.length?(n?' 남은 '+left.length+'명: ':'')+(laneNo(0,left[0],l)||'그곳에는 놓을 수 없습니다.'):'')); // 자리가 남은 만큼만 옮김
 }
 function pick(e){
  const p=local(e),rider=riderAt(p);if(rider)return{type:rider.kind,item:rider,d:0}; // 마차에 탄 병사의 아이콘
@@ -123,7 +143,7 @@ $('#tactics').addEventListener('pointerdown',e=>{
  const b=e.target.closest('[data-tactic]');if(!b||isOff(b))return;e.preventDefault();
  if(e.target.hasPointerCapture&&e.target.hasPointerCapture(e.pointerId))e.target.releasePointerCapture(e.pointerId);
  if(TACTICS[b.dataset.tactic].toggle){ // 총동원령: 누르면 바로 켜지거나 꺼짐
-  aim=false;sel=drag=null;tap={x:e.clientX,y:e.clientY,run(){const on=!S.p[0].muster,off=disarmed(0);if(act.tactic(b.dataset.tactic))say(on?'총동원령! 왕실 보병 2명을 가운데 길에 배치했습니다. '+(S.phase=='prep'?'':'다음 턴부터 출격합니다. ')+'끌어서 옮길 수 있습니다.':'총동원령을 해제했습니다. 왕실 보병은 더 출격하지 않습니다.'+(off?' 본부는 다음 턴부터 다시 공격합니다.':''))}};
+  aim=false;sel=drag=null;tap={x:e.clientX,y:e.clientY,run(){const on=!S.p[0].muster,off=disarmed(0);const full=on&&laneNo(0,{kind:TACTICS.muster.unit,lane:null},1);if(act.tactic(b.dataset.tactic))say(on&&(full||laneCount(0,1)>=LANE_CAP.units&&S.p[0].roster.some(u=>UNITS[u.kind].levy&&u.lane===null))?'총동원령! 가운데 길에 자리가 없는 왕실 보병은 대기 칸에 있습니다.':on?'총동원령! 왕실 보병 2명을 가운데 길에 배치했습니다. '+(S.phase=='prep'?'':'다음 턴부터 출격합니다. ')+'끌어서 옮길 수 있습니다.':'총동원령을 해제했습니다. 왕실 보병은 더 출격하지 않습니다.'+(off?' 본부는 다음 턴부터 다시 공격합니다.':''))}};
   return}
  const k=b.dataset.tactic,again=aim&&aim.k==k;aim={k};sel=null;drag={type:k,spell:true,again,sx:e.clientX,sy:e.clientY,moved:false,at:null};
  say(TACTICS[k].name+(k=='retreat'?': 물러날 아군 근처로':k=='stand'?': 아군을 멈출 길 위로':S.phase=='prep'?': 지울 위치 사수의 깃발 근처로':': 멈춰 있는 아군 근처로')+' 끌어다 놓거나 그곳을 누르세요.');
@@ -298,7 +318,8 @@ $('#shop').addEventListener('click',e=>{
  if(b.dataset.cat)pickCat(+b.dataset.cat);else if(b.dataset.page)shopTier[shopTab]=+b.dataset.page;
  else{
   const k=b.dataset.buy,name=b.dataset.name;if(isOff(b)){say(name+': '+whyNot(k));return}
-  if(act.buy(k))say(UNITS[k]?josa(name,'을','를')+' 가운데 길에 배치했습니다. '+(S.phase=='prep'?'':'다음 턴부터 출격합니다. ')+'끌어서 옮길 수 있습니다.':josa(name,'을','를')+' 샀습니다. '+(ITEMS[k]?'대기 칸에서 배치한 유닛에게 끌어다 놓으세요.':BUILDINGS[k]?!isGuest()&&!S.p[0].towers.at(-1).ghost?'빈자리가 없어 대기 칸에 있습니다. 지도로 끌어다 놓으세요.':S.phase=='prep'?'맵에 흐릿하게 보이는 건물을 끌어서 놓거나, 두 번 눌러 그 자리에 놓으세요.':'맵에 흐릿하게 보이는 건물을 끌어서 자리를 정한 뒤 \'짓기\'를 누르세요. 짓는 데 '+secs(BUILD.time)+'가 걸립니다.':S.phase=='prep'?'라운드가 시작되면 쓸 수 있습니다.':SPELLS[k].recharge?'쓴 뒤에는 신앙심을 '+SPELLS[k].recharge+' 더 얻어야 다시 쓸 수 있습니다.':SPELLS[k].uses?'이번 라운드에는 '+(isGuest()?usesIfBought:spellLeft)(S.p[0],k)+'번 쓸 수 있습니다.':'대기 칸에서 바로 쓸 수 있습니다.'))}
+  const full=UNITS[k]?laneNo(0,{kind:k,lane:null},1):'';
+  if(act.buy(k))say(full?full+' 대기 칸에서 다른 길로 끌어다 놓으세요.':UNITS[k]?josa(name,'을','를')+' 가운데 길에 배치했습니다. '+(S.phase=='prep'?'':'다음 턴부터 출격합니다. ')+'끌어서 옮길 수 있습니다.':josa(name,'을','를')+' 샀습니다. '+(ITEMS[k]?'대기 칸에서 배치한 유닛에게 끌어다 놓으세요.':BUILDINGS[k]?!isGuest()&&!S.p[0].towers.at(-1).ghost?'빈자리가 없어 대기 칸에 있습니다. 지도로 끌어다 놓으세요.':S.phase=='prep'?'맵에 흐릿하게 보이는 건물을 끌어서 놓거나, 두 번 눌러 그 자리에 놓으세요.':'맵에 흐릿하게 보이는 건물을 끌어서 자리를 정한 뒤 \'짓기\'를 누르세요. 짓는 데 '+secs(BUILD.time)+'가 걸립니다.':S.phase=='prep'?'라운드가 시작되면 쓸 수 있습니다.':SPELLS[k].recharge?'쓴 뒤에는 신앙심을 '+SPELLS[k].recharge+' 더 얻어야 다시 쓸 수 있습니다.':SPELLS[k].uses?'이번 라운드에는 '+(isGuest()?usesIfBought:spellLeft)(S.p[0],k)+'번 쓸 수 있습니다.':'대기 칸에서 바로 쓸 수 있습니다.'))}
 });
 // 구매 버튼을 오른쪽 클릭: 그 종류를 하나 팖 (info.js에서 부름). 아직 배치하지 않은 것 → 장비가 없는 것 → 나중에 산 것 순서로 고름
 function sellOne(k){
@@ -324,6 +345,7 @@ $('#quests').addEventListener('click',e=>{
  // 연구 그만두기: 처음 누르면 한 번 더 묻고, 다른 버튼을 누르면 묻는 것을 거둠
  const ask=quitAsk;quitAsk=null;
  if(b.dataset.side)questSide=+b.dataset.side;
+ else if(b.dataset.codex)openCodex(S.p[questSide].nation); // 보고 있던 진영의 세력부터
  else if(b.dataset.resetWorthier)act.resetWorthier();
  else if(b.dataset.quit){if(ask===b.dataset.quit)act.quit(ask);else quitAsk=b.dataset.quit}else if(b.dataset.keep);
  else if(b.dataset.cards)vowOpen=true;else if(b.dataset.edict)act.edict(b.dataset.edict);else if(b.dataset.quest)act.quest(b.dataset.quest);else if(b.dataset.reroll)act.reroll(b.dataset.reroll);else{const k=b.dataset.fold;questFold[k]=k.startsWith('foe:')?!(questFold[k]??true):!folded(k)}

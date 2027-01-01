@@ -9,7 +9,7 @@ const QUEST_GUIDE={},GUIDE=(()=>{
  const burn=`화상: ${sec(BURN.time)} 동안 계속 피해를 받고, 회복량이 ${pct(1-BURN.heal)} 줄어듦`,chill=`빙결: ${sec(CHILL.time)} 동안 이동 속도 ${pct(1-CHILL.move)}, 공격 속도 ${pct(1-CHILL.slow)} 감소`;
  const air='근접 유닛에게 공격받지 않고, 낮은 설치물을 넘어감',alone='살아 있는 동안에는 다시 출격하지 않음',ground='공중 유닛은 공격하지 못함',once='여러 채여도 효과는 겹치지 않음';
  const curse=`본부의 체력이 ${P.raise.toll}보다 많아야 쓸 수 있음`,golem=`원거리 유닛의 공격이 빗나갈 확률 +${pct(U.golem.dodge)}`,own='전장에 남은 영역은 무효화로 사라질 수 있음';
- const S=U.hero.stack,au=U.commander.skill.aura,br=U.mastersmith.skill.breath,q=U.giantgolem.skill.quake,am=U.archmage,hl=U.fallen.skill.hell;
+ const S=U.hero.stack,au=U.commander.skill.aura,br=U.mastersmith.skill.breath,q=U.giantgolem.skill.quake,hl=U.fallen.skill.hell;
  const Q=(id,...more)=>QUEST_GUIDE[id]=more;
  const azure=`'${QUESTS.azureflame.name}'을 완료하고 마나 ${DRAKE.azure.mana} 이상에서 쓰면 푸른 불꽃: 직접 피해 +${pct(DRAKE.azure.dmg)}, 저항해도 피해가 줄지 않음`;
  // ---- 퀘스트: '자세히'에만 보이는 글. 짧은 목표와 보상은 config.js의 QUESTS
@@ -37,7 +37,7 @@ const QUEST_GUIDE={},GUIDE=(()=>{
  Q('worthier','공양 제단을 놓거나 저주 : 희생을 사면 시작됨','배치 칸에서 출격한 유닛만 세며, 앞서 센 제물보다 비싼(원래 가격) 유닛을 바칠 때마다 1','값이 같거나 싼 유닛은 세지 않고 기준 가격은 그대로 유지됨','강림 의식이 끝나도 저주 : 희생으로 이어 갈 수 있음');
  Q('golemry','퀘스트를 시작한 뒤에 쓰러진 것만 셈. 환영은 제외','찰흙, 룬, 꼬마, 거대 골렘의 공격이 모두 빙결을 걺');
  Q('philstone','찰흙, 룬, 꼬마, 거대 골렘을 모두 셈');
- Q('apex','처음 고른 연구를 완료하면 남은 두 연구가 저절로 함께 시작됨(자동 시작된 연구는 그만둘 수 없음)','완료하면 대마법사 기본 가격이 800G → 400G(라운드 중 구매는 480G). 이미 산 대마법사는 환불되지 않고 판매가도 400G');
+ Q('apex','처음 고른 연구를 완료하면 남은 두 연구가 저절로 함께 시작됨(자동 시작된 연구는 그만둘 수 없음)',`원소 융합: 직전에 쓴 주문과 속성(화염, 냉기, 비전)이 다른 주문의 마나 -${pct(APEX.cut)}(최소 1)`,`직전이 화염이면 이번 주문에 맞은 적에게 화상 ${secs(BURN.time)}, 냉기면 빙결 ${secs(CHILL.time)}`,`직전이 비전이면 주문을 쓴 곳에서 가장 가까운 아군 1명의 환영이 ${secs(APEX.mirageSec)} 동안 나타나 대신 맞음. 아군이 없으면 생략`,'궁극기, 마력 폭주나 비술 잉크로 공짜인 주문, 교역소의 1회용 주문, 마개조된 차원문은 제외. 그 밖의 1회용 주문에는 효과만 붙음','직전 속성은 라운드가 끝나면 사라짐');
  const near=n=>Math.round(n*1000)/10+'%',grown=(c,per,what)=>`성장: 완료한 뒤 효과를 켠 동안에만 목표와 똑같이 세어 ${per}마다 ${what}${near(c.grow.add)}(최대 ${near(c.grow.max)}). 다른 칙령으로 바꿔도 성장한 것은 남음`;
  Q('edictMarch',`중심 거리 ${EDICT.march.r} 안에 자신을 포함해 아군 유닛 ${EDICT.march.min}명 이상이 모이면 공격력 +${+(EDICT.march.pow*100).toFixed(1)}% (환영·마차·수레 제외, 돌격 진형 등 더한 뒤 곱함)`,'기본 공격과 휠윈드에만 적용. 목표는 방벽·라운드 감소 뒤 실제로 줄어든 체력 기준(본부 2배)',grown(EDICT.march,`피해 ${EDICT.march.grow.per}`,'공격력 +'));
  Q('edictHold',`완성된 아군 구조물 ${EDICT.hold.r}(가운데 길 +${MID_REACH}) 안의 아군 유닛이 받는 피해 -${+(EDICT.hold.pow*100).toFixed(1)}% (걷는 요새·짓는 중 제외)`,'다른 피해 감소 뒤 마지막에 곱하며 방어막에도 적용',grown(EDICT.hold,`처치 ${EDICT.hold.grow.per}명`,'피해 -'));
@@ -131,7 +131,8 @@ const QUEST_GUIDE={},GUIDE=(()=>{
  templar:['큰 방패를 든 튼튼한 병사'],
  pilgrim:['거점을 지나면 골드와 신앙심을 얻음',`길목 거점을 통과하면 ${U.pilgrim.alms.gold}골드와 신앙심 ${U.pilgrim.alms.faith}`,`한 턴에 ${U.pilgrim.alms.most}명까지, 한 명이 한 번만. '${QUESTS.pilgrimway.name}'을 완료하면 ${QUESTS.pilgrimway.most}명까지`],
  martyr:['쓰러지면 아군을 회복시키고 적을 속박 (사망 능력)',`쓰러지면 주변 ${U.martyr.relic.r} 안에서 많이 다친 아군 ${U.martyr.relic.n}명까지 체력 ${U.martyr.relic.hp} 회복`,`같은 범위의 적 유닛 모두 ${sec(U.martyr.relic.root)} 속박. 움직이지 못하지만 공격은 함`,`'${P.sacrifice.name}'으로 바치거나 포식당해도 발동함`],
- graveknight:['스킬: 무덤을 삼켜 회복하고 강해짐',`스킬: 주변 ${U.graveknight.skill.devour.r} 안의 무덤 하나를 없애 체력 ${U.graveknight.skill.devour.hp} 회복, 공격력 +${U.graveknight.skill.devour.atk}`,`공격력은 +${U.graveknight.skill.devour.most}까지 쌓이고, 쓰러지면 사라짐`,'언데드라서 성불과 퇴치의 피해를 받음. 아군의 성불도 맞음'],
+ apostate:['강하지만, 무덤을 쓰지 않으면 적이 되어 일어남',`쓰러지고 ${sec(U.apostate.sin.wait)} 안에 무덤을 쓰지 않으면 체력 ${pct(U.apostate.sin.hp)}로 적이 되어 일어남`,`쓰러지면 주변 ${U.apostate.sin.r} 안의 사령술사와 무덤 기사의 에너지 +${U.apostate.sin.energy}`,'둘은 이 무덤부터 씀',`'${P.raise.name}'는 발동까지 ${sec(P.raise.delay)}가 걸려 배신을 막지 못함`,'침묵에 걸린 채 쓰러지거나 제물로 바쳐지면 에너지를 주지 않고 배신하지도 않음','일어난 배교자는 한 번만 싸우고, 라운드가 끝나면 남은 배신은 취소됨'],
+ graveknight:['스킬: 무덤을 삼켜 회복하고 강해짐',`스킬: 주변 ${U.graveknight.skill.devour.r} 안의 무덤 하나를 없애 체력 ${U.graveknight.skill.devour.hp} 회복, 공격력 +${U.graveknight.skill.devour.atk}`,`공격력은 +${U.graveknight.skill.devour.most}까지 쌓이고, 쓰러지면 사라짐`,`우리 ${U.apostate.name}의 무덤을 먼저 쓰고, 더 강해지거나 회복할 것이 없어도 씀`,'언데드라서 성불과 퇴치의 피해를 받음. 아군의 성불도 맞음'],
  pope:['스킬: 주변 아군을 모두 회복',`스킬: 주변 ${U.pope.skill.absolve.r} 안의 아군 모두 체력 ${U.pope.skill.absolve.hp} 회복, 기절과 속박과 빙결을 풂`,`가진 신앙심 100마다 회복량 +${U.pope.skill.absolve.per}, 최대 ${U.pope.skill.absolve.most}`],
  casket:['쓰러지면 강한 악마가 나옴 (사망 능력)',`쓰러진 자리에서 악마가 나옴. 체력 ${U.fiend.hp}, 공격력 ${U.fiend.atk}, 공격 간격 ${sec(U.fiend.cd)}`,`악마는 ${sec(U.fiend.bound)} 동안 가만히 있다가(받는 피해 +${pct(U.fiend.boundVuln-1)}) 싸우기 시작하고, 그 뒤 ${sec(U.fiend.span)}가 지나면 사라짐. 가만히 있는 동안에도 공격받음`,'악마는 한 번에 1기뿐. 새로 나오면 먼저 있던 악마는 사라짐',`'${P.sacrifice.name}'으로 바치거나 포식당하면 원하는 때에 꺼낼 수 있음`],
  silentmonk:['쓰러지면 주변 적을 침묵시킴 (사망 능력)',`쓰러지면(역병·희생·포식 포함) 몸 사이 거리 ${U.silentmonk.hushDeath.r} 안의 적 유닛 모두가 실제 ${secs(U.silentmonk.hushDeath.time)} 침묵`,'공중·은신 포함, 건물·본부·드래곤 제외. 남은 침묵 시간이 더 길면 유지','환영·철수·침묵 중에는 발동하지 않음'],
@@ -143,7 +144,7 @@ const QUEST_GUIDE={},GUIDE=(()=>{
  zealot:['적에게 닿으면 자폭 (사망 능력)',`부딪친 적에게 피해 ${U.zealot.atk}, 주변의 다른 적에게 피해 ${U.zealot.splashAtk}. 건물과 본부도 맞음`,'맞아서 쓰러지거나 희생·포식되면 터지지 않음','기절, 수면, 속박 등 이동할 수 없는 동안 받는 공격이 반드시 치명타','공중 유닛에게는 닿지 않음'],
  paladin:['스킬: 자신을 회복하고 주변 아군에게 방어막',`스킬: 자신의 체력 ${U.paladin.skill.self.hp} 회복, 주변 ${U.paladin.skill.self.r} 안의 아군에게 방어막 ${U.paladin.skill.self.shield}`],
  inquisitor:['스킬: 상대가 쓴 주문을 훔침','스킬: 상대가 이번 라운드에 쓴 주문 중 하나를 무작위로 얻어 한 번 쓸 수 있음','이번 라운드가 끝날 때까지 유지되고, 한 번에 하나만 가질 수 있음'],
- necro:['스킬: 무덤에서 해골 병사를 일으킴',`스킬: 주변 ${U.necro.skill.raise.r} 안의 가장 가까운 무덤 하나를 해골 병사로 바꿈`,'어느 진영의 무덤이든 쓸 수 있음'],
+ necro:['스킬: 무덤에서 해골 병사를 일으킴',`스킬: 주변 ${U.necro.skill.raise.r} 안의 가장 가까운 무덤 하나를 해골 병사로 바꿈`,'어느 진영의 무덤이든 쓸 수 있음',`우리 ${U.apostate.name}의 무덤을 먼저 씀`],
  angel:['날아다니며 멀리서 공격',air],
  seraph:['스킬: 앞쪽에 칼을 떨어뜨림',`스킬: 앞쪽의 적 유닛 모두에게 피해 ${U.seraph.skill.swords.dmg}`,'공중 유닛도 공격할 수 있음',air],
  bahamut:['빛의 숨결로 적을 태우고 아군을 치유',`스킬: 정화의 숨결. 앞쪽 부채꼴의 적 모두에게 피해 ${U.bahamut.skill.radiance.dmg}씩 ${times(U.bahamut.skill.radiance)}, 아군 유닛은 체력 ${U.bahamut.skill.radiance.heal}씩 회복`,'숨결은 피해를 주기 전에 적 유닛의 방어막과 시간이 정해진 이로운 효과를 지움. 기절, 수면, 침묵에 끊김',`성스러운 비늘: 받는 모든 피해 -${pct(U.bahamut.scales.base)}. ${U.bahamut.scales.r} 안에 완성된 아군 건물이 있으면 대신 -${pct(U.bahamut.scales.near)}`,`마지막 축복: 쓰러질 때 ${U.bahamut.blessing.r} 안의 아군에게 방어막 ${U.bahamut.blessing.shield}`,'에너지는 저절로만 참. 공중 유닛도 공격함',alone],
@@ -212,10 +213,10 @@ const QUEST_GUIDE={},GUIDE=(()=>{
  manathief:['스킬을 쓰려는 적을 방해하는 표식을 붙임','기본 공격에 맞은 적 유닛에게 마법 표식을 붙임. 표식은 터지거나 정화로 풀릴 때까지 남고 겹치지 않음',`표식이 붙은 적이 스킬을 쓰기 직전에 에너지 ${U.manathief.brand.cost}를 없애 스킬을 늦추고, 반경 ${U.manathief.brand.r} 안의 적 유닛 모두에게 피해 ${U.manathief.brand.dmg}의 마나 폭발을 일으킴`,'사거리 안의 적 유닛 중 에너지가 가장 높은 유닛을 먼저 공격'],
  ringward:['우리 쪽 길을 지키며 주변의 적을 얼림',`스킬: 둘레 ${U.ringward.skill.ripple.r} 안의 지상 적 모두에게 피해 ${U.ringward.skill.ripple.dmg} + 시련의 토성의 중첩 × ${U.ringward.skill.ripple.up}(최대 ${U.ringward.skill.ripple.most})과 빙결`,'건물을 놓을 수 있는 곳의 바로 앞에 멈춰 지킴. 그 길에 우리 설치물이 있으면 그 바로 뒤',`토성이 '${P.cronus.name}'으로 행성을 삼키면 체력 ${U.ringward.feast}을 회복하고 에너지가 가득 참`,'아랫길에서는 다른 유닛처럼 공터에서 기다림. 1, 2라운드의 10번째 턴이 길어지면 전진','차원문이나 공간 이동으로 지킬 곳보다 앞에 나오면 멈추지 않고 전진'],
  cronus:['토성이 우리 행성을 삼키고 강해짐',`행성 하나가 사라지고 시련의 토성의 중첩 +${P.cronus.stack} (밀어당김의 달은 +${P.cronus.moon})`,`완성되어 있고 체력이 ${pct(P.cronus.hp)}보다 많이 남은 행성만. 골드는 돌려받지 못함`,'한 턴에 한 번. 토성이 여러 채면 중첩이 가장 많은 토성이 삼킴','전장의 고리 파수꾼이 모두 체력을 회복하고 에너지가 가득 참'],
- mirrorworld:['궁극기: 한 길의 아군을 공격하는 환영으로 복제',`고른 길의 아군마다 옆에 체력 ${pct(P.mirrorworld.hpRate)}, 지속 ${sec(P.mirrorworld.time)}의 공격 환영을 최대 ${P.mirrorworld.max}기 만듦`,'기본 공격과 효과가 그대로지만 스킬·방어막·사망 효과·환영 폭발은 없음','궁극기: 라운드당 1회, 마나 min(100, 최대 마나), 과부하·메아리·훔치기 제외'],
- midas:['궁극기: 적을 황금으로 굳혀 처치 시 골드 획득',`보이는 적 1명을 ${sec(P.midas.time)} 동안 기절(황금화). 그동안 쓰러지면 원래 가격만큼 골드 획득(최대 ${P.midas.cap}G)`,'환영·소환 유닛은 0G, 희생·공양 제단은 제외','궁극기: 라운드당 1회, 마나 min(100, 최대 마나), 과부하·메아리·훔치기 제외'],
- singularity:['궁극기: 적을 중심으로 끌어당겨 큰 비전 피해',`시야 안 범위 ${P.singularity.r}에 ${sec(P.singularity.time)} 동안 적을 자기 길 따라 초당 ${P.singularity.pull}씩 끌어당김`,'끝나면 범위 안 적 유닛에게 비전 피해 '+P.singularity.dmg+'. 무효화로 사라질 수 있음','궁극기: 라운드당 1회, 마나 min(100, 최대 마나), 과부하·메아리·훔치기 제외'],
- archmage:['세 가지 마법을 번갈아 사용',`서리: 피해 ${am.cycle[0].atk}과 빙결`,`화염: 피해 ${am.cycle[1].atk}과 화상. 주변의 적도 피해 ${am.cycle[1].splash.atk}`,`번개: ${am.cycle[2].targets}명에게 피해 ${am.cycle[2].atk}. ${sec(am.cycle[2].shield.time)} 동안 방어막 ${am.cycle[2].shield.hp}을 얻음`,'스킬: 내가 마지막으로 쓴 주문을, 마나가 들지 않는 1회용 주문으로 만듦'],
+ mirrorworld:['궁극기: 한 길의 아군을 공격하는 환영으로 복제',`고른 길의 아군마다 옆에 체력 ${pct(P.mirrorworld.hpRate)}, 지속 ${sec(P.mirrorworld.time)}의 공격 환영을 최대 ${P.mirrorworld.max}기 만듦`,'기본 공격과 효과가 그대로지만 스킬·방어막·사망 효과·환영 폭발은 없음','궁극기: 라운드당 1회, 마나 min(100, 최대 마나), 과부하·훔치기 제외'],
+ midas:['궁극기: 적을 황금으로 굳혀 처치 시 골드 획득',`보이는 적 1명을 ${sec(P.midas.time)} 동안 기절(황금화). 그동안 쓰러지면 원래 가격만큼 골드 획득(최대 ${P.midas.cap}G. 헤카테는 몸 하나에 ${Math.round(bodyCost('hecate'))}G)`,'환영·소환 유닛은 0G, 희생·공양 제단은 제외','궁극기: 라운드당 1회, 마나 min(100, 최대 마나), 과부하·훔치기 제외'],
+ singularity:['궁극기: 적을 중심으로 끌어당겨 큰 비전 피해',`시야 안 범위 ${P.singularity.r}에 ${sec(P.singularity.time)} 동안 적을 자기 길 따라 초당 ${P.singularity.pull}씩 끌어당김`,'끝나면 범위 안 적 유닛에게 비전 피해 '+P.singularity.dmg+'. 무효화로 사라질 수 있음','궁극기: 라운드당 1회, 마나 min(100, 최대 마나), 과부하·훔치기 제외'],
+ hecate:['한 번 사면 세 길에 한 몸씩 출격','배치한 길에서는 그 자리에서, 다른 길에서는 본부에서 같은 거리에서 나옴. 유닛을 보낼 수 없는 길에는 나오지 않음',`함께 나온 몸이 쓰러지면 남은 몸의 공격력 +${pct(U.hecate.trio.up)}씩 (최대 ${U.hecate.atk*(1+U.hecate.trio.up*(U.hecate.trio.n-1))}). 체력은 회복하지 않음`,'지난 턴에 나온 몸이나 다른 헤카테와는 이어지지 않음. 환영도 제외','차원문은 그 문을 연 길의 몸에만 적용됨. 아랫길의 몸은 공터에서 기다림'],
  pluto:['주변의 모든 적에게 별똥별을 떨어뜨림',`${sec(U.pluto.star.every)}마다 주변 ${U.pluto.star.r} 안의 적 유닛, 구조물, 본부에 피해 ${U.pluto.star.dmg}`,'직접 공격하지 않고 적 본부로 나아감',`주변에서 적 유닛이 쓰러지면 마나 ${U.pluto.star.mana}`,alone],
  crystal:['한 적을 오래 쏠수록 강해지는 광선',`같은 적을 맞힐 때마다 공격력 +${pct(B.crystal.laser.up)}, 최대 ${B.crystal.laser.max}배`,`적이 바뀌면 ${sec(B.crystal.laser.shift)} 멈추고 처음부터`,'빙결에 걸린 적에게 반드시 치명타를 주고 빙결을 풂',burn],
  icespire:['주변의 적을 모두 공격하고 빙결',`같은 적이 ${sec(B.icespire.dup.time)} 안에 다른 금성의 파동을 또 맞으면 피해가 ${pct(B.icespire.dup.rate)}로 줄어듦 (빙결은 그대로)`,`'${QUESTS.stars.name}'을 완료하면 공격력 ${B.icespire.star.atk}, 체력 ${B.icespire.hp+B.icespire.star.hp}으로 강화되고 겹침 감소가 사라짐`,chill],

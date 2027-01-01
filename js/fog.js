@@ -47,7 +47,7 @@ const litLong=(side,o)=>S.lit[side].length>=LIT_N&&seenBy(eyes(side),o)&&S.lit[s
 // AI도 안개의 영향을 받음: 실제로 본 상대의 유닛, 건물, 영역만 기억함(S.mind, ai.js)
 function aiWatch(list){
  const M=S.mind;
- for(const u of S.units)if(u.side==0&&u.hp>0&&!u.spotted&&!isOrb(u)&&seenBy(list,u)){u.spotted=true;const n=M.seen[u.lane];n[u.kind]=(n[u.kind]||0)+1/(UNITS[u.kind].pack||1);if(gearOf(u,'air'))M.sky+=worth(u.kind)}
+ for(const u of S.units)if(u.side==0&&u.hp>0&&!u.spotted&&!u.turned&&!isOrb(u)&&seenBy(list,u)){u.spotted=true;const n=M.seen[u.lane];n[u.kind]=(n[u.kind]||0)+1/bodiesOf(u.kind);if(gearOf(u,'air'))M.sky+=worth(u.kind)}
  for(const id in M.towers)if(seenBy(list,M.towers[id]))delete M.towers[id]; // 보이는 곳은 새로 셈 (부서졌거나 옮긴 건물을 잊음)
  for(const t of S.p[0].towers)if(t.lane!==null&&t.hp>0&&seenBy(list,t))M.towers[t.id]={kind:t.kind,lane:t.lane,x:t.x,y:t.y};
  if(!M.fields)M.fields=[...S.hells,...S.sanctums,...S.falls].some(z=>z.side===0&&!z.tg&&!z.lava&&seenBy(list,z));

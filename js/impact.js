@@ -2,18 +2,17 @@ if(!window.THREE)throw new Error('three') // 3D 라이브러리가 없으면 여
 // 모든 공격과 주문, 스킬의 타격감: 투사체, 이펙트, 효과음, 맞은 쪽의 움찔거림과 쏜 쪽의 반동. 모두 모양일 뿐이고 판정에는 영향이 없음 (피해는 쏘는 순간 들어감)
 // battle.js의 mark가 S.fx에 넣은 {id, clash:무기, mat:맞은 것의 재질, res:굴림의 결과, w:세기, x,y, a:때린 방향, to:맞은 것의 id, life, full, lag:맞기까지의 시간, tx,ty:쏜 곳, by:쏜 것의 id, src:쏜 것의 종류, soft}을 draw.js가 여기로 넘김
 // 무기. 적지 않은 근접 유닛은 베기(slash), 원거리 유닛은 비전(arcane), 건물은 화살(arrow). 폭발음만 내는 것은 blast
-const WEAPONS={stab:'royal scout gladeguard',claw:'beris salam fiend gnawer hound gargoyle thornsprite',blunt:'crusher bonegolem casket heavyinf king martyr pilgrim templar paladin inquisitor sapper artisan mastersmith manapot golem runegolem minigolem giantgolem statue ringward',
+const WEAPONS={stab:'royal scout gladeguard',claw:'beris salam fiend gnawer hound gargoyle thornsprite',blunt:'apostate crusher bonegolem casket heavyinf king martyr pilgrim templar paladin inquisitor sapper artisan mastersmith manapot golem runegolem minigolem giantgolem statue ringward',
  arrow:'archer gladebow tower',rock:'catapult',shell:'cannon siegetower bombard',laser:'crystal',holy:'priest angel pope bahamut',dark:'necro beast',arcane:'adept mirror',frost:'froster icespire',fire:'pyro furnace wyrm firesprite'};
 const BASE_WEAPON={kingdom:'arrow',holy:'holy',academy:'fire',union:'arrow'}; // 본부의 공격
 // 날아가는 무기. slow: 맞기까지 걸리는 가장 긴 시간(초, 보통 .1), arc: 솟아오르는 높이(거리에 대한 비율), rgb: 빛, col: 색, r: 크기
 const SHOTS={arrow:{rgb:'255,240,200',col:'#ffe9b8',r:3},rock:{slow:.16,arc:.3,rgb:'216,200,168',col:'#a89a80',r:6},shell:{slow:.12,arc:.08,rgb:'255,190,90',col:'#3a3f4b',r:6},
- holy:{rgb:'255,240,170',col:'#fff3b0',r:4.5},dark:{rgb:'170,100,255',col:'#b48cff',r:5},arcane:{rgb:'255,215,120',col:'#ffe08a',r:4.5},relic:{slow:.28,arc:.22,rgb:'105,195,255',col:'#69c3ff',r:6.2},frost:{rgb:'130,220,255',col:'#8fe3ff',r:4.5},fire:{rgb:'255,120,40',col:'#ff9d2e',r:6},volt:{slow:.05,rgb:'255,235,140',col:'#ffe08a',r:4}};
+ holy:{rgb:'255,240,170',col:'#fff3b0',r:4.5},dark:{rgb:'170,100,255',col:'#b48cff',r:5},arcane:{rgb:'255,215,120',col:'#ffe08a',r:4.5},relic:{slow:.28,arc:.22,rgb:'105,195,255',col:'#69c3ff',r:6.2},frost:{rgb:'130,220,255',col:'#8fe3ff',r:4.5},fire:{rgb:'255,120,40',col:'#ff9d2e',r:6}};
 // 맞은 것의 재질. 적지 않은 유닛은 soft, 건물은 stone
 const MATTERS={metal:'crusher asmodeus heavyinf graveknight bell royal knight marshal king commander templar paladin seraph fallen mastersmith casket ringward',stone:'golem runegolem minigolem giantgolem gargoyle',bone:'skeleton fang bonegolem',
  wood:'catapult siegetower wagon thornsprite wall engineer supply altar smithy',ward:'barrier runewall wardstone pluto orb crusader emberling salam firesprite icewall elquine mercywell cloister'};
 const kindOf=(table,kind,other)=>Object.keys(table).find(k=>table[k].split(' ').includes(kind))||other;
-// el: 이번 공격의 속성. 대마법사는 마법에 따라 무기가 달라짐
-const weaponOf=(u,el)=>u.horror?'claw':u.den?u.tail?'blunt':'claw':u.kind=='gnawer'?u.tail?'fire':'claw':u.neutral?'fire':u.base?BASE_WEAPON[S.p[u.side].nation]||'arrow':UNITS[u.kind]?.cycle?el=='fire'?'fire':el=='ice'?'frost':'volt':kindOf(WEAPONS,mimicKind(u),BUILDINGS[u.kind]?'arrow':UNITS[u.kind].range<50?'slash':'arcane');
+const weaponOf=u=>u.horror?'claw':u.den?u.tail?'blunt':'claw':u.kind=='gnawer'?u.tail?'fire':'claw':u.neutral?'fire':u.base?BASE_WEAPON[S.p[u.side].nation]||'arrow':kindOf(WEAPONS,mimicKind(u),BUILDINGS[u.kind]?'arrow':UNITS[u.kind].range<50?'slash':'arcane');
 const matterOf=t=>kindOf(MATTERS,t.kind,t.base||BUILDINGS[t.kind]?'stone':'soft');
 const GRADE={miss:.8,hit:1,hard:1.2,crit:1.35}; // 굴림 결과마다 이펙트의 크기
 
@@ -122,17 +121,10 @@ const WEAPON_FX={
  },
  // 연쇄 번개: 줄기와 몸을 도는 전기는 ritefx.js의 chainArc가 그리므로 번쩍임만
  spark(p,d,s,k){glow(p,20*s,'150,175,255',.8*(1-k))},
- // 번개: 몸을 타고 흐르는 전기. 쏜 곳이 없으면 하늘에서 내리꽂힘
- volt(p,d,s,k,f){glow(p,22*s,'255,235,140',.9*(1-k));if(f.self&&k<.5)zigzag({x:p.x+20*s*fxPx,y:p.y-130*s*fxPx},p,f,Math.floor(k*12),4*s*(1-k),'#ffe08a');
-  for(let i=0;i<5;i++){const a=i*1.257+spray(f,i+Math.floor(k*10));zigzag(p,off(p,a,(12+spray(f,i+3)*12)*s),f,i+Math.floor(k*10),2*s*(1-k),i%2?'#ffffff':'#ffe08a')}}
 };
 // 화면에 그리는 고리, 땅에 퍼지는 고리, 번개 줄기(흰 심이 있음)
 function halo(p,r,w,col){g.strokeStyle=col;g.lineWidth=Math.max(.5,w*fxPx);g.beginPath();g.arc(p.x,p.y,Math.max(.1,r*fxPx),0,7);g.stroke()}
 function shock(f,s,k,col,R){if(f.air)return;const r=(8+R*easeOut(k*1.8))*s;g.strokeStyle=col;g.lineWidth=Math.max(.5,3*s*(1-k)*fxPx);circle(g,f.x,f.y,r);g.stroke()}
-function zigzag(a,b,f,n,w,col){
- const dx=b.x-a.x,dy=b.y-a.y,m=6,pts=[a];for(let i=1;i<m;i++){const o=(spray(f,n*13+i)-.5)*.32;pts.push({x:a.x+dx*i/m-dy*o,y:a.y+dy*i/m+dx*o})}pts.push(b);
- g.lineJoin='round';for(const[k,c]of[[1,col],[.4,'#ffffff']]){g.strokeStyle=c;g.lineWidth=Math.max(.5,w*k*fxPx);g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y));g.stroke()}
-}
 // 투사체. q: 날아간 정도(0에서 1, 빗나가면 1을 넘어 지나침). a: 쏜 곳, b: 맞을 곳 (화면의 좌표가 아니라 게임 좌표와 높이)
 function drawShot(f,t,lag,s,h){
  const sh=SHOTS[f.clash],unit=(f.full-lag)/HIT_TIME,after=(t-lag)/((f.clash=='relic'?.16:.12)*unit),miss=f.res=='miss';if(after>=1)return; // 맞은 뒤에는 꼬리만 잠깐 남음
@@ -187,7 +179,6 @@ function drawShot(f,t,lag,s,h){
  }
  // 쏘는 순간의 번쩍임. 대포는 연기도 뿜음
  const m=t/(.14*unit);if(m<1){fade((1-m)*.9);glow(o,(f.clash=='shell'?26:f.clash=='arrow'||f.clash=='rock'?9:16)*s,sh.rgb,.9);if(f.clash=='shell')for(let i=0;i<5;i++)dot(at(.03+i*.03+m*.05),(3+m*7)*s,'#b8b2aa88')}
- if(f.clash=='volt'){fade(1-Math.max(0,after));zigzag(o,at(1),f,Math.floor(t/unit*30),4*s,sh.col);return}
  // 꼬리: 뒤로 갈수록 가늘고 흐려짐
  const dim=1-Math.max(0,after),tail=Math.max(0,q-.55);g.lineCap='round';
  for(let i=0;i<6;i++){const a=at(tail+(q-tail)*i/6),b=at(tail+(q-tail)*(i+1)/6);fade(dim*(i+1)/6*(f.clash=='rock'||f.clash=='shell'?.45:.9));g.strokeStyle=f.clash=='shell'?'#d8d2c4':sh.col;g.lineWidth=Math.max(1,r*(i+1)/6*(f.clash=='arrow'?.7:1.5)*fxPx);g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke()}
@@ -246,8 +237,7 @@ const WEAPON_SOUNDS={
  dark({noise,tone},v){tone({f:230*v,to:72*v,type:'sawtooth',dur:.26,vol:.26,cut:650,wobble:[14,18]});noise({f:520*v,to:150*v,dur:.2,vol:.34})},
  arcane({noise,tone},v){tone({f:920*v,to:310*v,dur:.15,vol:.2});tone({f:1500*v,to:760*v,type:'triangle',dur:.11,vol:.11});noise({f:2400*v,to:900*v,pass:'bandpass',q:2,dur:.07,vol:.22})},
  relic({noise,tone},v){[880,1320,1760].forEach((f,i)=>tone({f:f*v,to:f*v*.78,at:i*.015,dur:.28-i*.05,vol:.12-i*.02}));tone({f:190*v,to:58*v,dur:.22,vol:.42});noise({f:3200*v,to:600*v,pass:'bandpass',q:2.2,dur:.16,vol:.22})},
- volt({noise,tone},v){noise({f:3000,pass:'highpass',dur:.09,vol:.32});tone({f:1700*v,to:110,type:'sawtooth',dur:.13,vol:.2,cut:3200});for(let i=0;i<3;i++)noise({f:(5200-i*900)*v,pass:'bandpass',q:4,at:.06+i*.035,dur:.025,vol:.24})},
- spark(kit,v){WEAPON_SOUNDS.volt(kit,v*.85)}
+ spark({noise,tone},v){v*=.85;noise({f:3000,pass:'highpass',dur:.09,vol:.32});tone({f:1700*v,to:110,type:'sawtooth',dur:.13,vol:.2,cut:3200});for(let i=0;i<3;i++)noise({f:(5200-i*900)*v,pass:'bandpass',q:4,at:.06+i*.035,dur:.025,vol:.24})},
 };
 // 쏘는 소리. 맞는 소리보다 작음. 적지 않은 무기는 소리 없이 날아감
 const SHOT_SOUNDS={
@@ -260,7 +250,6 @@ const SHOT_SOUNDS={
  relic({tone,noise},v){tone({f:420*v,to:1180*v,type:'triangle',dur:.18,vol:.18});tone({f:840*v,to:1680*v,at:.01,dur:.16,vol:.09});noise({f:2600*v,to:5200*v,pass:'bandpass',q:3,dur:.12,vol:.12})},
  frost({noise},v){noise({f:3000*v,to:5600*v,pass:'bandpass',q:3,dur:.12,vol:.17})},
  fire({noise},v){noise({f:480*v,to:1700*v,dur:.15,vol:.26,rise:.03})},
- volt({noise,tone},v){noise({f:4200,pass:'highpass',dur:.06,vol:.18});tone({f:95*v,type:'square',dur:.1,vol:.08,cut:1200})}
 };
 const MATTER_SOUNDS={
  metal({tone,noise},v){[2150,3240,4710].forEach((f,i)=>tone({f:f*v,dur:.24-i*.06,vol:.095-i*.022,rise:.002}));noise({f:5200,pass:'highpass',dur:.03,vol:.24});tone({f:190*v,to:85*v,dur:.08,vol:.3})},

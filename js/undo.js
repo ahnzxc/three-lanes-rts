@@ -54,7 +54,7 @@ function unbuy(side,P,e){
  if(SPELLS[k]){const c=P.spells[k].pop();if(c>0)P.rest[k]=c;backPaid(P,e);if(e.cast){if(e.cast[0]===undefined)delete P.casts[k];else P.casts[k]=e.cast[0]}return}
  if(ITEMS[k]){const u=holderOf(P,o);if(u)u.items=u.items.filter(i=>i!==o);P.items=P.items.filter(i=>i!==o);return}
  if(UNITS[k]){ungear(side,o);P.roster=P.roster.filter(u=>u!==o);if(UNITS[k].cargo)wagonSold(side,o)}
- else P.towers=P.towers.filter(t=>t!==o&&t!==o.ward);
+ else{P.towers=P.towers.filter(t=>t!==o&&(t!==o.ward||e.kept));if(e.ruin)P.ruins.push(e.ruin)} // 복구를 되돌리면 다시 부서진 채로 남음
  // 이것을 배치해서 저절로 나타난 퀘스트도 함께 사라짐. 필요한 것을 다른 것이 채우고 있으면 남음
  for(const id of Object.keys(P.quests)){const{needs}=QUESTS[id];if(needs&&!e.had.includes(id)&&!P.quests[id].done&&![...P.roster,...P.towers].some(t=>t.lane!==null&&needs.includes(t.kind)))delete P.quests[id]}
  // 성국 '수난의 시대': 서약하기 전에 건물을 되돌려 2채보다 적어지면 퀘스트도 사라짐. 서약한 뒤에는 남음
@@ -67,8 +67,9 @@ function unsell(side,P,e){
  Object.assign(o,was);
  if(BUILDINGS[k]){if(e.ward){e.ward.hp=e.wardHp;o.ward=e.ward;P.towers.push(e.ward)}else if(o.ghost)planClash(o,o)||!towerAt(o,o)?planTower(o):0;checkPlans(side);return}
  o.items=e.gear.filter(i=>P.items.includes(i));P.items=P.items.filter(i=>!o.items.includes(i)); // 그사이 다른 유닛에게 준 아이템은 그대로 둠
- for(const u of e.riders)if(P.roster.includes(u)&&!u.ride)Object.assign(u,{ride:o.id,lane:o.lane,x:o.x,y:o.y});
- if(o.ride){const w=wagonOf(P,o);if(w&&ridersOf(P,w).length<=UNITS.wagon.cargo.most)Object.assign(o,{lane:w.lane,x:w.x,y:w.y});else{o.ride=0;o.lane=null;musterMid(side,o)}}
+ if(o.lane!==null&&!o.ride){const l=o.lane;o.lane=null;if(laneNo(side,o,l))musterMid(side,o);else o.lane=l} // 그사이 그 길이 가득 찼으면 가운데 길이나 대기 칸으로
+ for(const u of e.riders)if(o.lane!==null&&P.roster.includes(u)&&!u.ride&&!laneNo(side,u,o.lane))Object.assign(u,{ride:o.id,lane:o.lane,x:o.x,y:o.y});
+ if(o.ride){const w=wagonOf(P,o);o.lane=null;if(w&&!laneNo(side,o,w.lane)&&ridersOf(P,w).length<=UNITS.wagon.cargo.most)Object.assign(o,{lane:w.lane,x:w.x,y:w.y});else{o.ride=0;o.lane=null;musterMid(side,o)}}
 }
 // 턴이 시작되기 직전: 주문, 주지 않은 아이템, 놓지 않은 건물의 거래만 남음. 가진 골드를 세는 퀘스트가 있으면 판매는 모두 빠짐
 function undoTurn(side){

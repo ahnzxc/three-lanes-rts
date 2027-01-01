@@ -46,7 +46,7 @@ const FACE=224,faces={},studio=new T.Scene(),shotCam=new T.PerspectiveCamera(24,
 studio.add(new T.HemisphereLight(0xffffff,0x556677,.72));{const l=new T.DirectionalLight(0xffffff,.45);l.position.set(-3,6,6);studio.add(l)}
 function faceOf(u){
  if(isSite(u))return faceOfSite(u);
- const side=u.side||0,key=[u.kind,side,UNITS[u.kind].stack?S.p[side].rank:0,gearOf(u,'air')>0?1:0].join();if(faces[key])return faces[key];
+ const side=u.side||0,key=[u.kind,side,UNITS[u.kind].stack?S.p[side].rank:0,gearOf(u,'air')>0?1:0,UNITS[u.kind].trio?[u.lane,witchLevel(u)]:0,u.turned?1:0].join();if(faces[key])return faces[key];
  const m=make(u.kind,side);sizeUnit(m,u.kind,side,u);m.scale.setScalar(1);m.rotation.y=-.35;studio.add(m);m.updateMatrixWorld(true);
  // 몸통을 기준으로, 큰 무기나 날개가 있어도 얼굴이 작아지지 않게 위쪽 몸을 크게 담음
  const box=new T.Box3(),seen=o=>{if(!o.visible)return;if(o.isMesh)box.union(new T.Box3().setFromBufferAttribute(o.geometry.attributes.position).applyMatrix4(o.matrixWorld));o.children.forEach(seen)};seen(m.userData.body||m); // 보이지 않는 장식(진화하기 전 용사의 빛)은 뺌
@@ -76,10 +76,19 @@ function develop(m){
 
 const near1=n=>Math.round(n*10)/10,pct=n=>Math.round(n*100)+'%';
 // 지금의 능력치: [이름, 값, 평소보다 좋으면 1, 나쁘면 -1]
+// 유닛의 타입 태그 [이름, 하는 일]. 이미 게임의 규칙에서 쓰는 분류만 보여 줌. 근접과 원거리는 공격하는 유닛만
+const RACES={undead:['언데드','성불과 퇴치에 피해를 받음'],demon:['악마','퇴치에 피해를 받음'],angel:['천사','퇴치에 피해를 받음'],dragon:['용','용의 종족']};
+function typeTags(u){
+ const st=UNITS[u.kind];if(!st)return[];
+ return[st.atk&&(st.range<50?['근접','밀집을 근접끼리 셈']:['원거리','밀집을 원거리끼리 셈']),
+  airUnit(u)&&['공중','대부분의 근접 유닛과 지상 전용 건물이 공격하지 못함'],
+  BIG_SHOVE.includes(u.kind)&&['대형','절반만 밀려나고, 공간 왜곡기와 차원 단층에 옮겨지지 않음'],
+  RACES[st.race],st.golem&&['골렘','골렘 연구와 골렘 창조의 대상'],st.magic&&['마법생물','상대의 무효화 영역에서 받는 피해 증가']].filter(Boolean);
+}
 function viewStats(u){
  const st=UNITS[u.kind],P=S.p[u.side||0],wait=waiting(u),list=[],vs=(v,base)=>Math.abs(v-base)<.05?0:v>base?1:-1;
- if(st.atk&&!st.cycle){const n=wait?atkOf(u):atkOf(u)*bloodOf(u)*(u.cowed>0?TROVE.cards.dFear.weak:1)*(u.wither>0?SPELLS.wither.weak:1)*power();list.push([st.blast?'자폭':'공격',near1(n),vs(n,st.atk)])}
- if(st.cd&&(st.atk||st.cycle)&&!st.blast){const q=wait?1:viewTempo(u);list.push(['간격',secs(st.cd/q,2),vs(q*10,10)])}
+ if(st.atk){const n=wait?atkOf(u):atkOf(u)*bloodOf(u)*(u.cowed>0?TROVE.cards.dFear.weak:1)*(u.wither>0?SPELLS.wither.weak:1)*power();list.push([st.blast?'자폭':'공격',near1(n),vs(n,st.atk)])}
+ if(st.cd&&st.atk&&!st.blast){const q=wait?1:viewTempo(u);list.push(['간격',secs(st.cd/q,2),vs(q*10,10)])}
  if(st.jest){const q=st.jest,left=u.mirrorCd||0;list.push(['공격','없음',0],['감지 범위',q.r,0],['반사 위력',pct(q.rate),0]);if(!wait)list.push(['조롱의 거울',left>0?secsLeft(left)+' 뒤':'준비됨',left>0?-1:1])}
  else if(st.range>=30)list.push(['사거리',Math.round(st.range),0]);
  if(st.sunder)list.push(['보호막 피해','×'+st.sunder,1]);
@@ -88,6 +97,7 @@ function viewStats(u){
  if(st.ring){const cur=wait?st.ring.r:ringRadius(u),on=!wait&&ringOn(u);list.push(['불의 고리',st.ring.dmg+' / '+secs(st.ring.every),on?1:-1]);list.push(['고리 범위',cur+'/'+st.ring.max+(wait?'':' '+(on?'켜짐':'꺼짐')),cur>st.ring.r?1:0])}
  if(st.regen)list.push(['지속 회복',secs(st.regen.every)+'마다 '+near1(st.regen.rate*100)+'%',1]);if(st.decay)list.push(['붕괴',secs(st.decay.every)+'마다 -'+pct(st.decay.rate),-1]);if(st.chips)list.push(['뼈 파편',pct(st.chips.rate)+' (범위 '+st.chips.r+')',0]);if(st.prowl)list.push(['건물 우선',st.prowl+' 안',0]);if(u.bones)list.push(['쓴 무덤',u.bones+'기',1]);
  if(st.hushDeath)list.push(['사망 침묵',secs(st.hushDeath.time)+' (범위 '+st.hushDeath.r+')',0]);
+ if(st.sin&&!u.turned)list.push(['쓰러지면 배신',secs(st.sin.wait)+' 뒤',-1],['에너지 주기','+'+st.sin.energy+' (범위 '+st.sin.r+')',1]);
  if(st.dirge)list.push(['장송 강화','범위 '+st.dirge.r,0]);
  if(st.devour&&!wait)list.push(['포식',u.ate?nameOf(u.ate)+(u.ateAge>=st.devour.full?' ×2':' ('+Math.floor((u.ateAge||0)/TEMPO)+'/'+secs(st.devour.full)+')'):u.revived?'불가':'대기',u.ate?1:0]);
  return list;
@@ -115,6 +125,7 @@ function viewFx(u){
  add(u.chest,u.egg?'용의 알 운반 중':'보물 운반 중','bad','이속↓ · 피해 +'+pct(CARRY.vuln-1)+' · 노출');
  add(u.kind=='gnawer'&&whelpK(u.side)>1,QUESTS.drakestudy.name,'good','체력·공 +'+pct(DRAKE.whelp));
  add(u.homeGuard&&u.kind=='gnawer','본부 수비','good','피해 -'+pct(1-GNAWER.homeGuard.dmg)+' · 공 +'+pct(GNAWER.homeGuard.atk-1)+' · 이속 +'+pct(GNAWER.homeGuard.speed-1));
+ add(u.turned,'배신한 배교자','','한 번만 싸움');
  add(u.reborn===1,'치명상 치유 중','good',!isGuest()&&u.reviveT?secsLeft(u.reviveT):'무적');
  add(u.reborn===2,'상처 각성','good','공속 +'+pct(UNITS.beast.revive.haste));
  add(u.heirMark,'왕위 계승 표식','good','쓰러지면 승계');add(u.heirDone,'왕위 계승됨','good');add(u.hunger>0,'굶주림','bad','공격 -'+Math.round(u.hunger*100)+'%');
@@ -283,13 +294,14 @@ function viewUi(){
  const wait=!site&&waiting(u),name=u.base?'본부':nameOf(u.kind,u.side||0),key=[u.base?'base'+u.side+S.p[u.side].nation:u.id,u.kind,name,!site&&gearOf(u,'air')>0,wait,power,!!u.envoy].join();
  if(viewKey!==key){ // 버튼이 눌리는 도중에 바뀌지 않도록, 틀은 유닛이 바뀔 때만 새로 만듦
   viewKey=key;d.className=u.side?'foe':'';if(GUIDE[u.kind])d.dataset.info=u.kind;else delete d.dataset.info;
-  d.innerHTML=`<div class="face"><img alt="" src="${faceOf(u)}"></div><div class="who"><div class="top"><b>${name}</b>${GUIDE[u.kind]?'<button data-more="1">자세히</button>':''}<button data-shut="1" aria-label="닫기">✕</button></div><small class="now"></small><div class="gauge hp"><i></i><em></em><span></span></div><div class="gauge en"${power?'':' hidden'}><i></i><span></span></div></div><div class="nums"></div><div class="fxs"></div><div class="acts"></div>`;
+  d.innerHTML=`<div class="face"><img alt="" src="${faceOf(u)}"></div><div class="who"><div class="top"><b>${name}</b>${GUIDE[u.kind]?'<button data-more="1">자세히</button>':''}<button data-shut="1" aria-label="닫기">✕</button></div><small class="now"></small><div class="gauge hp"><i></i><em></em><span></span></div><div class="gauge en"${power?'':' hidden'}><i></i><span></span></div></div><div class="types"></div><div class="nums"></div><div class="fxs"></div><div class="acts"></div>`;
   if(!WIDE){const p=scr(u.x,u.y);d.classList.toggle('low',p.y-(u.base?60*mk:0)<VH*.5)} // 고른 유닛을 가리지 않는 쪽에 띄움
  }
  const q=s=>d.querySelector(s),max=wait?bornHp(u):u.max,hp=wait?max:Math.max(0,u.hp),sh=wait?0:u.shield||0,all=Math.max(max,hp+sh);
  setHtml(q('.now'),(u.side?'적 · ':'')+(site?siteState(u):viewState(u)));
  q('.hp i').style.width=hp/all*100+'%';q('.hp em').style.width=sh/all*100+'%';setHtml(q('.hp span'),u.side&&!site?'체력 '+Math.max(1,Math.round(hp/max*100))+'%':Math.ceil(hp)+' / '+Math.round(max));
  if(power){const e=site?u.charge||0:energyOf(u);q('.en i').style.width=e/ENERGY.max*100+'%';setHtml(q('.en span'),'에너지 '+Math.floor(e))}
+ setHtml(q('.types'),site?'':typeTags(u).map(([n,t])=>`<span title="${t}">${n}</span>`).join(''));
  setHtml(q('.nums'),(site?siteStats:viewStats)(u).map(([n,v,g])=>`<span>${n} <b${g?` class="${g>0?'up':'down'}"`:''}>${v}</b></span>`).join(''));
  setHtml(q('.fxs'),(site?siteFx:viewFx)(u).map(([n,t,m])=>`<span class="${t}">${n}${m===''||m===undefined?'':` <b>${m}</b>`}</span>`).join(''));
  setHtml(q('.acts'),site?siteActs(u):wagonActs(u));

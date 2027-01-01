@@ -3,6 +3,11 @@ if(!window.THREE)throw new Error('three') // 3D 라이브러리가 없으면 여
 const meshes=new Map();let seen,dragMesh=null,dragType=null;
 function model(key,make,x,y){let m=meshes.get(key);if(!m){m=make();meshes.set(key,m);scene.add(m)}seen.add(key);m.position.set((x-HALF)/50,.1,(y-HALF)/50);return m}
 const faceTo=(m,fx,fy,tx,ty)=>{m.rotation.y=Math.atan2(tx-fx,ty-fy)};
+// 헤카테 u를 p에 놓으면 다른 길에 나올 몸을 희미한 모형으로 보여 줌 (내 화면만). key: 모형을 구분하는 글
+function drawTrio(u,l,p,key){
+ if(!UNITS[u.kind]?.trio||l===null||!laneOpen(l))return;
+ for(const q of trioSpots(0,{lane:l,x:p.x,y:p.y})){if(q.lane===l)continue;const m=model(key+q.lane,()=>make(u.kind,0,true),q.x,q.y);sizeUnit(m,u.kind,0,{...u,lane:q.lane});faceTo(m,q.x,q.y,HI,LO);ring(q.x,q.y,20,'#d9a8ff','#8a3cff33')}
+}
 const ghosts=new WeakMap(),veils=new WeakMap();
 // 사냥감: 발밑에서 조여드는 과녁
 function drawPrey(u,now){
@@ -397,7 +402,10 @@ function draw(){
   if(!side&&!(S.phase=='round'&&S.round<3&&S.turn>=10))for(const u of P.roster){if(u.lane===null||wagonOf(P,u)||soleOut(side,u.kind))continue;
    const solid=S.phase=='prep';let k=ghosts.get(u);if(!k)ghosts.set(u,k=[{},{}]);
    const e=S.p[1-side].base;if(solid)tag(u,side);
-   packSpots(u.kind,u.x,u.y).forEach((q,i)=>{const m=model(i?k[+solid][i]||(k[+solid][i]={}):k[+solid],()=>make(u.kind,side,!solid&&'wait'),q.x,q.y);sizeUnit(m,u.kind,side,u);faceTo(m,q.x,q.y,q.x+e.x-u.x,q.y+e.y-u.y)})}
+   packSpots(u.kind,u.x,u.y).forEach((q,i)=>{const m=model(i?k[+solid][i]||(k[+solid][i]={}):k[+solid],()=>make(u.kind,side,!solid&&'wait'),q.x,q.y);sizeUnit(m,u.kind,side,u);faceTo(m,q.x,q.y,q.x+e.x-u.x,q.y+e.y-u.y)});
+   if(!(drag&&drag.moved&&(drag.item===u||drag.team&&team.includes(u))))drawTrio(u,u.lane,u,'trio'+u.id+'-')}
+  // 준비 시간에 복구할 수 있는, 부서진 내 건물의 납작해진 잔해
+  if(!side&&S.phase=='prep')for(const o of P.ruins){const m=model('ruin'+o.id,()=>make(o.kind,0,true),o.x,o.y),k=buildingSize(o.kind);m.scale.set(k,k*.35,k);ring(o.x,o.y,26,'#ffb36b','#ff9a4a33')}
   for(const t of P.towers){
    // 샀지만 아직 놓지 않은 건물: 흐릿한 모형. 끄는 동안에는 끄는 모형만 보임
    if(!side&&t.ghost&&!(drag&&drag.moved&&drag.item===t)){const m=model('plan'+t.id,()=>make(t.kind,0,true),t.x,t.y),on=!!sel&&sel.item===t||planned()===t;m.scale.setScalar(buildingSize(t.kind));if(t.dir)faceWall(m,t.dir,spotLane(t.kind,t));if(m.userData.head)faceTo(m.userData.head,t.x,t.y,S.p[1].base.x,S.p[1].base.y);
@@ -474,6 +482,7 @@ function draw(){
   else if(u.fix&&u.halt)arm.rotation.x=.3+Math.abs(Math.sin(now*.5))*1.2; // 공병과 장인의 망치질
   else arm.rotation.x=fight?.1+blow*1.5:.2;
   if(fight&&UNITS[u.kind].range<50&&!u.phantom&&!paused&&!stopped(u)&&!(u.whirl>0)&&!(u.breath>0))heave(u,m,arm,blow); // 근접 공격의 몸놀림 (impact.js)
+  if(u.kind=='hecate')poseWitch(m,u,paused?0:now);
   if(u.kind=='jester')poseJester(u,m,arm,body,l,r,paused?0:now);
   if(u.kind=='crusher')poseSlam(u,m,arm,body);
   if(u.kind=='heavyinf'||u.kind=='knight')poseSkill(u,m,arm,body); // 방패 밀기와 돌파 (skillfx.js)
@@ -505,7 +514,7 @@ function draw(){
  // 걷는 요새: 원래 자리의 구덩이(5초 페이드)와 쓰러지는 모션(1초)
  for(const p of S.pits||[])if(!p.side||vis(p)){const a=clamp01(p.life/p.full);ring(p.x,p.y,24,`rgba(90,72,54,${(a*.8).toFixed(3)})`,`rgba(58,44,32,${(a*.55).toFixed(3)})`)}
  for(const w of S.wrecks||[])if(!w.side||vis(w)){const a=clamp01(w.life/w.full),k=1-a;ring(w.x,w.y,20+k*36,`rgba(180,165,140,${a.toFixed(3)})`,`rgba(140,120,96,${(a*.35).toFixed(3)})`)}
- for(const q of S.graves)if(!q.side||vis(q))model(q,()=>makeGrave(q.side),q.x,q.y).scale.setScalar(unitSize()*.9);
+ for(const q of S.graves)if(!q.side||vis(q)){if(q.sin>0){const k=clamp01(q.sin/UNITS.apostate.sin.wait);ring(q.x,q.y,15,'#ff4a5a66','#ff1e3033');ring(q.x,q.y,15+19*k,'#ff4a5a')}model(q.sin>0?'sin'+q.id:q,()=>makeGrave(q.side,q.sin>0),q.x,q.y).scale.setScalar(unitSize()*(q.sin>0?1.05:.9))} // 배신을 기다리는 무덤: 시간이 갈수록 고리가 줄어듦
  for(const b of S.bushes)if(!b.side||vis(b)){ring(b.x,b.y,b.r,b.side?'#ff9d8a':'#b8f0a8','#3f7a3c55');model('bush'+b.id,()=>makeBush(b.side),b.x,b.y)}
  const D=S.dragon,C=S.chest;
  if(D&&vis(D)){const m=model(D,makeDragon,D.x,D.y),f=D.face||{x:HALF,y:HALF};faceTo(m,D.x,D.y,f.x,f.y);
@@ -535,6 +544,7 @@ function draw(){
   dragMesh.position.set((at.x-HALF)/50,.1,(at.y-HALF)/50);if(unit){sizeUnit(dragMesh,drag.type,0,drag.item);faceTo(dragMesh,at.x,at.y,HI,LO)}else dragMesh.scale.setScalar(buildingSize(drag.type));
   const l=spotLane(drag.type,at),ok=row!==null&&l!==null&&laneOpen(l)&&!(UNITS[drag.type]?.cargo&&!buildable(l));
   if(unit)packSpots(drag.type,at.x,at.y).forEach((q,i)=>{if(!i){dragMesh.position.set((q.x-HALF)/50,.1,(q.y-HALF)/50);return}const m=model('drag'+i+drag.type,()=>make(drag.type,0,true),q.x,q.y);sizeUnit(m,drag.type,0,drag.item);faceTo(m,at.x,at.y,HI,LO)});
+  if(unit&&UNITS[drag.type].trio){sizeUnit(dragMesh,drag.type,0,{...drag.item,lane:l??1});if(ok)drawTrio({kind:drag.type},l,at,'dragTrio')}
   // 설치물은 놓일 자리와 방향에 맞춰 보여 줌
   if(!unit&&BUILDINGS[drag.type].wall&&l!==null){const w=wallSpot(0,l,project(l,at));dragMesh.position.set((w.x-HALF)/50,.1,(w.y-HALF)/50);faceWall(dragMesh,w.dir,l)}
   if(unit&&UNITS[drag.type].star)ring(at.x,at.y,UNITS[drag.type].star.r,'#b9a8ff','#5a3cff22');
@@ -562,7 +572,7 @@ function draw(){
  else if(gun&&BUILDINGS[gun.kind].cloud)for(const q of POSTS)ring(q.x,q.y,BUILDINGS[gun.kind].cloud.zone,gun.side?'#ff8d7a':'#9aa7b8','#3a404c22');
  // 여러 명을 함께 끄는 동안: 각자 설 자리에 희미한 모형을 보여 줌
  if(drag&&drag.team&&drag.moved&&drag.at){const spots=teamSpots(team,drag.at);
-  if(spots)for(const[u,q]of spots){packSpots(u.kind,q.x,q.y).forEach((p,i)=>{const m=model('team'+u.id+'-'+i,()=>make(u.kind,0,true),p.x,p.y);sizeUnit(m,u.kind,0,u);faceTo(m,p.x,p.y,HI,LO)});ring(q.x,q.y,20,'#fff','#4da3ff66')}
+  if(spots)for(const[u,q]of spots){packSpots(u.kind,q.x,q.y).forEach((p,i)=>{const m=model('team'+u.id+'-'+i,()=>make(u.kind,0,true),p.x,p.y);sizeUnit(m,u.kind,0,{...u,lane:unitLane(q)});faceTo(m,p.x,p.y,HI,LO)});drawTrio(u,unitLane(q),q,'teamTrio'+u.id+'-');ring(q.x,q.y,20,'#fff','#4da3ff66')}
   else ring(drag.at.x,drag.at.y,28,'#fff','#ff444488')}
  // 공간 이동: 길을 고르는 동안과 이동을 기다리는 동안, 도착할 위치에 희미한 모형을 보여 줌
  const jumps=S.falls.filter(f=>f.units&&!f.side).map(f=>[f.units.filter(u=>S.units.includes(u)&&canWarp(0,u)),f.to]);
@@ -575,6 +585,8 @@ function draw(){
  // 선택한 유닛과, 끌고 있는 선택 네모
  for(const u of lasso&&lasso.moved?boxed():team)ring(u.x,u.y,20,'#8dffa0','#4fdc6a55');
  if(viewed&&viewOk(viewed)&&!(sel&&sel.item===viewed)){ring(viewed.x,viewed.y,(viewed.dir?WALL_W*laneK(viewed.lane??1):viewed.r||11)+6,viewed.side?'#ff9d96':'#ffffff',viewed.side?'#ff6b6b33':'#ffffff33');if(viewed.kind=='mastersmith'&&!waiting(viewed))ring(viewed.x,viewed.y,ringRadius(viewed),ringOn(viewed)?'#ff9d2e':'#9aa7b8','#ff7a2e18');if(viewed.kind=='silentmonk'&&!waiting(viewed))ring(viewed.x,viewed.y,UNITS.silentmonk.hushDeath.r,'#c9b8ea','#7c6b9a22');if(viewed.kind=='dirgepriest'&&!waiting(viewed))ring(viewed.x,viewed.y,UNITS.dirgepriest.dirge.r,'#c9b0ff','#7a5fd022');if(viewed.kind=='sixwing'&&!waiting(viewed))ring(viewed.x,viewed.y,UNITS.sixwing.sixWings.r,'#ff9d2e','#ff7a2e22');if(viewed.kind=='gatekeeper'&&!waiting(viewed))ring(viewed.x,viewed.y,UNITS.gatekeeper.garden.r,'#d4ffe0','#b8ffd022')} // 정보를 보고 있는 유닛 (inspect.js)
+ // 배교자: 에너지를 주는 범위. 끄는 동안에는 놓을 곳을 중심으로. 일어난 배교자에게는 효과가 없음
+ {const c=UNITS.apostate.sin.r,o=at&&drag.type=='apostate'?at:!(drag&&drag.moved)&&(holding&&holding.item&&holding.item.kind=='apostate'&&holding.item.lane!==null?holding.item:viewed&&viewOk(viewed)&&viewed.kind=='apostate'&&!viewed.turned?viewed:null);if(o)ring(o.x,o.y,c,'#ff6b78','#ff2a3a18')}
  if(lasso&&lasso.moved){const{a,b}=lasso;g.fillStyle='#4fdc6a22';g.strokeStyle='#8dffa0';g.lineWidth=2;g.fillRect(a.x,a.y,b.x-a.x,b.y-a.y);g.strokeRect(a.x,a.y,b.x-a.x,b.y-a.y)}
  // 겨눈 주문의 범위가 마우스를 따라다님
  if(aim&&mouse&&!(aim.units&&aimed().length)){const s=SPELLS[aim.k]||TACTICS[aim.k]||MIRACLES[aim.k],p=pos(mouse),fence=aim.k=='firewall'?firewallSpot(0,p.x,p.y):null,door=aim.k=='portal'||aim.k=='modgate'?portalAt(0,p.x,p.y):null,star=aim.k=='stargaze'?orbGoal(0,p.x,p.y):null,drop=aim.k=='m_drop'?dropSpot(0,p.x,p.y):null,no=aim.k=='stargaze'&&!star||typeof door=='string'||typeof fence=='string'||SPOT_SPELLS.includes(aim.k)&&typeof castSpot(0,aim.k,p.x,p.y)=='string'||aim.k=='encase'&&!encasePick(0,p.x,p.y)||aim.k=='isolate'&&!isoList(0,p.x,p.y).some(o=>!o.side||vis(o))||typeof drop=='string'||aim.k!='portal'&&aim.k!='modgate'&&aim.k!='decoy'&&aim.k!='mirrorworld'&&aim.k!='stargaze'&&aim.k!='m_drop'&&!!SPELLS[aim.k]&&nulled(0,p)||(aim.k=='decoy'||aim.k=='mirrorworld')&&decoyLane(p.x,p.y)===null||aim.k=='beast'&&beastLane(p.x,p.y)===null||s.sight&&!vis(p)||aim.k=='ascend'&&!canAscend(0,p.x,p.y)||s.graves&&gravesIn(p.x,p.y,s.r).length<s.graves||aim.k=='judgment'&&(S.p[0].faith<1||!judged(0,p.x,p.y).some(vis));if(star)Object.assign(p,{x:star.x,y:star.y});if(drop&&typeof drop=='object')Object.assign(p,{x:drop.x,y:drop.y});if(aim.k=='judgment')crossLine(crossAt(p.x,p.y),s.line,no?'#ff444488':s.fill);else ring(p.x,p.y,s.r,s.line,no?'#ff444488':s.fill);if(star||drop&&typeof drop=='object')ring(p.x,p.y,12,'#ffffff',s.fill); // 구체나 용병이 갈 곳은 길 가운데로 맞춰짐
@@ -653,7 +665,11 @@ function draw(){
  for(const[u,side]of tags){const p=scr(u.x,u.y,HEAD.hero*unitSize()*HERO_SIZE[S.p[side].rank]),t=(awake(side)?nameOf('hero',side)+' ':'')+'★'+S.p[side].stacks,y=p.y-(WIDE?24:12);
   g.font='bold '+13*(WIDE?1.35:1)+'px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=4;g.lineJoin='round';g.strokeStyle='#10151dcc';g.strokeText(t,p.x,y);text(t,p.x,y,13,'#ffe08a')}
  // 붉은 늑대의 늘어난 공격력과 내 기사 학교 안에 있는 종자 수
- const label=(o,h,t)=>{const p=scr(o.x,o.y,h),y=p.y-(WIDE?24:12);g.font='bold '+12*(WIDE?1.35:1)+'px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=4;g.lineJoin='round';g.strokeStyle='#10151dcc';g.strokeText(t,p.x,y);text(t,p.x,y,12,'#ffe08a')};
+ const label=(o,h,t,col='#ffe08a')=>{const p=scr(o.x,o.y,h),y=p.y-(WIDE?24:12);g.font='bold '+12*(WIDE?1.35:1)+'px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=4;g.lineJoin='round';g.strokeStyle='#10151dcc';g.strokeText(t,p.x,y);text(t,p.x,y,12,col)};
+ // 배교자: 배신까지 남은 시간, 붉게 빛나는 눈, 무덤을 쓸 유닛이 없는 길의 경고(내 화면에만, 길마다 하나)
+ for(const q of S.graves)if(q.sin>0&&(!q.side||vis(q)))label(q,.5,secsLeft(q.sin),'#ff8a94');
+ for(const u of S.units)if(u.turned&&u.hp>0&&(!u.side||vis(u))){setFxPx(u);glow(scr(u.x,u.y,headOf(u)*.58),9,'255,40,60',.5)}
+ if(!locked())for(const l of[0,1,2]){const on=S.p[0].roster.filter(u=>u.lane===l&&!(drag&&drag.moved&&drag.item===u)),u=on.find(u=>u.kind=='apostate');if(u&&!on.some(u=>HEIRS.includes(u.kind)))label(u,headOf(u),'무덤을 쓸 유닛 없음','#ff9aa3')}
  for(const u of S.units)if(u.rage>0&&(!u.side||vis(u)))label(u,headOf(u)*1.2,'공격 +'+u.rage);
  for(const u of S.units)if(u.duelCrit>0&&(!u.side||vis(u)))label(u,headOf(u)*1.15,'치명타 ×'+u.duelCrit);
  for(const u of S.units)if(u.taunted>0&&u.hp>0&&(!u.side||vis(u))){const p=scr(u.x,u.y,headOf(u)+.45);g.fillStyle='#ff5a5f';g.beginPath();g.arc(p.x,p.y,WIDE?4.5:3,0,7);g.fill()}
@@ -681,6 +697,8 @@ function draw(){
  }
  for(const P of S.p)for(const t of P.towers)if(t.blind&&!t.numb&&t.lane!==null&&(!t.side||vis(t))&&BUILDINGS[t.kind].mortar)label(t,2.3*buildingSize(t.kind),'사각');
  for(const k of S.smokes||[])if(!k.side||vis(k)){const a=clamp01(k.life)*0.32;ring(k.x,k.y,k.r,null,`rgba(35,38,46,${a.toFixed(3)})`)}
+ // 유닛을 끌거나 고른 동안: 길마다 배치한 인원
+ if(holding&&UNITS[holding.type]&&!locked())for(const l of[0,1,2])if(laneOpen(l))label(point(l,UNIT_S[1]+25),.3,laneCount(0,l)+'/'+LANE_CAP.units+'기');
  for(const t of S.p[0].towers)if(t.ghost&&!(drag&&drag.moved&&drag.item===t))label(t,2.3*buildingSize(t.kind),'배치 전'+(remote(t)?' · '+outTextOf(0):''));
  // 외곽 효과를 받는 내 건물(준비 시간에만)과, 끌고 있는 대상 건물
  if(S.phase=='prep')for(const t of S.p[0].towers)if(t.lane!==null&&!BUILDINGS[t.kind].bank&&!BUILDINGS[t.kind].vault&&!BUILDINGS[t.kind].gate&&!doomOf(t)&&!(t.kind=='mercury'&&t.as)&&!(t.pupils>0&&BUILDINGS[t.kind].work)&&remote(t)&&!(drag&&drag.moved&&drag.item===t))label(t,2.3*buildingSize(t.kind),outTextOf(0));
@@ -750,10 +768,13 @@ function draw(){
    for(const[back,w,col]of[[0,9,'#ffe9a0'],[.16,6,'#ffc94dcc'],[.32,3,'#ffffffaa']]){const t=k-back;if(t<=0)continue;
     g.beginPath();for(let i=0;i<=10;i++){const a=i/5-1,s=t*(1-a*a*.18),p=scr(f.x+dx*s+nx*a,f.y+dy*s+ny*a,.4);i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y)}g.strokeStyle=col;g.lineWidth=w*(WIDE?1:.5);g.stroke()}
    g.lineCap='butt';g.globalAlpha=1}
+  else if(f.guilt){ // 배교자의 무덤에서 사령술사와 무덤 기사에게 흘러드는 붉은 기운
+   setFxPx(f);const k=1-f.life/.8,a=scr(f.x,f.y,.35),b=scr(f.tx,f.ty,.5),from=Math.max(0,k*1.6-.6),to=Math.min(1,k*2.2),n=12;
+   if(to>from)for(const[w,col,s]of[[11,'#7a0f22bb',1],[7,'#ff4a5a',1],[4,'#ffb0b8cc',-1]])taper([...Array(n+1)].map((_,i)=>{const t=from+(to-from)*i/n,o=Math.sin(t*8+k*12)*7*s*Math.sin(t*Math.PI)*fxPx;return{x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t+o}}),q=>w*q**.7*(1-k*.4),col)}
   else if(f.flare)drawFireburst(f); // 화염구, 유성, 포탄의 폭발 (flamefx.js)
   else if(f.boom)drawBoom(f); // 그 밖의 폭발 (flamefx.js)
   else if(f.r){if(f.spell)g.globalAlpha=Math.max(0,Math.min(1,f.life/.4));ring(f.x,f.y,f.r,f.line,f.fill);g.globalAlpha=1} // 주문 범위는 서서히 사라짐
-  else if(f.text){const p=scr(f.x,f.y,2.6),y=p.y-(1-f.life)*18;g.font='bold '+14*(WIDE?1.35:1)+'px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=4;g.lineJoin='round';g.strokeStyle='#10151dcc';g.strokeText(f.text,p.x,y);text(f.text,p.x,y,14,f.col)}
+  else if(f.text){const p=scr(f.x,f.y,f.low?WIDE?1.15:2.2:2.6),y=p.y-(1-f.life)*18;g.font='bold '+14*(WIDE?1.35:1)+'px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=4;g.lineJoin='round';g.strokeStyle='#10151dcc';g.strokeText(f.text,p.x,y);text(f.text,p.x,y,14,f.col)}
   else{const a=scr(f.x,f.y,1.6),b=scr(f.tx,f.ty,.9);g.strokeStyle=f.col||'#ffe08a';g.lineWidth=f.w||2;g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke()}}
  POSTS.forEach((q,i)=>{const o=S.posts[i].known[0],p=scr(flagSpot(q).x,flagSpot(q).y,WIDE?2.7:3.9);g.font='bold '+11*(WIDE?1.35:1)+'px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=4;g.lineJoin='round';g.strokeStyle='#10151dcc';const t=postLabel(i,o),at=scr(q.x,q.y,0),w=g.measureText(t).width/2+6;if(at.x>0&&at.x<VW&&at.y>0&&at.y<VH){p.x=Math.max(w,Math.min(VW-w,p.x));p.y=Math.max(14,p.y)} /* 거점이 보이면 글자가 화면 밖으로 잘리지 않게 함 */g.strokeText(t,p.x,p.y);text(t,p.x,p.y,11,o===null?'#e8ecf2':COL[o])});
  for(const f of S.fx)if(f.trove)drawTrove(f,!f.side||vis(f));

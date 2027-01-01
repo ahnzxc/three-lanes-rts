@@ -46,9 +46,20 @@ function wallSpot(side,l,s){const L=len(l);let o=side?L-s:s;if(l!==1&&Math.abs(o
 const tutorLaneOk=l=>!S.learn||!(typeof tutorLanes=='function')||tutorLanes().includes(l);
 const tutorLaneNote=()=>tutorLanes().length>1?'이 연습은 윗길과 가운데 길만 써요.':tutorLanes()[0]===2?'이 연습은 아랫길만 써요.':'이 연습은 가운데 길만 써요.';
 const laneOpen=l=>S.learn?!tutorLaneOk(l)?false:S.round>1||l!==2:S.round>1||l!==2;
-function placeUnit(side,u,p){const q=toSide(side,p),l=unitLane(q);if(l===null)return false;const sl=sideLane(side,l);if(S.learn&&!side&&!tutorLaneOk(sl)){tell(0,tutorLaneNote());return false}if(!laneOpen(sl)||soleOut(side,u.kind)||UNITS[u.kind].cargo&&!buildable(sl))return false;const from=u.lane;Object.assign(u,{lane:sl,x:p.x,y:p.y});if(u.ride)u.ride=0;if(UNITS[u.kind].cargo)wagonMoved(side,u,from);return true} // 수송 마차는 아랫길로 가지 못함. 탄 유닛을 놓으면 마차에서 내림
+// 한 길의 배치 인원 제한. 전장의 유닛이 아니라 배치한 유닛(roster)만 셈: 마차에 탄 유닛과 왕실 보병은 세고, 소환된 유닛과 호위 보병, 저절로 나오는 바하무트는 세지 않음
+const headsOf=k=>UNITS[k].sacred?0:UNITS[k].pack||1; // 사냥개 한 묶음은 2명
+const laneCount=(side,l,skip=[])=>S.p[side].roster.reduce((n,o)=>n+(o.lane===l&&!skip.includes(o)?headsOf(o.kind):0),0);
+// 유닛 u를 길 l에 새로 배치할 수 없으면 그 까닭, 배치할 수 있으면 ''. 이미 그 길에 있으면 언제나 됨. 마차는 탄 유닛과 함께 셈. 사기 전이면 u는 {kind,lane:null}
+function laneNo(side,u,l){
+ if(u.lane===l||UNITS[u.kind].sacred)return'';
+ const P=S.p[side],team=[u,...(UNITS[u.kind].cargo&&u.id?ridersOf(P,u):[])];
+ if(tierOf(u.kind,side)===3&&P.roster.filter(o=>o!==u&&o.kind===u.kind&&o.lane===l).length>=LANE_CAP.ace)return`3티어 유닛은 한 길에 종류마다 ${LANE_CAP.ace}기만 배치할 수 있습니다. ${NAMES[l]}에 이미 ${josa(nameOf(u.kind,side),'이','가')} 있습니다.`;
+ return laneCount(side,l,team)+team.reduce((n,o)=>n+headsOf(o.kind),0)>LANE_CAP.units?`${josa(NAMES[l],'이','가')} 가득 찼습니다. 한 길에 ${LANE_CAP.units}기까지 배치할 수 있습니다.`:'';
+}
+function placeUnit(side,u,p){const q=toSide(side,p),l=unitLane(q);if(l===null)return false;const sl=sideLane(side,l);if(S.learn&&!side&&!tutorLaneOk(sl)){tell(0,tutorLaneNote());return false}if(!laneOpen(sl)||laneNo(side,u,sl)||soleOut(side,u.kind)||UNITS[u.kind].cargo&&!buildable(sl))return false;const from=u.lane;Object.assign(u,{lane:sl,x:p.x,y:p.y});if(u.ride)u.ride=0;if(UNITS[u.kind].cargo)wagonMoved(side,u,from);return true} // 수송 마차는 아랫길로 가지 못함. 탄 유닛을 놓으면 마차에서 내림
 // 산 유닛은 대기 칸을 거치지 않고 가운데 길의 빈자리에 배치됨. 근접 유닛은 앞줄부터, 원거리 유닛은 뒷줄부터 채움. 큰 수송 마차는 가운데 줄에, 둘레를 더 띄움(big). 빈자리가 없으면 가장 덜 붐비는 곳
 function musterMid(side,u){
+ if(laneNo(side,u,1))return false; // 가득 찼으면 대기 칸에 남음
  const own=S.p[side].roster.filter(o=>o!==u&&o.lane===1&&!o.ride).flatMap(o=>packSpots(o.kind,o.x,o.y).map(q=>({...q,big:UNITS[o.kind].cargo?20:0}))),big=UNITS[u.kind].cargo?20:0,rows=[215,193,171,149,127,105,83],L=len(1);let best=null,room=-1;
  for(const s of big?[149,171,127,193,105,215,83]:isFar(u)?[105,83,127,149,171,193,215]:rows)for(const off of[0,22,-22,44,-44,66,-66]){
   const q=onLane(1,point(1,side?L-s:s)),p={x:q.x-q.dir.y*off,y:q.y+q.dir.x*off};if(unitLane(toSide(side,p))!==1)continue;

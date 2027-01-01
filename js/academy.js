@@ -79,29 +79,31 @@ const isoList=(side,x,y)=>[...S.units,...S.p.flatMap(P=>P.towers)].filter(o=>can
 // 결정화를 받을 아군 1명: 체력 비율이 가장 낮은 유닛. 상자를 든 유닛은 떨어뜨리게 되므로 제외
 const encasePick=(side,x,y)=>blessed(side,'encase',x,y).filter(u=>!u.phantom&&!u.chest&&!isCart(u)&&!(u.encase>0)&&!(u.reborn===1)&&!nulled(side,u)).sort((a,b)=>a.hp/a.max-b.hp/b.max||dist(a,{x,y})-dist(b,{x,y}))[0];
 // 쓰지 못했으면 false, 한 대상에게 썼으면 그 유닛, 아니면 true
-function castAcademy(side,k,at,spot){
+// mix: 원소 융합으로 붙는 직전 속성 (game.js의 fuseHit)
+function castAcademy(side,k,at,spot,mix){
  const sp=SPELLS[k],inside=o=>dist(o,at)<sp.r+o.r;
  if(k=='abszero'){
-  for(const b of beasts())if(inside(b)){b.rime=sp.time+sp.more;note(b,'얼어붙음','#8fe3ff')}
+  for(const b of beasts())if(inside(b)){b.rime=sp.time+sp.more;note(b,'얼어붙음','#8fe3ff');fuseHit(side,b,mix)}
   for(const u of S.units){if(u.side===side||u.hp<=0||isOrb(u)||!inside(u))continue;
    if(u.miracle>0||u.iso>0||warded(u)){note(u,'면역','#ffe08a');continue}
-   reveal(u);if(isCart(u))u.rime=(sp.time+sp.more)*mercyMul(side);else stunUp(side,u,sp.time);chillUp(u,sp.time+sp.more,true)}
-  for(const t of S.p[1-side].towers)if(t.lane!==null&&t.hp>0&&!(t.iso>0)&&inside(t))t.numb=Math.max(t.numb||0,sp.numb);
+   reveal(u);if(isCart(u))u.rime=(sp.time+sp.more)*mercyMul(side);else stunUp(side,u,sp.time);chillUp(u,sp.time+sp.more,true);fuseHit(side,u,mix)}
+  for(const t of S.p[1-side].towers)if(t.lane!==null&&t.hp>0&&!(t.iso>0)&&inside(t)){t.numb=Math.max(t.numb||0,sp.numb);fuseHit(side,t,mix)}
   return true}
  if(k=='isolate'){
   const list=isoList(side,at.x,at.y),eye=eyes(side);if(!list.some(o=>o.side===side||seenBy(eye,o)))return false;
-  for(const o of list){o.iso=sp.time;o.isoAt={x:o.x,y:o.y};if(BUILDINGS[o.kind]){o.aim=null;o.heat=0}}
+  for(const o of list){o.iso=sp.time;o.isoMix=mix&&o.side!==side?{side,mix}:null; // 격리된 동안에는 걸리지 않으므로 풀릴 때 걺
+   o.isoAt={x:o.x,y:o.y};if(BUILDINGS[o.kind]){o.aim=null;o.heat=0}}
   return true}
- if(k=='salamander'){S.hells.push({side,x:at.x,y:at.y,r:sp.r,t:sp.omen,every:sp.every,next:sp.every,dmg:sp.dmg,pyre:true,lane:spot.lane});return true}
- if(k=='fault'){S.hells.push({side,x:at.x,y:at.y,r:sp.r,t:sp.omen+sp.time,fault:true,lane:spot.lane,to:sp.to[spot.lane].length>1?-1:sp.to[spot.lane][0],got:[]});return true}
- if(k=='iceform'){S.p[side].towers.push({...newBuilding('icewall',side),lane:spot.lane,x:spot.x,y:spot.y,dir:spot.dir,melt:sp.melt});return true}
+ if(k=='salamander'){S.hells.push({side,x:at.x,y:at.y,r:sp.r,t:sp.omen,every:sp.every,next:sp.every,dmg:sp.dmg,pyre:true,mix,lane:spot.lane});return true}
+ if(k=='fault'){S.hells.push({side,x:at.x,y:at.y,r:sp.r,t:sp.omen+sp.time,fault:true,mix,lane:spot.lane,to:sp.to[spot.lane].length>1?-1:sp.to[spot.lane][0],got:[]});return true}
+ if(k=='iceform'){S.p[side].towers.push({...newBuilding('icewall',side),lane:spot.lane,x:spot.x,y:spot.y,dir:spot.dir,melt:sp.melt});if(mix)for(const u of S.units)if(!isOrb(u)&&inside(u))fuseHit(side,u,mix);return true}
  const u=encasePick(side,at.x,at.y);if(!u)return false; // 결정화
  u.dash=null;u.whirl=u.breath=0;u.encase=sp.time;u.crust=u.shield||0;u.shield=u.crust+sp.shield*shieldMul(u);u.chill=Math.max(u.chill||0,sp.time);return u;
 }
 // 샐러맨더의 전조 (faith.js의 hellStep에서 매 순간). 건물과 본부는 맞지 않음
 function pyreStep(z,dt){
  z.next-=dt;
- if(z.next<=1e-6){z.next+=z.every;for(const u of S.units)if(u.side!==z.side&&u.hp>0&&!isOrb(u)&&inHell(z,u)){scorch(u,z.dmg,false,'fire',{k:'fire',soft:true,side:z.side});kindle(u,z.side)}}
+ if(z.next<=1e-6){z.next+=z.every;for(const u of S.units)if(u.side!==z.side&&u.hp>0&&!isOrb(u)&&inHell(z,u)){scorch(u,z.dmg,false,'fire',{k:'fire',soft:true,side:z.side});kindle(u,z.side);fuseHit(z.side,u,z.mix)}}
  if(z.t>1e-6)return;
  sortie(z.side,SPELLS.salamander.unit,z.lane,z.x,z.y);castRite('salamanderUp',z.side,z.x,z.y,z.r*.7);note(z,'샐러맨더!','#ff9d2e');
 }
@@ -122,13 +124,13 @@ function faultStep(z){
   dropCarry(u);const q=faultSpot(u,z.to,z.got.length);z.got.push(u.id);castRite('distorted',z.side,u.x,u.y,u.r+8);
   // 싸우던 대상, 위치 사수, 후퇴, 돌진을 모두 잊음. past: 거점을 넘은 것으로 치지 않음
   Object.assign(u,q,{lane:z.to,at:null,quarry:null,grudge:null,razing:false,raid:false,dash:null,taunted:0,tauntBy:null,face:null,sv:0,past:undefined,stand:null,retreat:null,oathHold:false,school:null,whirl:0,breath:0});
-  reveal(u);daze(z.side,u,'stun',sp.stun);castRite('faultOut',z.side,u.x,u.y,u.r+16,u.id)}
+  reveal(u);daze(z.side,u,'stun',sp.stun);fuseHit(z.side,u,z.mix);castRite('faultOut',z.side,u.x,u.y,u.r+16,u.id)}
  if(z.t<=1e-6&&z.got.length){const n=z.got.length,to=NAMES[z.to];tell(z.side,`차원 단층이 적 유닛 ${n}기를 ${to}의 출발 지점으로 보냈습니다.`);tell(1-z.side,`우리 유닛 ${n}기가 차원 단층에 휩쓸려 ${to}의 출발 지점으로 옮겨졌습니다.`)}
 }
 // 시간 격리가 걸린 것의 시간만 흐름. 다른 시간은 battle.js의 step이 건너뛰어 모두 멈춤
 function isoStep(dt){
  for(const o of[...S.units,...S.p.flatMap(P=>P.towers)]){
-  if(o.iso>0){if((o.iso-=dt)<=1e-6){o.iso=0;o.isoAt=null;o.isoGuard=SPELLS.isolate.rest}}else if(o.isoGuard>0)o.isoGuard-=dt}
+  if(o.iso>0){if((o.iso-=dt)<=1e-6){o.iso=0;o.isoAt=null;o.isoGuard=SPELLS.isolate.rest;if(o.isoMix)fuseHit(o.isoMix.side,o,o.isoMix.mix);o.isoMix=null}}else if(o.isoGuard>0)o.isoGuard-=dt}
 }
 // 격리된 유닛은 밀치기, 해일, 끌어당김, 겹침으로도 움직이지 않음
 function isoPin(){for(const u of S.units)if(u.iso>0&&u.isoAt){u.x=u.isoAt.x;u.y=u.isoAt.y;u.sv=0}}

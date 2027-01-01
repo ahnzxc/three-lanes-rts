@@ -38,7 +38,7 @@ const scaleHeal=side=>{const c=TROVE.cards.dScale;return Math.max(c.min,(S.p[1-s
 const bloodGain=side=>{const c=TROVE.cards.dBlood;return c.atk+c.more*Math.floor(lostRate(S.p[side].base)*10+1e-6)};
 const bloodOf=u=>UNITS[u.kind]&&S.p[u.side]?.blood>0?1+bloodGain(u.side):1;
 // 용아병의 수: 전장에 있는 유닛의 가격 차이로 정함 (최소 2기 보장). list: 셀 유닛 (화면과 AI는 보이는 것만 셈)
-const armyWorth=(side,list)=>list.reduce((n,u)=>n+(u.side===side&&u.hp>0&&!u.phantom?(UNITS[u.kind].fangs||worth(u.kind))*(u.count||1)/(UNITS[u.kind].pack||1):0),0);
+const armyWorth=(side,list)=>list.reduce((n,u)=>n+(u.side===side&&u.hp>0&&!u.phantom?(UNITS[u.kind].fangs||worth(u.kind))*(u.count||1)/bodiesOf(u.kind):0),0);
 const fangCount=(side,list=S.units)=>{const c=TROVE.cards.dFang,d=Math.max(0,armyWorth(1-side,list)-armyWorth(side,list));return Math.max(c.min,Math.min(c.most,Math.round(d*c.rate/worth('fang'))))};
 const moltList=side=>[...S.p[side].fallen].sort((a,b)=>COST[b.kind]-COST[a.kind]).slice(0,TROVE.cards.dMolt.count);
 const moltRepairList=(side,left)=>left<=0?[]:S.p[side].towers.filter(t=>built(t)&&t.hp<t.max-1e-6&&!BUILDINGS[t.kind].outpost&&t.kind!='barrier').sort((a,b)=>(COST[b.kind]||0)-(COST[a.kind]||0)).slice(0,left);

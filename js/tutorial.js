@@ -168,7 +168,7 @@ const LESSONS=[
   ]
  },
  {
-  id:'defense',title:'막는 법',desc:'건물은 돌아오지 않는다',
+  id:'defense',title:'막는 법',desc:'건물은 저절로 돌아오지 않는다',
   gold:()=>COST.tower+COST.wall+COST.inf*3,
   off:BASE_OFF,
   practice:{
@@ -199,7 +199,7 @@ const LESSONS=[
     onTurn(n){if(n===1){spawnFoeWave(TUTOR.ch2.foes);S.learn.waveTurn=1}},
     fail:()=>S.p[0].base.max-S.p[0].base.hp>=TUTOR.ch2.loss||S.turn>=10,
     done:()=>S.learn.waveTurn>=1&&S.units.filter(u=>u.side===1&&u.hp>0).length===0},
-   {text:'잘 막았어요! 유닛은 매 턴 다시 나가지만, 부서진 건물은 돌아오지 않아요.'},
+   {text:'잘 막았어요! 유닛은 매 턴 다시 나가지만, 부서진 건물은 돌아오지 않아요. 라운드가 끝난 뒤 골드를 내야 복구할 수 있어요.'},
    {text:'건물은 자리를 지키고, 유닛은 적 본부까지 가요. 둘을 섞어 쓰세요.',end:true}
   ]
  },

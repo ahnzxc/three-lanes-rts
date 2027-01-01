@@ -295,16 +295,16 @@ function goHomeStep(u,dt){
  u.went=true;S.fx.push({side:u.side,x:u.x,y:u.y,text:'철수',col:'#cfe3ff',life:1});const P=S.p[u.side];
  if(!P.went){P.went=true;tell(u.side,`마지막 턴에 상대 본부를 ${secs(GOHOME)} 동안 공격한 유닛은 철수합니다.`)}
  return true}
-// 유닛의 공격 한 번. 대마법사는 cycle의 마법을 차례로 사용
+// 유닛의 공격 한 번
 function attack(u,tg,foes,far){
  if(UNITS[u.kind].volley){volley(u,tg);return} // 공성탑 (siege.js)
- const st=UNITS[u.kind],mv=st.cycle?st.cycle[u.spin=((u.spin??-1)+1)%st.cycle.length]:st,mult=t=>siege(st,t)*power();
- const el=mv.sear?'fire':mv.chill||traitOf(u,'golem')&&golemChill(u.side)?'ice':''; // 피해의 속성
- const blow=(t,atk,sure,from)=>{const h=u.heirAtk||0,sg=h&&mult(t)>power(),ok=strike(u,t,sg?Math.max(0,atk-h):atk,mult(t),sure||!!mv.thaw&&t.chill>0,true,el,from);if(sg&&t.hp>0)strike(u,t,h,power(),sure||!!mv.thaw&&t.chill>0,false,el,from);if(ok&&mv.thaw)thaw(t);if(ok&&mv.sear&&!(t.base&&st.gentle))kindle(t,u.side);return ok}; // 화염은 빙결에 걸린 적에게 반드시 치명타. 빗나가면 false
+ const st=UNITS[u.kind],mult=t=>siege(st,t)*power();
+ const el=st.sear?'fire':st.chill||traitOf(u,'golem')&&golemChill(u.side)?'ice':''; // 피해의 속성
+ const blow=(t,atk,sure,from)=>{const h=u.heirAtk||0,sg=h&&mult(t)>power(),ok=strike(u,t,sg?Math.max(0,atk-h):atk,mult(t),sure||!!st.thaw&&t.chill>0,true,el,from);if(sg&&t.hp>0)strike(u,t,h,power(),sure||!!st.thaw&&t.chill>0,false,el,from);if(ok&&st.thaw)thaw(t);if(ok&&st.sear&&!(t.base&&st.gentle))kindle(t,u.side);return ok}; // 화염은 빙결에 걸린 적에게 반드시 치명타. 빗나가면 false
  const shatter=traitOf(u,'shatter')&&(tg.chill>0||tg.flame>0),ambush=pounce(u,tg);reveal(u);u.slip=0; // 연합의 기습. 빗나가도 은신은 풀림
  const multi=traitOf(u,'multi'),extra=multi?foes.filter(f=>f!==tg&&f.hp>0&&sees(u,f)&&gapTo(u,f)<=(f.base||f.neutral?Math.min(far,GAP_MAX):far)).sort((a,b)=>gapTo(u,a)-gapTo(u,b)).slice(0,multi.targets-1):[];
  const multi2=!multi&&st.multi2?foes.filter(f=>f!==tg&&f.hp>0&&sees(u,f)&&gapTo(u,f)<=(f.base||f.neutral?Math.min(far,GAP_MAX):far)).sort((a,b)=>gapTo(u,a)-gapTo(u,b)).slice(0,st.multi2-1):[];
- const baseAtk=u.pAtk??(st.cycle?mv.atk:atkOf(u)*(multi&&!extra.length?multi.focus:1));
+ const baseAtk=u.pAtk??atkOf(u)*(multi&&!extra.length?multi.focus:1);
  const curseHit=t=>{if(!multi||t.hp<=0||t.base||t.neutral||Math.random()>=multi.curseRate)return;
   if(UNITS[t.kind]){if(t.miracle>0)return;if(Math.random()<.5){t.wither=Math.max(t.wither||0,multi.curseTime*mercyMul(u.side));castRite('wither',u.side,t.x,t.y,t.r,t.id)}else{infect(t,1);castRite('plague',u.side,t.x,t.y,t.r,t.id)}}
   else if(BUILDINGS[t.kind]&&!BUILDINGS[t.kind].wall){t.rot=Math.max(t.rot||0,multi.curseTime);castRite('rot',u.side,t.x,t.y,t.r)}};
@@ -313,16 +313,13 @@ function attack(u,tg,foes,far){
   const{r,lag}=st.shatter;S.fx.push({emerald:true,x:tg.x,y:tg.y,r,life:.6,side:u.side});
   for(const f of foes)if(f!==tg&&UNITS[f.kind]&&f.hp>0&&dist(tg,f)<=r){S.chips.push({u,tg:f,x:tg.x,y:tg.y,t:lag});S.fx.push({shard:lag,x:tg.x,y:tg.y,tx:f.x,ty:f.y,life:lag+.25,side:u.side})}}
  if(landed.ok){ // 맞았을 때만 생기는 효과
-  if(mv.chill||traitOf(u,'golem')&&golemChill(u.side))chillUp(tg);
+  if(st.chill||traitOf(u,'golem')&&golemChill(u.side))chillUp(tg);
   if(traitOf(u,'brand')&&UNITS[tg.kind]&&!tg.neutral&&tg.hp>0&&!(tg.miracle>0)&&!hasLeadWard(tg))tg.brand=1; // 마법 도둑의 표식 (skill.js의 tripped)
   if(traitOf(u,'hunt')&&!u.hunted&&track(tg))u.hunted=true} // 사냥개
  if(landed.ok&&traitOf(u,'quell'))quell(u,tg);
  if(landed.ok&&st.chips)boneChips(u,tg,foes); // 해골 골렘
- if(mv.splash){for(const f of foes)if(f!==tg&&f.hp>0&&dist(tg,f)<=mv.splash.r)blow(f,mv.splash.atk,false,tg);S.fx.push({boom:true,x:tg.x,y:tg.y,r:mv.splash.r,life:.6,full:.6,side:u.side,...(u.kind=='wyrm'?{blue:1}:{})})}
+ if(st.splash){for(const f of foes)if(f!==tg&&f.hp>0&&dist(tg,f)<=st.splash.r)blow(f,st.splash.atk,false,tg);S.fx.push({boom:true,x:tg.x,y:tg.y,r:st.splash.r,life:.6,full:.6,side:u.side,...(u.kind=='wyrm'?{blue:1}:{})})}
  if(st.rubble){const{r,rate}=st.rubble;for(const f of foes)if(f!==tg&&UNITS[f.kind]&&f.hp>0&&!airUnit(f)&&dist(tg,f)<=r)strike(u,f,atkOf(u)*rate,power(),false,true,el,tg);S.fx.push({side:u.side,x:tg.x,y:tg.y,r,life:.4,line:'#d8c8a8',fill:'#d8c8a833'})} // 투석기: 돌 조각이 주변의 지상 유닛에게 튐
- if(mv.shield){sparkUp(u,mv.shield.hp,mv.shield.time);S.fx.push({side:u.side,x:u.x,y:u.y,r:u.r+16,life:.5,line:'#ffe08a',fill:'#ffe08a55'})} // 대마법사: 번개를 쏘면(빗나가도) 방어막
- if(mv.targets)foes.filter(f=>f!==tg&&f.hp>0&&sees(u,f)&&gapTo(u,f)<=far).sort((a,b)=>gapTo(u,a)-gapTo(u,b)).slice(0,mv.targets-1)
-  .forEach(f=>blow(f,mv.atk));
  if(traitOf(u,'stack')&&awake(u.side)){const done=cleave(u,tg,foes);if(S.p[u.side].rank>1)shockwave(u,tg,foes,done)}
  if(traitOf(u,'sweep')){u.blows=(u.blows||0)+1;u.tail=u.blows%st.sweep.every===0;if(u.tail){sweepFx(u,tg,u.side);for(const f of sweepList(u,tg,foes.filter(f=>sees(u,f)),st.sweep))if(f!==tg)blow(f,atkOf(u))}} // 길들인 새끼 용의 작은 화염 숨결 (gnawer.js, 화상 없음)
  u.cd=u.pCd??st.cd; // 드래곤을 공격한 것은 세지 않음
@@ -694,7 +691,7 @@ function step(dt){
  faithStep(dt);gardenStep(dt);genesisStep(dt);beastStep(dt);hellStep(dt);plagueStep(dt);smiteStep(dt);bellStep(towers,dt);shrineStep(towers,dt);commandStep(towers,dt);gateBoilStep(towers,dt);leadTowerStep(towers,dt);stoneStep(dt);tideStep(dt);bombStep(towers,dt);mortarStep(towers,dt);cloudStep(towers,dt);shellStep(dt);madonnaFlush(towers);troveStep(towers,dt);ringFireStep(dt);distortStep(towers,dt);academyStep(towers,dt);igniteStep(towers,dt);mendStep(towers,dt);buildStep(towers,dt);forestStep(dt);reliquaryStep(dt);cloneDecayStep(dt);if(typeof balLogTick==='function')balLogTick(dt);for(const P of S.p)if(P.sbWin>0)P.sbWin=Math.max(0,P.sbWin-dt);for(const u of S.units)if(u.kShield&&!(u.shield>0))u.kShield=false;for(const t of towers){if(t.rot>0)t.rot-=dt;if(t.chill>0)t.chill-=dt;if(t.haste>0)t.haste-=dt}
  enroll();spillCrew(towers);wagonStep();orbStep(dt);spyStep();airSpot();
  dropChests();infernalStep(towers,dt);fissureStep(towers,dt);jesterStep(towers,dt);sanctuaryStep(towers,dt);
- gainStacks();questNear();starMana();siphonMana();gildLoot();plagueSpread();bellMourn(towers);gateMourn(towers);leaveGraves();reapStep();mourn();splitGolems();emberRise();mirageBurst();spriteBurst(towers);salamanderFall();studyDeaths(towers);thornsLeft();relicStep();bahamutFall();unsealStep();heirPass(S.units);razed(towers);
+ sinStep(dt);gainStacks();questNear();starMana();siphonMana();gildLoot();plagueSpread();bellMourn(towers);gateMourn(towers);leaveGraves();reapStep();mourn();splitGolems();emberRise();mirageBurst();spriteBurst(towers);salamanderFall();studyDeaths(towers);thornsLeft();relicStep();bahamutFall();unsealStep();heirPass(S.units);trioFall();razed(towers);
  cartLoot();tributeLoot();
  S.units=S.units.filter(u=>u.hp>0&&!u.went);
  S.p.forEach(P=>{for(const t of P.towers)if(t.hp<=0){if(t.march)S.wrecks.push({kind:t.kind,side:t.side,x:t.x,y:t.y,dir:t.march.dir,walk:t.march.walk,life:SPELLS.fortress.fall,full:SPELLS.fortress.fall});else if(!t.demolished&&!t.converted&&!BUILDINGS[t.kind].summon&&!BUILDINGS[t.kind].outpost)P.fallen.push({kind:t.kind,lane:t.lane,x:homeOf(t).x,y:homeOf(t).y,dir:t.dir})}P.towers=P.towers.filter(t=>t.hp>0)}); // fallen: 용의 허물 (걷는 요새·초토화·개종 제외)

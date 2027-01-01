@@ -22,10 +22,10 @@ const MIRROR_GOOD={
  absolve:(o,s,c)=>{const a=cleanse(o,['stun','root','net','chill']),b=jestHeal(o,absolveHeal(c.side));return a||b},
  devour:(o,s)=>jestHeal(o,s.hp),
  empower:(o,s)=>{o.shield=(o.shield||0)+s.shield*shieldMul(o);o.edge=(o.edge||0)+s.crit;return true},
- mirror:(o,s)=>{const k=UNITS[o.kind];if(k.star||k.dart||k.sacred||k.anchor)return false;phantomOf(o,s).isMirrored=true;return true}
+ mirror:(o,s)=>{const k=UNITS[o.kind];if(o.turned||k.star||k.dart||k.sacred||k.anchor)return false;phantomOf(o,s).isMirrored=true;return true}
 };
 // 그대로 복제할 수 없는 이로운 스킬(무덤 일으키기, 마나 얻기, 1회용 주문 얻기)은 방어막으로 바꿈
-const MIRROR_PLAIN=['raise','pour','seize','echo'];
+const MIRROR_PLAIN=['raise','pour','seize'];
 // 공격, 방해 스킬: 거울에서 시전자의 환영상(S.images)이 나타나, 원래 스킬의 코드를 그대로 rate의 위력으로 씀 (mirrorCast). 범위, 이어지는 시간, 부가 효과는 원래 스킬과 같음
 // 숫자는 환영상이 시전자에게서 떨어져 서는 거리(최대). 광대와 시전자를 잇는 선 위에서, 시전자가 반드시 맞는 곳까지 나아감. 0이면 바로 옆
 const MIRROR_BAD={bash:0,decree:0,ripple:30,quake:40,bloodfeast:60,slam:70,seal:70,hell:80,breath:95,dash:100,swords:110,inferno:130,hellcleave:140,pierce:160,radiance:160,overheat:999};

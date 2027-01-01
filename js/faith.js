@@ -50,7 +50,7 @@ function daze(side,t,key,time,fromTower=false){
  if(!fromTower&&UNITS[t.kind]&&t.side!==side)spellBreakTrigger(t.side);
 }
 // 이번에 죽은 유닛: 성국은 신앙심 1(해골 병사·금기된 타락은 제외), 상대는 정의의 맹세. 환영은 제외. suicide: 자폭하거나 희생된 유닛은 처치로 세지 않음
-function mourn(){for(const u of S.units)if(u.hp<=0&&!u.phantom){if(!UNITS[u.kind].summon&&!u.gated&&!u.revived&&!u.cloned&&!hasForbidden(u.side))gainFaith(u.side,1);if(!u.suicide&&!u.eaten&&!u.cloned)questStep(1-u.side,(g,n)=>g.type=='slay'?n+1:n);
+function mourn(){for(const u of S.units)if(u.hp<=0&&!u.phantom){if(!UNITS[u.kind].summon&&!u.gated&&!u.revived&&!u.cloned&&!u.turned&&!hasForbidden(u.side))gainFaith(u.side,1);if(!u.suicide&&!u.eaten&&!u.cloned)questStep(1-u.side,(g,n)=>g.type=='slay'?n+1:n);
  questStep(u.side,(g,n)=>g.type=='fall'&&(g.kind?u.kind==g.kind:UNITS[u.kind].golem)?n+1:n)}} // 학회의 연구: 쓰러진 아군 골렘
 // 이번에 부서진 건물(설치물 제외)
 function razed(towers){for(const t of towers)if(t.hp<=0&&!t.demolished&&!t.converted&&!BUILDINGS[t.kind].wall&&!BUILDINGS[t.kind].outpost)questStep(1-t.side,(g,n)=>g.type=='raze'?n+1:n)}
@@ -104,6 +104,36 @@ function dropVow(side,id){
  delete P.quests[id];P.vows=P.vows.filter(v=>v!=id);if(id=='forbidden')drawVows(side);return true;
 }
 
+// ---- 배교자 ----
+// q.sin: 배신까지 남은 시간. 그 전에 누가 어떤 방법으로든 무덤을 쓰면 배신하지 않음. u.turned: 상대편으로 일어난 배교자, u.risen: 기적으로 되살아난 유닛
+const HEIRS=['necro','graveknight']; // 배교자의 에너지를 받고, 그 무덤을 먼저 쓰는 유닛
+// 쓰러질 때 에너지와 배신이 있는 배교자인지. 제물(suicide), 먹이(eaten), 복제, 되살아난 것, 침묵에 걸린 것은 아님
+const sinful=u=>!u.phantom&&!u.suicide&&!u.eaten&&!u.cloned&&!u.revived&&!u.risen&&!u.gated&&!u.turned&&!!traitOf(u,'sin');
+function sinEnergy(d){
+ const s=UNITS[d.kind].sin;
+ for(const u of S.units){
+  if(u.side!==d.side||u.hp<=0||u.phantom||!HEIRS.includes(u.kind)||dist(u,d)>s.r)continue;
+  const was=energyOf(u);addEnergy(u,s.energy);if(energyOf(u)<=was)continue; // 이미 가득하거나 에너지가 봉인됨
+  S.fx.push({side:d.side,x:d.x,y:d.y,tx:u.x,ty:u.y,life:.8,guilt:1},{side:d.side,x:u.x,y:u.y,text:'+'+s.energy,low:1,col:'#ff8a94',life:1});
+ }
+}
+// 무덤을 써서 없앰. 무덤을 쓰는 것을 새로 만들면 S.graves를 직접 거르지 말고 이것을 부를 것
+function spendGraves(list){
+ S.graves=S.graves.filter(q=>!list.includes(q));
+ for(const q of list)if(q.sin>0)S.fx.push({side:q.side,x:q.x,y:q.y,text:'회개',low:1,col:'#fff3b0',life:1});
+}
+// 배신을 기다리는 상대의 무덤은 사령술사, 무덤 기사, 납골당이 고르지 않음 (스스로 배신을 막지 않게)
+const foeSin=(side,q)=>q.sin>0&&q.side!==side;
+// 사령술사와 무덤 기사가 쓸 무덤: 배신을 기다리는 우리 배교자의 것(남은 시간이 짧은 것부터), 없으면 가장 가까운 것
+const graveFor=(u,r)=>S.graves.filter(q=>dist(q,u)<=r&&!foeSin(u.side,q)).sort((a,b)=>(a.sin>0?a.sin:1e9)-(b.sin>0?b.sin:1e9)||dist(a,u)-dist(b,u))[0];
+function sinStep(dt){
+ for(const q of[...S.graves]){
+  if(!(q.sin>0)||(q.sin-=dt)>1e-6)continue;
+  const side=1-q.side;S.graves=S.graves.filter(o=>o!==q);
+  sortie(side,q.kind,q.lane,q.x,q.y);const u=S.units.at(-1);u.hp=Math.max(1,u.max*UNITS[q.kind].sin.hp);u.turned=true;
+  S.fx.push({side:q.side,x:q.x,y:q.y,text:'배신!',low:1,col:'#ff4a5a',life:1},{side:q.side,x:q.x,y:q.y,r:34,life:.7,line:'#ff4a5a',fill:'#a0102055'});
+ }
+}
 const gravesIn=(x,y,r)=>S.graves.filter(q=>dist(q,{x,y})<=r);
 // 노쇠, 부패, 순간 결빙, 마나탄을 받을 대상: 범위 안에서 가장 가까운, 보이는 적 1명 또는 건물 1개. 없으면 null
 function cursed(side,k,x,y){
@@ -119,15 +149,15 @@ const fireStrip=(x,y)=>({dir:onLane([0,1,2].map(l=>near(l,{x,y})).sort((a,b)=>a.
 // 화염 장벽 너비의 절반. 비스듬한 장벽은 가운데 길에 선 것이라 더 넓음
 const fireWide=z=>SPELLS.firewall.wide*laneK(Math.abs(z.dir.x*z.dir.y)>.1?1:0);
 const inHell=(z,o)=>z.dir?Math.abs(along(z,o))<SPELLS.firewall.half+o.r&&Math.abs((o.x-z.x)*z.dir.y-(o.y-z.y)*z.dir.x)<fireWide(z)+o.r:dist(o,z)<z.r+o.r;
-function ripen({k,side,x,y,blue}){
+function ripen({k,side,x,y,blue,mix}){
  const sp=SPELLS[k];
  if(RITE_TIME[k])castRite(k,side,x,y,sp.r);
  if(k=='raise'){const list=raiseList(x,y);for(const q of list)castRite('risen',side,q.x,q.y,11);raiseGraves(side,list)}
- else if(k=='firewall')S.hells.push({side,x,y,r:sp.r,t:sp.time,every:sp.every,next:sp.every,dmg:sp.dmg*azureDmg(blue),...(blue?{blue:1}:{}),...fireStrip(x,y)});
+ else if(k=='firewall')S.hells.push({side,x,y,r:sp.r,t:sp.time,every:sp.every,next:sp.every,dmg:sp.dmg*azureDmg(blue),...(blue?{blue:1}:{}),mix,...fireStrip(x,y)});
  else if(k=='sanctum')S.sanctums.push({side,x,y,r:sp.r});
  else if(k=='reap')S.hells.push({side,x,y,r:sp.r,t:sp.time,reap:true,got:0});
  else if(k=='fuse')fuseGraves(side,x,y);
- else if(k=='elquines')callElquine(side,x,y);
+ else if(k=='elquines'){callElquine(side,x,y);if(mix)for(const u of S.units)if(!isOrb(u)&&dist(u,{x,y})<sp.r+u.r)fuseHit(side,u,mix)} // 원소 융합: 나오는 순간 둘레의 적
  if(k!='firewall')S.fx.push({spell:true,x,y,r:sp.r,life:SPELL_SHOW,side,line:sp.line,fill:sp.fill});
 }
 // 치유(regen: 범위 안의 아군, recover: 크게 회복하는 1명)와 성역의 회복. 성역이 겹쳐도 한 번만 회복
@@ -142,7 +172,7 @@ function faithStep(dt){
 // 공양 제단: 매 턴 출격이 끝난 뒤, 제단마다 가장 가까운 아군 유닛 1명을 처치 (거리와 길은 상관없음). 강림 의식을 마치면 멈춤
 function altarTurn(side){
  for(const t of S.p[side].towers){if(S.p[side].quests.ritual?.done)return;if(!BUILDINGS[t.kind].offer||!built(t))continue;
-  const u=S.units.filter(u=>u.side==side&&u.hp>0&&!u.phantom&&!(u.iso>0)&&!u.bond&&!UNITS[u.kind].sacred).sort((a,b)=>dist(a,t)-dist(b,t))[0];if(!u)continue;
+  const u=S.units.filter(u=>u.side==side&&u.hp>0&&!u.phantom&&!u.turned&&!(u.iso>0)&&!u.bond&&!UNITS[u.kind].sacred).sort((a,b)=>dist(a,t)-dist(b,t))[0];if(!u)continue;
   const sacHp=u.hp;u.hp=0;u.suicide=true;gainCrimson(side,sacHp*.5);note(u,'공양!','#ff6b6b');offerUp(u,t,dist(u,t)<=450?'altar':'blade');
   questWorthier(side,u);questStep(side,(g,n)=>g.type=='offer'?n+1:n)}
 }
@@ -179,7 +209,7 @@ function hellStep(dt){
    continue;
   }
   z.next-=dt;
-  if(z.next<=1e-6){z.next+=z.every;for(const o of[...S.units,...(z.ice?S.p[1-z.side].towers.filter(t=>t.lane!==null):[])])if(o.side!=z.side&&o.hp>0&&!((z.quake||z.lava||z.blood)&&airUnit(o))&&inHell(z,o)){if(z.lava){const n=z.first||z.dmg;if(o.chill>0){shot(z.from,o,n,true,'fire',z);thaw(o)}else scorch(o,n,!!z.first,'fire',{k:'fire',soft:!z.first});kindle(o,z.side);resent(o,z.from);continue}scorch(o,z.dmg,false,z.ice?'ice':z.dir?'fire':'',z.ice?{k:'frost',soft:true,side:z.side}:z.dir?{k:'fire',soft:true,side:z.side,firm:z.blue}:z.blood?{k:'dark',soft:true,side:z.side}:{k:z.quake?'rock':'fire',side:z.side,quake:!!z.quake},z.blue?{blue:1}:undefined);if(z.ice)chillUp(o);if(z.dir)kindle(o,z.side)}z.first=0}}
+  if(z.next<=1e-6){z.next+=z.every;for(const o of[...S.units,...(z.ice?S.p[1-z.side].towers.filter(t=>t.lane!==null):[])])if(o.side!=z.side&&o.hp>0&&!((z.quake||z.lava||z.blood)&&airUnit(o))&&inHell(z,o)){if(z.lava){const n=z.first||z.dmg;if(o.chill>0){shot(z.from,o,n,true,'fire',z);thaw(o)}else scorch(o,n,!!z.first,'fire',{k:'fire',soft:!z.first});kindle(o,z.side);resent(o,z.from);continue}scorch(o,z.dmg,false,z.ice?'ice':z.dir?'fire':'',z.ice?{k:'frost',soft:true,side:z.side}:z.dir?{k:'fire',soft:true,side:z.side,firm:z.blue}:z.blood?{k:'dark',soft:true,side:z.side}:{k:z.quake?'rock':'fire',side:z.side,quake:!!z.quake},z.blue?{blue:1}:undefined);if(z.ice)chillUp(o);if(z.dir)kindle(o,z.side);if(z.mix)fuseHit(z.side,o,z.mix)}z.first=0}}
  S.hells=S.hells.filter(z=>z.t>1e-6);
 }
 // 종말의 짐승 피바다 장판 판정. ally=true면 아군 언데드·악마 강화, false면 적 지상 유닛 둔화
@@ -301,7 +331,7 @@ function reliquaryStep(dt){
   u.aliveT=(u.aliveT||0)+dt;
   if(u.ate){u.ateAge=(u.ateAge||0)+dt;continue}
   if(u.aliveT<dv.wait-1e-6||stopped(u)||!traitOf(u,'devour'))continue;
-  const prey=S.units.filter(o=>o!==u&&o.side===u.side&&o.hp>0&&o.lane===u.lane&&!o.phantom&&!(o.iso>0)&&!o.cloned&&!o.gated&&!o.revived&&!o.chest&&o.kind!='reliquary'&&!UNITS[o.kind].summon&&!UNITS[o.kind].levy&&tierOf(o.kind,u.side)<=2&&dist(o,u)<=dv.r).sort((a,b)=>dist(a,u)-dist(b,u))[0];
+  const prey=S.units.filter(o=>o!==u&&o.side===u.side&&o.hp>0&&o.lane===u.lane&&!o.phantom&&!(o.iso>0)&&!o.cloned&&!o.gated&&!o.revived&&!o.turned&&!o.chest&&o.kind!='reliquary'&&!UNITS[o.kind].summon&&!UNITS[o.kind].levy&&tierOf(o.kind,u.side)<=2&&dist(o,u)<=dv.r).sort((a,b)=>dist(a,u)-dist(b,u))[0];
   if(!prey)continue;
   offerUp(prey,u,'maw');u.ate=prey.kind;u.ateAge=0;
   prey.hp=0;prey.eaten=true;
@@ -423,7 +453,7 @@ function ossuaryTurn(){
  for(const q of S.graves){
   let best=null,bestD=1e9;
   for(const t of needing){
-   const d=dist(q,t);if(d>rangeOf(t))continue;
+   const d=dist(q,t);if(d>rangeOf(t)||foeSin(t.side,q))continue;
    if(d<bestD-1e-6||Math.abs(d-bestD)<=1e-6&&Math.random()<.5){bestD=d;best=t}
   }
   if(best)owner.set(q,best);
@@ -431,9 +461,9 @@ function ossuaryTurn(){
  for(const t of active){
   const o=BUILDINGS[t.kind].ossuary,hurt=ossuaryHurt(t,healed);if(!hurt.length)continue;
   const per=yieldOf(t,o.heal),mostLost=Math.max(...hurt.map(b=>b.max-b.hp)),need=Math.min(o.cap,Math.ceil(mostLost/per)),r=rangeOf(t);
-  const cands=S.graves.filter(q=>dist(q,t)<=r&&owner.get(q)===t).sort((a,b)=>(COST[a.kind]||40)-(COST[b.kind]||40)||(a.side===t.side?1:0)-(b.side===t.side?1:0)||dist(a,t)-dist(b,t));
+  const cands=S.graves.filter(q=>dist(q,t)<=r&&owner.get(q)===t).sort((a,b)=>(bodyCost(a.kind)||40)-(bodyCost(b.kind)||40)||(a.side===t.side?1:0)-(b.side===t.side?1:0)||dist(a,t)-dist(b,t));
   const used=cands.slice(0,need);if(!used.length)continue;
-  S.graves=S.graves.filter(q=>!used.includes(q));usedGraves(t.side,used.length);
+  spendGraves(used);usedGraves(t.side,used.length);
   for(const q of used)S.fx.push({side:t.side,x:q.x,y:q.y,tx:t.x,ty:t.y,life:.6,col:'#7fd8ff',w:3});
   for(const b of hurt){
    healed.add(b);let total=0;
@@ -450,7 +480,7 @@ function shrinePick(t){
   if(q.side!==t.side||!q.kind||q.fromPlague||UNITS[q.kind].cargo)continue;
   const d=dist(q,t);if(d>r)continue;
   if(S.falls.some(f=>f.side===t.side&&(f.k=='revive'&&dist(f,q)<=MIRACLES.revive.r||f.k=='raise'&&dist(f,q)<=SPELLS.raise.r)))continue;
-  const c=COST[q.kind]||40;
+  const c=bodyCost(q.kind)||40;
   if(c>bestC||c===bestC&&d<bestD){best=q;bestC=c;bestD=d}
  }
  return best;
@@ -463,7 +493,7 @@ function shrineStep(towers,dt){
   if((t.scanT=(t.scanT||0)-dt)>1e-6)continue;
   t.scanT=s.scan;
   const q=shrinePick(t);if(!q)continue;
-  S.graves=S.graves.filter(o=>o!==q);usedGraves(t.side,1);
+  spendGraves([q]);usedGraves(t.side,1);
   t.charge=0;t.scanT=0;
   sortie(t.side,q.kind,q.lane,q.x,q.y);
   const u=S.units.at(-1);if(u){u.hp=Math.max(1,Math.round(u.max*s.hpRate));u.revived=true}
@@ -473,14 +503,14 @@ function shrineStep(towers,dt){
  }
 }
 // 부활할 무덤: 범위 안의 우리 무덤 중 유닛의 가격이 높은 것부터
-const reviveList=(side,x,y)=>gravesIn(x,y,MIRACLES.revive.r).filter(q=>q.side===side&&q.kind&&!UNITS[q.kind].cargo).sort((a,b)=>(COST[b.kind]||40)-(COST[a.kind]||40)).slice(0,MIRACLES.revive.count);
+const reviveList=(side,x,y)=>gravesIn(x,y,MIRACLES.revive.r).filter(q=>q.side===side&&q.kind&&!UNITS[q.kind].cargo).sort((a,b)=>(bodyCost(b.kind)||40)-(bodyCost(a.kind)||40)).slice(0,MIRACLES.revive.count);
 // 불멸을 받을 유닛: 범위 안의 모든 아군 유닛 (관측 구체 제외)
 const undyingList=(side,x,y)=>S.units.filter(u=>u.side===side&&u.hp>0&&!isOrb(u)&&dist(u,{x,y})<MIRACLES.undying.r+u.r);
 // 부활 발동: 기다린 뒤 범위 안의 우리 무덤을 최대 count개까지 되살림
 function finishRevive({side,x,y}){
  const list=reviveList(side,x,y);if(!list.length)return;
- S.graves=S.graves.filter(q=>!list.includes(q));usedGraves(side,list.length);
- for(const q of list){sortie(side,q.kind,q.lane,q.x,q.y);note(q,'부활!','#fff3b0');S.fx.push({beam:'revive',side,x:q.x,y:q.y,life:1.8,full:1.8})}
+ spendGraves(list);usedGraves(side,list.length);
+ for(const q of list){sortie(side,q.kind,q.lane,q.x,q.y);S.units.at(-1).risen=true;note(q,'부활!','#fff3b0');S.fx.push({beam:'revive',side,x:q.x,y:q.y,life:1.8,full:1.8})}
 }
 // 종말의 짐승을 보낼 길 (열려 있는 길 위)
 function beastLane(x,y){const n=[0,1,2].filter(laneOpen).map(l=>near(l,{x,y})).sort((a,b)=>a.d-b.d)[0];return n&&n.d<=MIRACLES.beast.r*laneK(n.l)?n.l:null}

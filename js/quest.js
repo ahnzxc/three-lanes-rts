@@ -289,6 +289,8 @@ function questLone(side,list){
 }
 // ---- 왕국 '주문 돌파' 칙령 헬퍼 ----
 const kingdomBuffed=u=>!!u&&UNITS[u.kind]&&(u.rush>0||u.charge>0||u.whirl>0||(u.shield>0&&!!u.kShield));
+// '원소의 정점'을 완료해 '원소 융합'이 켜져 있는지
+const fusionOn=P=>!!P.quests.apex?.done;
 function spellBreakTrigger(victimSide){
  const P=S.p[victimSide];if(!P||P.nation!=='kingdom')return;
  P.sawSpellCC=true;autoQuest(victimSide);
@@ -310,7 +312,7 @@ function whelpGrow(side){for(const u of S.units)if(u.side===side&&u.kind=='gnawe
 function questMonster(d){for(let side=0;side<2;side++)questStep(side,(g,n)=>g.type=='monster'&&S.units.some(u=>u.side==side&&u.kind==g.kind&&u.hp>0&&dist(u,d)<=g.r)?n+1:n)}
 // 성국 '더 귀한 제물을!' (굶주린 성물함 해금): 배치 칸에서 출격한 유닛을 제단/희생으로 앞서 센 제물보다 비싸게 4번 바치면 완료
 function questWorthier(side,u){
- const P=S.p[side];if(!u||u.phantom||u.gated||u.revived||u.cloned||UNITS[u.kind].summon||UNITS[u.kind].levy)return;
+ const P=S.p[side];if(!u||u.phantom||u.gated||u.revived||u.cloned||u.turned||UNITS[u.kind].summon||UNITS[u.kind].levy)return;
  autoQuest(side);const q=P.quests.worthier;if(!q||q.done)return;
  const c=COST[u.kind]||0;
  if(q.got[0]>0&&c<=(P.offerMax||0))return;

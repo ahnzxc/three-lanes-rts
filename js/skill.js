@@ -25,7 +25,7 @@ function tripped(u){
  return true;
 }
 // 스킬 이펙트를 남김. 모양은 skillfx.js의 SKILL_FX, 숫자는 보이는 시간(초). o의 x, y는 이펙트의 중심(없으면 유닛의 자리), tx, ty는 이어지는 곳
-const FX_TIME={aura:1.2,heal:1.1,self:1,raise:1.3,swords:1,hell:1.1,quake:1,mirror:1,empower:1,seize:1.3,echo:1.2,breath:1,pour:.9,pierce:.8,inferno:1.5,bash:.7,dash:.8,absolve:1.4,devour:1.1,seal:1.6,overheat:1.2,decree:1,ripple:1,radiance:1.2};
+const FX_TIME={aura:1.2,heal:1.1,self:1,raise:1.3,swords:1,hell:1.1,quake:1,mirror:1,empower:1,seize:1.3,breath:1,pour:.9,pierce:.8,inferno:1.5,bash:.7,dash:.8,absolve:1.4,devour:1.1,seal:1.6,overheat:1.2,decree:1,ripple:1,radiance:1.2};
 function castFx(u,skill,o){S.fx.push({id:newId(),skill,side:u.side,x:u.x,y:u.y,life:FX_TIME[skill],full:FX_TIME[skill],...o});return true}
 // 교황의 스킬이 회복시키는 체력(평균). 가진 신앙심이 많을수록 큼
 const absolveHeal=side=>{const{hp,per,most}=UNITS.pope.skill.absolve;return Math.min(most,hp+per*Math.floor(S.p[side].faith/100))};
@@ -46,7 +46,7 @@ const SKILLS={
   return castFx(u,'self',{r:s.r});
  },
  raise(u,s){
-  const q=S.graves.filter(q=>dist(q,u)<=s.r).sort((a,b)=>dist(a,u)-dist(b,u))[0];if(!q||tripped(u))return false;
+  const q=graveFor(u,s.r);if(!q||tripped(u))return false;
   raiseGraves(u.side,[q]);return castFx(u,'raise',{tx:q.x,ty:q.y});
  },
  // 교황: 다치거나 기절, 속박, 빙결에 걸린 아군이 있어야 씀
@@ -58,8 +58,8 @@ const SKILLS={
  },
  // 무덤 기사: 무덤을 삼켜 회복하고 강해짐. 더 강해질 수 없고 다치지도 않았으면 기다림
  devour(u,s){
-  const q=S.graves.filter(q=>dist(q,u)<=s.r).sort((a,b)=>dist(a,u)-dist(b,u))[0];if(!q||(u.rage||0)>=s.most&&u.hp>=u.max-1e-6||tripped(u))return false;
-  S.graves=S.graves.filter(o=>o!==q);usedGraves(u.side,1);u.rage=Math.min(s.most,(u.rage||0)+s.atk);const got=healUnit(u,s.hp*dice());if(got)note(u,'+'+Math.ceil(got),'#8df09a');
+  const q=graveFor(u,s.r);if(!q||!(q.sin>0)&&(u.rage||0)>=s.most&&u.hp>=u.max-1e-6||tripped(u))return false;
+  spendGraves([q]);usedGraves(u.side,1);u.rage=Math.min(s.most,(u.rage||0)+s.atk);const got=healUnit(u,s.hp*dice());if(got)note(u,'+'+Math.ceil(got),'#8df09a');
   return castFx(u,'devour',{tx:q.x,ty:q.y});
  },
  // 고리 파수꾼: 둘레의 지상 적 모두에게 피해와 빙결. 토성의 중첩이 많을수록 강함. 보이는 지상 적이 없으면 기다림
@@ -101,14 +101,14 @@ const SKILLS={
  empower(u,s){if(tripped(u))return false;u.shield=(u.shield||0)+s.shield*shieldMul(u);u.edge=(u.edge||0)+s.crit;return castFx(u,'empower')},
  // 마나 화수분: 진영의 마나를 채움. 마나가 이미 가득하면 에너지가 찬 채로 기다림. 싸우지 않을 때도 바로 씀
  pour(u,s){const P=S.p[u.side];if(!NATIONS[P.nation].mana||P.mana>=manaMax(P)||tripped(u))return false;const[lo,hi]=s.mana,got=gainPool(u.side,lo+rand(hi-lo+1));if(!got)return false;questWell(u.side,got);note(u,'마나 +'+got,'#8fc8ff');return castFx(u,'pour')},
- mirror:makePhantom,seize,echo,bash,overheat,dash,breath:openBreath,pierce,inferno:(u,s,foes,towers)=>inferno(u,s,towers),decree,radiance:openRadiance // openRadiance는 bahamut.js, openBreath는 craft.js, overheat는 siege.js, pierce는 hunt.js
+ mirror:makePhantom,seize,bash,overheat,dash,breath:openBreath,pierce,inferno:(u,s,foes,towers)=>inferno(u,s,towers),decree,radiance:openRadiance // openRadiance는 bahamut.js, openBreath는 craft.js, overheat는 siege.js, pierce는 hunt.js
 };
 // 왕실 보병(군주론 완료 후 출격): 몸 사이 거리 r 안 같은 길의 적 유닛 중 (체력+방어막 < 최대 체력*hpRate)인 적 1명을 즉시 처치하고 체력 heal 회복
 function decree(u,s,foes,towers){
  const ok=o=>o.side!==u.side&&o.lane===u.lane&&o.hp>0&&!!UNITS[o.kind]&&o.kind!='gnawer'&&!o.phantom&&!isOrb(o)&&sees(u,o)&&canHit(u,o)&&!wallBlocked(u,o,towers)&&!(o.miracle>0)&&!(o.iso>0)&&!inGarden(o)&&o.reborn!==1&&gapTo(u,o)<=s.r&&o.hp+(o.shield||0)<o.max*s.hpRate;
  const tg=S.units.filter(ok).sort((a,b)=>b.max-a.max||gapTo(u,a)-gapTo(u,b))[0];if(!tg||tripped(u))return false;
  u.face={x:tg.x,y:tg.y};tg.hp=0;
- if(UNITS[tg.kind]&&!tg.phantom&&!tg.revived&&!tg.cloned&&!tg.gated&&!tg.suicide&&!tg.eaten&&tg.kind!='sixwing'&&!UNITS[tg.kind].sacred&&!tg.wingSaved){
+ if(UNITS[tg.kind]&&!tg.phantom&&!tg.revived&&!tg.cloned&&!tg.turned&&!tg.gated&&!tg.suicide&&!tg.eaten&&tg.kind!='sixwing'&&!UNITS[tg.kind].sacred&&!tg.wingSaved){
   const sw=UNITS.sixwing.sixWings;
   const savior=S.units.filter(w=>w.side===tg.side&&w.kind=='sixwing'&&w.hp>0&&!w.phantom&&traitOf(w,'sixWings')&&(w.wings??sw.count)>0&&gapTo(tg,w)<=sw.r).sort((a,b)=>gapTo(tg,a)-gapTo(tg,b))[0];
   if(savior){savior.wings=(savior.wings??sw.count)-1;tg.hp=Math.max(1,tg.max*sw.hpRate);tg.wingSaved=true;note(tg,'여섯 날개!','#ffe08a');S.fx.push({side:tg.side,x:savior.x,y:savior.y,tx:tg.x,ty:tg.y,life:.65,col:'#ffe08a',w:3})}
@@ -161,12 +161,6 @@ function seize(u){
  P.loan=list[rand(list.length)];P.loanKeep=true;note(u,'이단 심문!','#ff9d6b');
  tell(u.side,`이단심문관이 '${SPELLS[P.loan].name}'의 1회용 주문을 얻었습니다. 이번 라운드가 끝날 때까지 쓸 수 있습니다.`);return castFx(u,'seize');
 }
-// 대마법사: 우리 진영이 마지막으로 쓴 주문을 1회용으로 만듦. 마나는 들지 않지만 과부하는 늘어남(cast). 이미 1회용이 있거나 쓴 주문이 없으면 에너지가 찬 채로 기다림
-function echo(u){
- const P=S.p[u.side],k=P.recent;if(P.loan||!k||spellShut(u.side,k)||tripped(u))return false;
- P.loan=k;P.loanKeep=false;note(u,'주문 메아리!','#ffe08a');
- tell(u.side,`대마법사가 '${nameOf(k,u.side)}'의 1회용 주문을 만들었습니다. 다음 턴이 시작되면 사라집니다.`);return castFx(u,'echo');
-}
 // list에서 체력 비율이 가장 낮은 유닛을 회복
 function mendOne(u,list,hp){
  list=list.filter(o=>o.hp<o.max);if(!list.length||tripped(u))return false;
@@ -179,7 +173,7 @@ const inAura=u=>u.mirAura>0||S.units.some(c=>c.aura>0&&c.side==u.side&&c.hp>0&&d
 function decoyLane(x,y){const n=[0,1,2].filter(laneOpen).map(l=>near(l,{x,y})).sort((a,b)=>a.d-b.d)[0];return n.d<=SPELLS.decoy.r*laneK(n.l)?n.l:null}
 const decoySpot=(side,l,s=110)=>point(l,side?len(l)-s:s);
 function sendDecoys(side,l){
- const{hp,time}=SPELLS.decoy,count=arcane(side)?ARCANA.decoy:SPELLS.decoy.count,plain=u=>{const s=UNITS[u.kind];return u.lane!==null&&!s.star&&!s.sole&&!s.blast&&!s.pack&&!s.levy},all=S.p[side].roster.filter(plain),here=all.filter(u=>u.lane===l),from=(here.length?here:all).map(u=>u.kind);
+ const{hp,time}=SPELLS.decoy,count=arcane(side)?ARCANA.decoy:SPELLS.decoy.count,plain=u=>{const s=UNITS[u.kind];return u.lane!==null&&!s.star&&!s.sole&&!s.blast&&!s.pack&&!s.levy},all=S.p[side].roster.filter(plain),here=all.filter(u=>goesTo(u,l)),from=(here.length?here:all).map(u=>u.kind);
  const kinds=[...Array(count)].map((_,i)=>from.length?from[rand(from.length)]:i%2?'adept':'golem').sort((a,b)=>UNITS[a].range-UNITS[b].range); // 근접이 앞
  kinds.forEach((kind,i)=>{const p=decoySpot(side,l,150-Math.floor(i/2)*30);sortie(side,kind,l,p.x+rand(31)-15,p.y+rand(31)-15);Object.assign(S.units.at(-1),{hp,max:hp,phantom:true,life:time,veil:0})});
 }
@@ -189,14 +183,18 @@ function phantomOf(t,m){
  return Object.assign(S.units.at(-1),{hp:m.hp,max:m.hp,phantom:true,life:m.time,veil:0});
 }
 // 학회의 '비전 연마': 차원문, 공간 이동, 시간 가속, 투명화의 영향을 받은 유닛마다 거울 환술사의 것과 같은 환영을 하나 만듦. 환영과 명왕신은 제외
-function mirage(u){
- if(!arcane(u.side)||u.phantom||u.hp<=0||UNITS[u.kind].star||UNITS[u.kind].dart||UNITS[u.kind].sacred||UNITS[u.kind].anchor)return;
- const p=phantomOf(u,UNITS.mirror.skill.mirror);S.fx.push({side:u.side,x:p.x,y:p.y,r:p.r+14,life:.6,line:'#d9c8ff',fill:'#b48cff66'});
+const canMirage=u=>!u.phantom&&!u.turned&&u.hp>0&&!isOrb(u)&&!UNITS[u.kind].star&&!UNITS[u.kind].dart&&!UNITS[u.kind].sacred&&!UNITS[u.kind].anchor;
+function mirageOf(u,m){const p=phantomOf(u,m);S.fx.push({side:u.side,x:p.x,y:p.y,r:p.r+14,life:.6,line:'#d9c8ff',fill:'#b48cff66'})}
+function mirage(u){if(arcane(u.side)&&canMirage(u))mirageOf(u,UNITS.mirror.skill.mirror)}
+// '원소 융합'(직전 속성이 비전): 주문을 쓴 곳에서 가장 가까운 아군 1명의 환영을 잠깐 만듦. 아군이 없으면 생략. 거리 제한은 없음
+function fuseMirage(side,x,y){
+ const at={x,y},u=S.units.filter(u=>u.side===side&&canMirage(u)).sort((a,b)=>dist(a,at)-dist(b,at))[0];
+ if(u)mirageOf(u,{hp:UNITS.mirror.skill.mirror.hp,time:APEX.mirageSec});
 }
 // 거울 세계: 고른 길의 아군 유닛마다 바로 옆에 공격하는 환영을 1기씩 만듦 (최대 20기, 비싼 유닛부터)
 function castMirrorWorld(side,l){
  const sp=SPELLS.mirrorworld;
- const eligible=S.units.filter(u=>u.side===side&&u.lane===l&&u.hp>0&&!u.phantom&&!UNITS[u.kind].star&&!isOrb(u)&&!UNITS[u.kind].dart&&!UNITS[u.kind].sacred&&!UNITS[u.kind].anchor).sort((a,b)=>(COST[b.kind]||0)-(COST[a.kind]||0)).slice(0,sp.max);
+ const eligible=S.units.filter(u=>u.side===side&&u.lane===l&&u.hp>0&&!u.phantom&&!u.turned&&!UNITS[u.kind].star&&!isOrb(u)&&!UNITS[u.kind].dart&&!UNITS[u.kind].sacred&&!UNITS[u.kind].anchor).sort((a,b)=>bodyCost(b.kind)-bodyCost(a.kind)).slice(0,sp.max);
  if(!eligible.length)return false;
  for(const src of eligible){
   const hp=Math.max(1,Math.round(src.max*sp.hpRate));
@@ -219,7 +217,7 @@ function mirageBurst(){
 // 거울 환술사: 가까운 아군부터 환영을 만듦. '비전 연마'를 완료하면 쓸 때마다 ARCANA.twin의 확률로 1기 대신 2기를 만들고, 아군이 모자라면 같은 아군의 환영을 더 만듦. 공격하지 않고, 시간이 지나면 사라짐. 명왕신은 고르지 않음
 function makePhantom(u,m){
  if(!engaged(u,m.r))return false;
- const list=S.units.filter(o=>o!==u&&o.side==u.side&&o.hp>0&&!o.phantom&&!UNITS[o.kind].star&&!UNITS[o.kind].dart&&!UNITS[o.kind].sacred&&!UNITS[o.kind].anchor&&dist(o,u)<=m.r).sort((a,b)=>dist(a,u)-dist(b,u));if(!list.length||tripped(u))return false;
+ const list=S.units.filter(o=>o!==u&&o.side==u.side&&o.hp>0&&!o.phantom&&!o.turned&&!UNITS[o.kind].star&&!UNITS[o.kind].dart&&!UNITS[o.kind].sacred&&!UNITS[o.kind].anchor&&dist(o,u)<=m.r).sort((a,b)=>dist(a,u)-dist(b,u));if(!list.length||tripped(u))return false;
  for(let i=0,n=arcane(u.side)&&Math.random()<ARCANA.twin?2:1;i<n;i++){const p=phantomOf(list[i%list.length],m);castFx(u,'mirror',{tx:p.x,ty:p.y})}
  return true;
 }

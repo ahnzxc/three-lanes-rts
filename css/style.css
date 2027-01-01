@@ -2,7 +2,7 @@
 /* 휴대폰: 버튼이나 유닛을 여러 번 눌러도 페이지가 커지지 않게 함 (확대는 지도만, input.js) */
 html,body{touch-action:pan-x pan-y;overscroll-behavior:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body,button{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-button,#shop,#info,#quests,#foeBook,#vows,#nation,#over,#unit{touch-action:pan-x pan-y}
+button,#shop,#info,#codex,.cxlist,#quests,#foeBook,#vows,#nation,#over,#unit{touch-action:pan-x pan-y}
 body{background:#14181f;color:#e8ecf2;font:14px/1.4 system-ui,sans-serif;display:flex;justify-content:center;user-select:none;-webkit-user-select:none}
 #app{width:min(100vw,600px);padding:6px}
 #top{display:flex;justify-content:space-between;font-weight:700}
@@ -76,6 +76,38 @@ button.on{border-color:#f2c14e}
 .quest .need{color:#ff9d9d}
 .more{padding:1px 0;border:0;background:none;color:#8fd0ff;font-size:12px;text-decoration:underline;text-underline-offset:3px}
 .more:hover{color:#fff}
+.qtabs .cxopen{flex:0 0 26px;display:grid;place-items:center;padding:0;color:#f2c14e}
+.qtabs .cxopen svg{width:16px;height:16px}
+.qtabs .cxopen:hover{border-color:#f2c14e;color:#ffe08a}
+/* 퀘스트 도감 (codex.js) */
+#codex{position:fixed;inset:0;z-index:9;display:grid;place-items:center;padding:12px;background:#0b0e1480;word-break:keep-all}
+#codex[hidden]{display:none}
+.cxbox{display:flex;flex-direction:column;width:min(900px,100%);height:min(720px,calc(100vh - 24px));height:min(720px,calc(100dvh - 24px));border:2px solid #f2c14e;border-radius:12px;background:#0d1016f7;box-shadow:0 8px 30px #000a;font-size:13px;line-height:1.45;overflow:hidden}
+.cxtop{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid #2b323e}
+.cxtop>b{font-size:17px}
+.cxtop [data-shut]{margin-left:auto;padding:2px 9px}
+.cxtabs{display:flex;gap:5px}
+.cxtabs button{padding:4px 12px;border-color:#3a4352;font-size:13px;font-weight:700;color:#aab4c3;white-space:nowrap}
+.cxtabs button.on{border-color:#f2c14e;color:#fff}
+.cxlist{flex:1;min-height:0;overflow-y:auto;padding:4px 12px 14px;outline:none}
+.cxlist h3{margin:12px 0 6px;font-size:14px;color:#f2c14e}
+.cxlist h3+p{margin:-2px 0 6px;color:#aab4c3}
+.cxgrid{columns:2;column-gap:10px}
+.cline{break-inside:avoid;padding-bottom:10px}
+.cq{padding:8px 10px;border:1px solid #2f3848;border-radius:9px;background:#171d28}
+.cq.chain{margin:5px 0 0 16px;border-left:3px solid #f2c14e}
+.cqh{display:flex;align-items:center;gap:7px;margin-bottom:4px}
+.cqh svg{flex:0 0 26px;width:26px;height:26px}
+.cqh b{font-size:15px;line-height:1.25}
+.cqh small{padding:0 6px;border-radius:5px;background:#3a3220;color:#f2c14e;font-size:11px;white-space:nowrap}
+.cq dl{display:grid;grid-template-columns:auto 1fr;gap:2px 8px}
+.cq dt{color:#8fd0ff;font-weight:700;white-space:nowrap}
+.cq dd{min-width:0;margin:0}
+.cq .goals li{padding:0}
+.cq .prize{color:#8df09a}
+.cq .need{color:#ff9d9d}
+.cq summary{width:max-content;margin-top:3px;color:#8fd0ff;font-size:12px;cursor:pointer}
+@media (max-width:640px){.cxgrid{columns:1}.cxtop>b{order:-2}.cxtop [data-shut]{order:-1}.cxtabs{flex:1 0 100%}.cxtabs button{flex:1;padding:5px 0}}
 /* '자세히' 창 */
 #info{position:fixed;z-index:12;width:min(330px,calc(100vw - 16px));max-height:min(460px,calc(100vh - 16px));overflow-y:auto;padding:12px 14px;border:2px solid #8fd0ff;border-radius:12px;background:#0d1016f7;box-shadow:0 8px 30px #000a;font-size:13px;line-height:1.5;word-break:keep-all}
 #info[hidden]{display:none}
@@ -164,6 +196,7 @@ button.down .tip,.tier .down .tip,#tray .down .tip{bottom:auto;top:calc(100% + 6
 #tray .left.none{color:#ff7b7b}
 #tray svg.azure{position:absolute;left:1px;bottom:1px;width:13px;height:13px;margin:0;filter:drop-shadow(0 0 2px #000)}
 #tray .mp.over{color:#ff9d5c}
+#tray .mp.fuse{color:#8df09a}
 /* 세력의 고유 자원(신앙심, 마나, 금기 죄악): 대기 칸 바로 위 */ #pool{display:flex;flex-direction:column;gap:4px;margin-top:6px;padding:3px 12px 3px 8px;border:2px solid #3d7ee0;border-radius:10px;background:linear-gradient(90deg,#1c3a6e,#1d222b)}
 #pool:empty{display:none} #pool .prow{display:flex;align-items:center;gap:10px;width:100%} #pool.faith{border-color:#c9a03a;background:linear-gradient(90deg,#5a4517,#1d222b)} #pool.ready{box-shadow:0 0 12px #f2c14e} #pool.sin{border-color:#6e1028;background:linear-gradient(90deg,#090309,#1c0814 55%,#140b12)} #pool.sin.cready{border-color:#e01e48;box-shadow:0 0 16px #c81038aa,inset 0 0 12px #5a061c} #pool svg{flex:0 0 38px;width:38px;height:38px} #pool .what{font-weight:700;color:#fff} #pool.sin .what{color:#f5cad4} #pool .amount{min-width:92px;font-size:26px;font-weight:800;line-height:1;color:#8fd0ff;white-space:nowrap} #pool.faith .amount{color:#ffe08a} #pool.sin .amount{color:#ff4a68;text-shadow:0 0 8px #7a0a24} #pool.sin.cready .amount{color:#ff8fa3;text-shadow:0 0 10px #ff2448} #pool .amount small{font-size:14px;color:#aab4c3} #pool .side{flex:1;min-width:0;font-size:12px;line-height:1.3;color:#d3dae5} #pool .gauge{height:9px;margin-bottom:3px;border-radius:5px;background:#0d1016;overflow:hidden} #pool.sin .gauge{background:#060208;border:1px solid #3a0b1a} #pool .gauge i{display:block;height:100%;background:#4da3ff} #pool.faith .gauge i{background:#f2c14e} #pool.sin .gauge i{background:linear-gradient(90deg,#2a0514,#8e0d2c 55%,#e82048)} #miracles button.forbid{border-color:#7a102a;background:linear-gradient(180deg,#1a0610,#0b0309)} #miracles button.forbid[aria-disabled=false]{border-color:#e01e48;box-shadow:0 0 12px #d81840aa} #app:has(#pool:not(:empty)) #view{width:min(100%,max(340px,calc(100vh - 444px)))}
 #msg{color:#aab4c3;font-size:13px;margin-top:6px;min-height:36px}
@@ -190,6 +223,9 @@ button.down .tip,.tier .down .tip,#tray .down .tip{bottom:auto;top:calc(100% + 6
 #plan[hidden]{display:none}
 #plan button{padding:7px 11px;border:2px solid #0d1016;font-size:13px;font-weight:700;box-shadow:0 2px 8px #0009;touch-action:pan-x pan-y}
 #plan [data-build]{background:#3f9d55;color:#fff}
+#ruins button{position:absolute;transform:translateX(-50%);padding:4px 9px;border:2px solid #0d1016;background:#a8642a;color:#fff;font-size:12px;font-weight:700;white-space:nowrap;box-shadow:0 2px 8px #0009;touch-action:pan-x pan-y}
+#ruins b{color:#ffe08a}
+#ruins [aria-disabled=true]{background:#3a3f49;color:#c3cad6}
 #plan [data-undo]{background:#2b323e;color:#ffd0c8}
 #foeBox{position:absolute;right:6px;bottom:6px;z-index:1;width:190px;display:flex;flex-direction:column-reverse;align-items:flex-end;gap:5px;font-size:12px;pointer-events:none}
 #foeBtn{padding:4px 10px;border-color:#a8474a;background:#14181fe6;font-size:inherit;font-weight:700;pointer-events:auto}
@@ -532,6 +568,9 @@ button.down .tip,.tier .down .tip,#tray .down .tip{bottom:auto;top:calc(100% + 6
 #unit .gauge span{position:absolute;inset:0;text-align:center;font-size:10px;font-weight:700;line-height:13px;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000}
 #unit .nums,#unit .fxs{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:3px 8px;color:#aab4c3}
 #unit .nums:empty,#unit .fxs:empty{display:none}
+#unit .types{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:3px}
+#unit .types:empty{display:none}
+#unit .types span{padding:0 6px;border:1px solid #5b7fb0;border-radius:5px;background:#1a2a42;color:#bcd6ff;font-weight:700}
 #unit .nums b{color:#fff}
 #unit .nums .up{color:#8df09a}
 #unit .nums .down{color:#ff9d96}

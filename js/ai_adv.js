@@ -404,7 +404,7 @@ function aiAdvApplyPolicy(adv) {
   aiAdvMarket(pol.marketAggro);
   // 목표 라인 비율에 따라 대기 중인 일반 유닛 재배치 (2R 미만 바텀 진입 차단)
   const all = P.roster.reduce((n, u) => n + worth(u.kind), 0) || 1;
-  const movable = u => !UNITS[u.kind].cargo && !UNITS[u.kind].tend && !UNITS[u.kind].levy && !UNITS[u.kind].sacred;
+  const movable = u => !UNITS[u.kind].cargo && !UNITS[u.kind].tend && !UNITS[u.kind].levy && !UNITS[u.kind].sacred && !UNITS[u.kind].trio && u.kind !== 'apostate';
   if (pol.top > 0) {
     for (const u of P.roster) {
       if (aiForce(0) / all >= pol.top) break;
@@ -417,6 +417,7 @@ function aiAdvApplyPolicy(adv) {
       if (u.lane === 1 && movable(u)) aiPlace(u, LOW.lane);
     }
   }
+  aiPenance();
 }
 function aiAdvShop() {
   const adv = aiAdvGet();

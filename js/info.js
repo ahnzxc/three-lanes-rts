@@ -14,8 +14,8 @@ function statsOf(k){
  if(o){
   const ven=k=='icespire'&&starDone(0);
   add('체력',o.hp+(ven?o.star.hp:0));if(u&&u.blast)add('자폭 피해',o.atk);
-  else if(o.atk&&!o.pool&&!o.cycle)add('공격력',ven?o.star.atk:o.atk);
-  if(o.cd&&(o.atk||o.cycle)&&!o.blast)add('공격 간격',sec(o.cd));
+  else if(o.atk&&!o.pool)add('공격력',ven?o.star.atk:o.atk);
+  if(o.cd&&o.atk&&!o.blast)add('공격 간격',sec(o.cd));
   if(b&&b.bomb){add('공격력',b.bomb.dmg);add('공격 간격',sec(b.bomb.every))}
   if(u?.jest){add('감지 범위',u.jest.r);add('재사용 대기',sec(u.jest.rest))}
   else if(b||u.range>=30)add(b&&(b.knell||b.avenge||b.wake||b.shove)?'범위':'사거리',b?.bomb?b.bomb.r:o.range);if(u?.grown)add('지금 추가 체력',Math.floor(S.p[0].grown*u.grown));if(u?.zeal||b?.flock)add('지금 영혼의 추가 체력',Math.floor(S.p[0].grace*UNITS.crusader.zeal))}

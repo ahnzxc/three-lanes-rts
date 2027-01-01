@@ -140,15 +140,6 @@ const SKILL_FX={
    g.strokeStyle='#a0502e';g.lineWidth=Math.max(.8,1.2*s);g.beginPath();for(let i=0;i<3;i++){const y=p.y-h*.35+i*h*.4;g.moveTo(p.x+d*w*.2,y);g.lineTo(p.x+d*w*.8,y-h*.1)}g.stroke()}
   const t=clamp01((k-.5)/.3);if(t>0){glow(p,30*t,'255,90,50',.8);crossMark(p,26*(1.6-.6*easeOut(t)),'#d62f2f')}
  },
- // 대마법사: 서리, 화염, 번개의 세 구슬이 돌며 모여들어, 머리 위에 빛나는 두루마리가 펼쳐짐
- echo(f,k){
-  const o=easeOut(k*3),p=up(f.x,f.y,62),s=fxPx,near=1-easeOut(k/.55);fade((1-k)*2.4);
-  ring(f.x,f.y,42*o,'#ffe08a','#7a5fd044');sigil(f.x,f.y,42*o,6,2,k*2.5,'#ffe08a',2);sigil(f.x,f.y,42*o,3,1,-k*3,'#d9c8ff',1.6);pillar(f.x,f.y,12,85*o,'200,170,255',.55);
-  if(near>.02)['143,227,255','255,122,46','255,224,138'].forEach((c,i)=>{const a=i*2.094+k*11,d=46*near*s;for(let j=0;j<4;j++){const b=a-j*.22;glow({x:p.x+Math.cos(b)*d,y:p.y+Math.sin(b)*d*.6},(13-j*2.5),c,1-j*.22)}});
-  const t=easeOut((k-.4)/.25);if(t>0){glow(p,46*t,'255,235,170',.85);const w=19*t*s,h=13*s;path([{x:p.x-w,y:p.y-h},{x:p.x+w,y:p.y-h},{x:p.x+w,y:p.y+h},{x:p.x-w,y:p.y+h}],'#fff6dc','#7a5fd0',2.2);
-   for(const d of[-1,1])path([{x:p.x+d*w-3*s,y:p.y-h*1.25},{x:p.x+d*w+3*s,y:p.y-h*1.25},{x:p.x+d*w+3*s,y:p.y+h*1.25},{x:p.x+d*w-3*s,y:p.y+h*1.25}],'#ffd65a','#7a5fd0',1.6);
-   if(t>.6){dot(p,5.5,'#7a5fd0');dot(p,2.8,'#ffe08a')}}
- },
  // 명장: 달궈진 망치 자국이 땅에 찍히고 불똥이 튀며, 불을 뿜을 쪽으로 열기가 번짐 (불길은 flamefx.js의 drawBreath)
  breath(f,k){
   const o=easeOut(k*3),p=up(f.x,f.y,30),s=fxPx,a=Math.atan2(f.ty-f.y,f.tx-f.x);fade((1-k)*2);

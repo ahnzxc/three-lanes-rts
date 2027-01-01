@@ -10,7 +10,7 @@ function boardNo(side,u,w){
  if(locked())return'마지막 턴에는 더 출격하지 않으므로 태울 수 없습니다.';
  if(S.over||S.waiting||!P.roster.includes(u)||!P.roster.includes(w)||!UNITS[w.kind].cargo||w.lane===null)return'지금은 태울 수 없습니다.';
  if(!canRide(u.kind))return josa(nameOf(u.kind,side),'은','는')+' 마차에 탈 수 없습니다.';
- return u.ride!==w.id&&ridersOf(P,w).length>=most?'마차가 가득 찼습니다. '+most+'명까지 탈 수 있습니다.':'';
+ return u.ride!==w.id&&ridersOf(P,w).length>=most?'마차가 가득 찼습니다. '+most+'명까지 탈 수 있습니다.':laneNo(side,u,w.lane);
 }
 function board(side,u,w){if(boardNo(side,u,w))return false;Object.assign(u,{ride:w.id,lane:w.lane,x:w.x,y:w.y});return true}
 // 마차를 옮기면 탄 유닛도 따라감

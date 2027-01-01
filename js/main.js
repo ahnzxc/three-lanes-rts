@@ -14,7 +14,7 @@ function loop(now){
  try{
   keyPan(advance(now));
   if(!VW)resize();
-  if(VW){wakeFrame(draw);drawMini();planUi()} // 크기가 0인 캔버스를 그리면 오류로 루프가 멈추므로 건너뜀
+  if(VW){wakeFrame(draw);drawMini();planUi();ruinUi()} // 크기가 0인 캔버스를 그리면 오류로 루프가 멈추므로 건너뜀
   ui();learnUi();
  }catch(e){
   console.error(e);

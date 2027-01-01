@@ -80,7 +80,7 @@ function aiSet(k,lane,at){
   const o=onLane(l,point(l,s)),d=(off+Math.sign(off)*laneMore(l))*side;if(placeTower(t,toSide(1,{x:o.x-o.dir.y*d,y:o.y+o.dir.x*d})))return true}
  if(randomTower(t))return true;sell(1,t);return false;
 }
-function aiSend(k,lane=1){if(!buy(1,k))return false;const u=S.p[1].roster.at(-1);if(UNITS[k]){if(lane===1)musterMid(1,u);if(u.lane===null)aiPlace(u,lane)}return true}
+function aiSend(k,lane=1){if(!aiHolds(k)||!buy(1,k))return false;const u=S.p[1].roster.at(-1);if(UNITS[k]){if(lane===1)musterMid(1,u);if(u.lane===null)aiPlace(u,lane)}return true}
 // 총동원령 등으로 받아 대기 칸에 있는 유닛을 가운데 길에 배치
 function aiLevy(){for(const u of S.p[1].roster.filter(u=>u.lane===null)){musterMid(1,u);if(u.lane===null)aiPlace(u,1)}}
 // 학회: 무료로 받을 주문이 살 주문(list)에 들어 있는 연구를 골라 그만큼 골드를 아낌
@@ -203,10 +203,10 @@ function aiShift(u,lane){if(lane===1){musterMid(1,u);if(u.lane!==1)aiPlace(u,1)}
 // 다른 길로 오는 적을 막을 만큼만 옮기고, 필요 없어지면 다시 모음. cover: 본 적의 가치에 곱함, most: 옮기는 병력의 최대 비율, back: 가운데에서 본 적의 가치가 이만큼이면 가운데로 돌아옴
 const AI_COVER={from:120,cover:.9,most:.6,back:300,raid:.3}; // raid: 드래곤을 노릴 때 아랫길로 보내는 비율
 function aiCover(){
- const P=S.p[1],M=S.mind,X=AI_COVER,all=P.roster.reduce((n,u)=>n+worth(u.kind),0),free=u=>!soleOut(1,u.kind);
+ const P=S.p[1],M=S.mind,X=AI_COVER,all=P.roster.reduce((n,u)=>n+worth(u.kind),0),free=u=>!soleOut(1,u.kind)&&!UNITS[u.kind].trio,held=l=>P.roster.reduce((n,u)=>n+(UNITS[u.kind].trio&&goesTo(u,l)?bodyWorth(u.kind):0),0); // held: 그 길로 나가는 헤카테의 몫
  if(M.lane!==1&&aiThreat(1)>=X.back)M.lane=M.main=1; // 옆길로 가다가도 가운데로 큰 병력이 오면 돌아옴
  for(const l of openLanes()){
-  if(l===M.lane)continue;const t=aiThreat(l);let need=!buildable(l)?M.raid&&lowPrize()?all*X.raid:0:t<X.from?0:Math.min(t*X.cover,all*X.most); // 아랫길의 적은 본부까지 오지 못하므로 막지 않음
+  if(l===M.lane)continue;const t=aiThreat(l);let need=!buildable(l)?M.raid&&lowPrize()?all*X.raid:0:t<X.from?0:Math.min(t*X.cover,all*X.most);if(need>0)need=Math.max(0,need-held(l)); // 아랫길의 적은 본부까지 오지 못하므로 막지 않음
   for(const u of P.roster.filter(u=>u.lane===l&&free(u))){if(need>0)need-=worth(u.kind);else aiShift(u,M.lane)}
   for(const u of P.roster.filter(u=>u.lane===M.lane&&free(u))){if(need<=0)break;need-=worth(u.kind);aiShift(u,l)}}
 }

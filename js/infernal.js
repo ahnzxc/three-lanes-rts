@@ -10,7 +10,7 @@ const offerUp=(o,t,how,wait=0)=>castRite('offered',o.side,o.x,o.y,o.r||22,0,{kin
 function bloodTurn(side,before){
  for(const t of S.p[side].towers){
   const r=BUILDINGS[t.kind].rite;if(!r||!built(t)||t.rite>0||t.kin)continue;
-  const list=S.units.slice(before).filter(u=>u.side===side&&u.lane===t.lane&&u.hp>0&&!u.phantom&&!u.bond&&!UNITS[u.kind].sacred);if(!list.length)continue;
+  const list=S.units.slice(before).filter(u=>u.side===side&&u.lane===t.lane&&u.hp>0&&!u.phantom&&!u.turned&&!u.bond&&!UNITS[u.kind].sacred);if(!list.length)continue;
   let sum=0,life=0;list.forEach((u,i)=>{sum+=u.max;life+=u.hp;offerUp(u,t,'blood',Math.min(.3,i*.3/Math.max(4,list.length)));u.hp=0;u.suicide=true;note(u,'제물','#ff4a5a')});
   t.sum=sum;t.rite=r.wait;gainCrimson(side,life*.5);usedGraves(side,list.length); // 금기된 타락: 1기를 무덤 1개로 세고, 공양 제단처럼 바친 체력의 절반이 죄악
   castRite('bloodrite',side,t.x,t.y,70,0);note(t,`제물 ${list.length}기!`,'#ff4a5a');
@@ -62,7 +62,7 @@ function infernalStep(towers,dt){
  horrorStep(towers,dt);
 }
 // ---- 저주 : 부정한 흉물 ----
-const canDefile=u=>{const s=UNITS[u.kind];return!u.phantom&&!u.chest&&!u.bond&&!(u.hush>0)&&!(u.defile>0)&&!s.sacred&&!s.cargo&&!s.cart&&!s.tribute&&!s.star&&!s.dart&&!s.span&&s.hp>0};
+const canDefile=u=>{const s=UNITS[u.kind];return!u.phantom&&!u.turned&&!u.chest&&!u.bond&&!(u.hush>0)&&!(u.defile>0)&&!s.sacred&&!s.cargo&&!s.cart&&!s.tribute&&!s.star&&!s.dart&&!s.span&&s.hp>0};
 function defileUnit(u,dt){
  const stop=why=>{u.defile=0;tell(u.side,`저주받은 ${josa(nameOf(u.kind,u.side),'이','가')} ${why} 부정한 흉물이 되지 못했습니다.`);S.fx.push({side:u.side,x:u.x,y:u.y,text:'저주 실패',col:'#c3ccd8',life:1})};
  if(u.hp<=0){stop('쓰러져');return}if(u.hush>0){stop('침묵에 걸려');return}if(u.iso>0)return;
@@ -109,7 +109,7 @@ const fuseStats=n=>{const s=UNITS.bonegolem;return{hp:s.hp+s.grow.hp*n,atk:Math.
 function fuseGraves(side,x,y){
  const list=fuseList(side,x,y),n=list.length;
  if(!n){tell(side,'범위 안에 우리 무덤이 없어 융합에 실패했습니다.');S.fx.push({side,x,y,text:'융합 실패',col:'#c3ccd8',life:1.2});return}
- S.graves=S.graves.filter(q=>!list.includes(q));usedGraves(side,n);for(const q of list)castRite('fusesoul',side,q.x,q.y,11,0,{tx:x,ty:y});
+ spendGraves(list);usedGraves(side,n);for(const q of list)castRite('fusesoul',side,q.x,q.y,11,0,{tx:x,ty:y});
  const l=[0,1,2].map(l=>near(l,{x,y})).sort((a,b)=>a.d-b.d)[0].l;sortie(side,'bonegolem',l,x,y);
  const u=S.units.at(-1),f=fuseStats(n);u.max=u.hp=f.hp*u.max/UNITS.bonegolem.hp;u.rage=f.atk-UNITS.bonegolem.atk;u.bones=n;
  castRite('golemrise',side,x,y,70,u.id);tell(side,`무덤 ${n}기로 해골 골렘을 만들었습니다. 체력 ${Math.round(u.max).toLocaleString()}, 공격력 ${f.atk}.`);
