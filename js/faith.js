@@ -111,8 +111,8 @@ function cursed(side,k,x,y){
  return list.filter(t=>t.hp>0&&!(t.iso>0)&&dist(t,at)<sp.r+t.r&&seenBy(eye,t)&&!nulled(side,t)).sort((a,b)=>dist(a,at)-dist(b,at))[0]||null;
 }
 // 성국 주문과 마나탄의 이펙트를 남김. 모양과 소리는 ritefx.js, 숫자는 보이는 시간(초. 배속과 관계없이 같음). on: 따라다닐 유닛의 id
-const RITE_TIME={devoted:1.8,drop:.7,absolved:1.1,vowed:1.8,tolled:2,renewed:1,censed:1.9,stigma:1,branded:.9,sealed:1.6,elquines:2,elquineEnd:1.5,quelled:1.2,offered:2.4,bloodpull:1.1,abszero:1.8,isolate:1.7,salamander:1.5,salamanderUp:1.7,fault:1.5,faultUp:1.5,faultOut:1.3,iceform:1.5,icewallEnd:1,encase:1.4,encaseEnd:1,distort:1.1,distorted:1.1,studied:1.6,swallow:1.5,aegis:1.6,taunt:1.2,fortress:1.5,demolish:1.4,truce:1.6,heir:1.4,wasteland:1.6,convert:1.8,talion:1.4,deathless:1.6,mirrorworld:1.6,midas:1.5,singularity:1.6,bless:1.4,curse:1.5,heal:1.9,recover:1.8,ascend:1.9,soul:2,sanctum:2,banish:1.6,banished:1.5,nullify:1.8,raise:1.6,risen:1.7,wither:1.8,rot:1.8,sacrifice:2,reap:1.7,reaped:1.1,beastWound:1.4,beastReborn:1.6,dream:2.3,purge:1.5,purged:1.5,shield:1.5,shielded:1.7,charge:1.4,charged:1.2,boltHit:.8,brandPop:.8,netShot:.8,netted:1.2,oil:1.3,plague:1.6,plagued:1.3,plaguePop:.9,decoy:1.5,stargaze:1.4,stargazed:2,vanish:1.4,vanished:1.1,bell:1.7,avenge:.55,unseal:2.2,awaken:1.3,reseal:1.5,hush:1.5,judgment:1.9,freed:1.2,relic:1.4,pulse:.9,boltArc:.45,chain:.9,chainArc:.95};
-function castRite(rite,side,x,y,r,on,more){const full=RITE_TIME[rite]*(S.pvp?1:speed||1);S.fx.push({id:newId(),rite,side,x,y,r,life:full,full,...(on?{on}:{}),...more})}
+const RITE_TIME={mocked:1.1,devoted:1.8,drop:.7,absolved:1.1,vowed:1.8,tolled:2,renewed:1,censed:1.9,stigma:1,branded:.9,sealed:1.6,elquines:2,elquineEnd:1.5,quelled:1.2,offered:2.4,bloodpull:1.1,abszero:1.8,isolate:1.7,salamander:1.5,salamanderUp:1.7,fault:1.5,faultUp:1.5,faultOut:1.3,iceform:1.5,icewallEnd:1,encase:1.4,encaseEnd:1,distort:1.1,distorted:1.1,studied:1.6,swallow:1.5,aegis:1.6,taunt:1.2,fortress:1.5,demolish:1.4,truce:1.6,heir:1.4,wasteland:1.6,convert:1.8,talion:1.4,deathless:1.6,mirrorworld:1.6,midas:1.5,singularity:1.6,bless:1.4,curse:1.5,heal:1.9,recover:1.8,ascend:1.9,soul:2,sanctum:2,banish:1.6,banished:1.5,nullify:1.8,raise:1.6,risen:1.7,wither:1.8,rot:1.8,sacrifice:2,reap:1.7,reaped:1.1,beastWound:1.4,beastReborn:1.6,dream:2.3,purge:1.5,purged:1.5,shield:1.5,shielded:1.7,charge:1.4,charged:1.2,boltHit:.8,brandPop:.8,netShot:.8,netted:1.2,oil:1.3,plague:1.6,plagued:1.3,plaguePop:.9,decoy:1.5,stargaze:1.4,stargazed:2,vanish:1.4,vanished:1.1,bell:1.7,avenge:.55,unseal:2.2,awaken:1.3,reseal:1.5,hush:1.5,judgment:1.9,freed:1.2,relic:1.4,pulse:.9,boltArc:.45,chain:.9,chainArc:.95};
+function castRite(rite,side,x,y,r,on,more){const full=RITE_TIME[rite]*flowRate();S.fx.push({id:newId(),rite,side,x,y,r,life:full,full,...(on?{on}:{}),...more})}
 // 축복과 저주가 쓴 뒤 시간이 지나 효과를 냄
 // 화염 장벽이 가로지르는 길의 방향. S.hells에 dir이 있으면 원이 아니라 길을 가로지르는 네모 범위
 const fireStrip=(x,y)=>({dir:onLane([0,1,2].map(l=>near(l,{x,y})).sort((a,b)=>a.d-b.d)[0].l,{x,y}).dir});
@@ -148,7 +148,7 @@ function altarTurn(side){
 }
 // 대천사와 타천사의 스킬: 보고 있는 방향의 범위 안에 적 유닛이 없으면 쓰지 않고 에너지가 찬 채로 기다림(false)
 function ahead(u){const f=u.face||S.p[1-u.side].base,d=dist(u,f)||1;return{x:(f.x-u.x)/d,y:(f.y-u.y)/d}}
-const skillDmg=(u,n)=>n*bloodOf(u)*(u.cowed>0?TROVE.cards.dFear.weak:1)*(u.wither>0?SPELLS.wither.weak:1);
+const skillDmg=(u,n)=>n*(u.power??1)*bloodOf(u)*(u.cowed>0?TROVE.cards.dFear.weak:1)*(u.wither>0?SPELLS.wither.weak:1);
 function dropSwords(u,{len:L,half,n,dmg}){
  const d=ahead(u),list=S.units.filter(o=>{const x=o.x-u.x,y=o.y-u.y,a=x*d.x+y*d.y;return o.side!=u.side&&o.hp>0&&!immune(o)&&a>=0&&a<=L+o.r&&Math.abs(x*d.y-y*d.x)<=half+o.r});
  if(!list.some(o=>!(o.veil>0))||tripped(u))return false;
@@ -502,7 +502,7 @@ function useMiracle(side,k,x=0,y=0){
   sortie(side,'beast',l,spot.x,spot.y);const b=S.units.at(-1);
   P.crimson=0;P.base.hp-=m.toll;note(P.base,'-'+m.toll,'#ff4a5a');note(b,'종말의 짐승 강림!','#ff4a5a');
   at={x:spot.x,y:spot.y,r:95};
-  const life=MIRACLE_SHOW*(S.pvp?1:speed||1);S.fx.push({id:newId(),miracle:k,side,...at,life,full:life});return true;
+  const life=MIRACLE_SHOW*flowRate();S.fx.push({id:newId(),miracle:k,side,...at,life,full:life});return true;
  }
  if(k=='genesis'){const b=P.base;P.genesis=m.delay;note(b,m.name+'!','#fff3b0');at={x:b.x,y:b.y,r:b.r+60}}
  else if(k=='undying'){
@@ -514,7 +514,7 @@ function useMiracle(side,k,x=0,y=0){
   S.falls.push({id:newId(),k:'revive',side,x,y,t:m.delay});
  }
  // 화면 전체의 빛과 글은 상대에게도 늘 보이고, 빛기둥은 상대의 시야 안일 때만 보임 (miraclefx.js)
- const life=MIRACLE_SHOW*(S.pvp?1:speed||1);S.fx.push({id:newId(),miracle:k,side,...at,life,full:life});
+ const life=MIRACLE_SHOW*flowRate();S.fx.push({id:newId(),miracle:k,side,...at,life,full:life});
  P.faith-=MIRACLE_COST;questStep(side,(g,v)=>g.type=='miracle'?v+1:v);
  if(P.casts.judgment>0){P.verdict=0;delete P.casts.judgment;tell(side,`기적의 힘으로 '${SPELLS.judgment.name}'을 다시 쓸 수 있습니다.`)}
  return true;

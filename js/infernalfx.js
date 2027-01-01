@@ -78,8 +78,8 @@ function drawInfernal(now,vis){
 function arcRing(x,y,r,k,col,w){if(k<=0)return;const n=Math.max(2,Math.ceil(40*k));g.strokeStyle=col;g.lineWidth=Math.max(2,w*fxPx);g.lineCap='round';g.beginPath();for(let i=0;i<=n;i++){const a=-Math.PI/2+TAU*k*i/n,p=scr(x+Math.cos(a)*r,y+Math.sin(a)*r,.14);i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y)}g.stroke()}
 function labelInfernal(label,vis){
  for(const P of S.p)for(const t of P.towers){if(t.side&&!vis(t)||t.hp<=0||t.lane===null)continue;const y=3.2*buildingSize(t.kind);
-  if(t.rite>0)label(t,y,`베리스 ${Math.ceil(t.rite)}초`);}
- for(const u of S.units)if(u.defile>0&&(!u.side||vis(u)))label(u,headOf(u)*1.25,`흉물 ${Math.ceil(u.defile)}초`);
+  if(t.rite>0)label(t,y,`베리스 ${secsLeft(t.rite)}`);}
+ for(const u of S.units)if(u.defile>0&&(!u.side||vis(u)))label(u,headOf(u)*1.25,`흉물 ${secsLeft(u.defile)}`);
  for(const h of S.horrors)if(vis(h))label(h,2.7*horrorSize(),'부정한 흉물');
 }
 // 마왕과 베리스의 목숨이 이어진 건물을 잇는 줄. 내 것만

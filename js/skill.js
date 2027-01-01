@@ -12,7 +12,7 @@ function gainEnergy(u){const s=unitSkill(u);if(s)addEnergy(u,s.gain[0]+rand(s.ga
 // 환영은 에너지가 차는 것처럼 보이지만 스킬은 쓰지 않음. 정화에 걸린 동안에도 쓰지 못함
 function useSkill(u,foes,towers){
  const s=unitSkill(u);if(!s||u.phantom||u.hp<=0||u.silence>0||u.hush>0||laneTruce(u.lane)||energyOf(u)<ENERGY.max-1e-6)return;
- const type=Object.keys(SKILLS).find(k=>s[k]);if(SKILLS[type](u,s[type],foes,towers)){u.energy=0;reveal(u)}
+ const type=Object.keys(SKILLS).find(k=>s[k]);if(SKILLS[type](u,s[type],foes,towers)){u.energy=0;reveal(u);mockSkill(u,type,s[type],towers)}
 }
 // 마법 도둑의 표식: 스킬의 조건이 모두 갖춰져 막 쓰려는 순간에 부름. 표식이 있으면 에너지를 없애고 그 자리에서 터지며 true를 돌려줌(이번 스킬은 쓰지 못하고, 에너지를 다시 채워야 함)
 // 새 스킬을 만들면 쓸 대상을 확인한 뒤, 효과를 내기 전에 if(tripped(u))return false; 를 넣을 것
@@ -39,7 +39,7 @@ const SKILLS={
  heal(u,s){return mendOne(u,S.units.filter(o=>o!==u&&o.side==u.side&&o.hp>0&&dist(o,u)<=s.r),s.hp)},
  self(u,s){
   const allies=S.units.filter(o=>o.side==u.side&&o.hp>0&&!isOrb(o)&&dist(o,u)<=s.r);
-  const needHeal=u.hp<u.max-1e-6,needShield=engaged(u,s.r)&&allies.some(o=>!(o.shield>=s.shield));
+  const needHeal=u.hp<u.max-1e-6,needShield=engaged(u,s.r)&&allies.some(o=>!(o.shield>=s.shield*shieldMul(o)-1e-6));
   if(!needHeal&&!needShield||tripped(u))return false;
   if(needHeal){const n=healUnit(u,s.hp*dice());if(n)note(u,'+'+Math.ceil(n),'#8df09a')}
   for(const o of allies){const sh=s.shield*shieldMul(o);if(!(o.shield>=sh))castRite('shielded',u.side,o.x,o.y,o.r,o.id);o.shield=Math.max(o.shield||0,sh)}
@@ -65,7 +65,7 @@ const SKILLS={
  // 고리 파수꾼: 둘레의 지상 적 모두에게 피해와 빙결. 토성의 중첩이 많을수록 강함. 보이는 지상 적이 없으면 기다림
  ripple(u,s){
   const list=S.units.filter(o=>o.side!==u.side&&o.hp>0&&!airUnit(o)&&!isOrb(o)&&dist(o,u)<=s.r+o.r);if(!list.some(o=>!(o.veil>0))||tripped(u))return false;
-  for(const o of list){scorch(o,skillDmg(u,rippleDmg(u.side)),true,'ice',{k:'frost',from:u,side:u.side});if(o.hp>0&&!(o.miracle>0))chillUp(o)}
+  for(const o of list){scorch(o,skillDmg(u,rippleDmg(u.of??u.side)),true,'ice',{k:'frost',from:u,side:u.side});if(o.hp>0&&!(o.miracle>0))chillUp(o)}
   return castFx(u,'ripple',{r:s.r});
  },
  // 종말의 짐승: 묵시록 3인장 순환 (1 전쟁 → 2 기근 → 3 죽음)
@@ -98,7 +98,7 @@ const SKILLS={
  hell:(u,s)=>openHell(u,s)&&castFx(u,'hell',{x:S.hells.at(-1).x,y:S.hells.at(-1).y,r:s.r}),
  quake:(u,s)=>openQuake(u,s)&&castFx(u,'quake',{r:s.r}), // golem.js
  // 비전 검사: 싸우지 않을 때도 바로 씀. 방어막과 치명타 확률(u.edge) 모두 사라지지 않고 쌓이므로 헛되지 않음
- empower(u,s){if(tripped(u))return false;u.shield=(u.shield||0)+s.shield;u.edge=(u.edge||0)+s.crit;return castFx(u,'empower')},
+ empower(u,s){if(tripped(u))return false;u.shield=(u.shield||0)+s.shield*shieldMul(u);u.edge=(u.edge||0)+s.crit;return castFx(u,'empower')},
  // 마나 화수분: 진영의 마나를 채움. 마나가 이미 가득하면 에너지가 찬 채로 기다림. 싸우지 않을 때도 바로 씀
  pour(u,s){const P=S.p[u.side];if(!NATIONS[P.nation].mana||P.mana>=manaMax(P)||tripped(u))return false;const[lo,hi]=s.mana,got=gainPool(u.side,lo+rand(hi-lo+1));if(!got)return false;questWell(u.side,got);note(u,'마나 +'+got,'#8fc8ff');return castFx(u,'pour')},
  mirror:makePhantom,seize,echo,bash,overheat,dash,breath:openBreath,pierce,inferno:(u,s,foes,towers)=>inferno(u,s,towers),decree,radiance:openRadiance // openRadiance는 bahamut.js, openBreath는 craft.js, overheat는 siege.js, pierce는 hunt.js
@@ -174,7 +174,7 @@ function mendOne(u,list,hp){
  note(t,'+'+Math.ceil(n),'#8df09a');return t===u?castFx(u,'self'):castFx(u,'heal',{tx:t.x,ty:t.y});
 }
 // 유닛이 아군 지휘관의 오라 안에 있는지 (오라가 겹쳐도 효과는 한 번)
-const inAura=u=>S.units.some(c=>c.aura>0&&c.side==u.side&&c.hp>0&&dist(c,u)<=UNITS[c.kind].skill.aura.r);
+const inAura=u=>u.mirAura>0||S.units.some(c=>c.aura>0&&c.side==u.side&&c.hp>0&&dist(c,u)<=UNITS[c.kind].skill.aura.r);
 // 허상 부대: 누른 곳의 길(없거나 닫혀 있으면 null), 나오는 곳(본부 앞), 환영을 보냄. 그 길에 배치한 유닛의 모습을 따르고, 없으면 다른 길의 유닛, 그것도 없으면 찰흙 골렘과 견습 법사
 function decoyLane(x,y){const n=[0,1,2].filter(laneOpen).map(l=>near(l,{x,y})).sort((a,b)=>a.d-b.d)[0];return n.d<=SPELLS.decoy.r*laneK(n.l)?n.l:null}
 const decoySpot=(side,l,s=110)=>point(l,side?len(l)-s:s);

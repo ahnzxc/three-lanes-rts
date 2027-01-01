@@ -6,7 +6,7 @@ const shopAt=(c,k)=>()=>shopTab===c?WIDE&&shopTier[c]?`[data-panel="${c}"] [data
 const rushCostOf=k=>Math.round(COST[k]*RUSH_PRICE/100);
 const tutorVars=()=>({
  inf:COST.inf,archer:COST.archer,cannon:COST.cannon,net:COST.net,netUses:SPELLS.net.uses,
- knight:COST.knight,turn:TURN,tGold:turnGold(),startGold:GOLD[0],
+ knight:COST.knight,turn:realTime(TURN),tGold:turnGold(),startGold:GOLD[0],
  rushPct:RUSH_PRICE-100,infRush:rushCostOf('inf'),
  supIn:BUILDINGS.supply.income,supOut:Math.round(BUILDINGS.supply.income*OUTSKIRT.k),
  supCost:COST.supply,supEarned:S.learn?.earned||0,
@@ -14,7 +14,7 @@ const tutorVars=()=>({
  ch3Foes:TUTOR.ch3.foes,ch3Turns:TUTOR.ch3.turns,
  ch4Inf:TUTOR.ch4.inf,ch4Angels:TUTOR.ch4.angels,
  ch5Need:TUTOR.ch5.hold,ch5Held:S.learn?.held||0,
- buildTime:BUILD.time,spellMax:SPELL_MAX,aegisCap:AEGIS.cap,loot:S.learn?.loot||0,scaleTime:DRAGON.scales[0][0],
+ buildTime:realTime(BUILD.time),spellMax:SPELL_MAX,aegisCap:AEGIS.cap,loot:S.learn?.loot||0,scaleTime:realTime(DRAGON.scales[0][0]),
  postOne:Math.round(postBase(1)),postTwo:Math.round(postBase(1)*2),postTop:Math.round(postBase(1)*POSTS[1].cap),
  ch6Goal:TUTOR.ch6.goal,ch6Dmg:Math.floor(Math.max(0,S.p[1].base.max-S.p[1].base.hp)),
  royalCount:TACTICS.muster.count,

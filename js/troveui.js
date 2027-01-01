@@ -21,7 +21,7 @@ function troveUi(){
    `<p><b>용의 보물</b> 하나를 고르세요 · <span class="eta"></span></p><div>${h.cards.map(k=>`<button data-trove="${k}" data-info="${k}" class="${dealt?'deal ':''}${h.pick==k?'on':''}" style="--set:rgb(${TROVE_LIGHT[TROVE.cards[k].set]})"><small>${TROVE.cards[k].set}</small>${icon(k)}<b>${TROVE.cards[k].name}</b><span>${shortOf(k)}</span><em data-now="${k}"></em></button>`).join('')}</div>`}
  if(!h)return;
  const set=(o,t)=>{if(o&&o.textContent!==t)o.textContent=t},u=S.units.find(u=>!u.side&&u.chest&&!u.egg);
- set(box.querySelector('.eta'),u?`약 ${Math.max(1,Math.ceil(troveDeep(0,u)/(SPEED*CARRY.speed)))}초 뒤 대기 칸에 보관`:'본부에 도착하면 대기 칸에 보관');
+ set(box.querySelector('.eta'),u?`약 ${Math.max(1,Math.ceil(troveDeep(0,u)/(SPEED*CARRY.speed)/TEMPO))}초 뒤 대기 칸에 보관`:'본부에 도착하면 대기 칸에 보관');
  box.querySelectorAll('[data-now]').forEach(o=>set(o,troveNow(o.dataset.now)));
 }
 $('#trove').addEventListener('click',e=>{

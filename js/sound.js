@@ -25,7 +25,7 @@ function noiseBuf(c){
  if(!noiseData||noiseData.sampleRate!==c.sampleRate){noiseData=c.createBuffer(1,c.sampleRate*2,c.sampleRate);const d=noiseData.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
  return noiseData;
 }
-// 스킬마다 소리. r은 이펙트의 장면에 소리를 맞추기 위한 배율(배속이면 짧아짐). 칼과 거울의 시각은 skillfx.js와 draw.js의 장면에 맞춤
+// 스킬마다 소리. r은 이펙트의 장면에 소리를 맞추기 위한 배율(빠르면 짧아지고 느리면 길어짐). 칼과 거울의 시각은 skillfx.js와 draw.js의 장면에 맞춤
 const SKILL_SOUNDS={
  // 공성탑의 과열 포격: 끓어오르는 증기, 한꺼번에 쏘아 올리는 포성, 떨어지는 휘파람
  overheat({tone,noise},r){noise({f:2600,to:5200,pass:'bandpass',q:2,dur:.4*r,vol:.16,rise:.05});for(let i=0;i<3;i++){const at=i*.05*r;tone({f:140,to:40,at,dur:.35,vol:.34});noise({f:900,to:180,at,dur:.3,vol:.3})}tone({f:1500,to:420,at:.6*r,dur:.4*r,vol:.08,rise:.05})},
@@ -91,8 +91,8 @@ function playSkill(f,name=f.skill,sounds=SKILL_SOUNDS){ // 성국의 주문도 �
  if(!soundOn||!audio||audio.state!='running'||!has(sounds,name)||f.life<f.full*.6)return; // 이미 한참 지난 것이 뒤늦게 보이면 소리는 생략
  const now=audio.currentTime;if(now-(soundLast[name]??-9)<SOUND_GAP||soundLive>=SOUND_MAX)return;
  const out=soundAt(f.x,f.y);if(!out)return;
- soundLast[name]=now;sounds[name](soundKit(audio,out.to,now+.01),1/Math.max(1,S.pvp?1:speed),f);
- soundLive++;setTimeout(()=>{soundLive--;out.end()},name=='breath'?3400:name=='radiance'?4200:2200);
+ soundLast[name]=now;const r=sounds===SKILL_SOUNDS?1/flowRate():1;sounds[name](soundKit(audio,out.to,now+.01),r,f); // 성국 주문 등의 이펙트는 배속과 관계없이 실제 시간으로 보이므로 소리도 그대로
+ soundLive++;setTimeout(()=>{soundLive--;out.end()},(name=='breath'?3400:name=='radiance'?4200:2200)*Math.max(1,r));
 }
 // 화면 어디를 보고 있어도 들리는 소리: 기적(miracle), 상대의 신앙심 경고(omen), 상대가 주문을 썼다는 알림(cast)
 const WIDE_SOUNDS={

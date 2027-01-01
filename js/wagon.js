@@ -61,7 +61,7 @@ function raidOf(u,towers){
 function aiLoad(){
  const P=S.p[1],w=P.roster.find(u=>UNITS[u.kind].cargo);if(!w||locked())return;if(w.lane===null)aiPlace(w,0);if(w.lane===null)return;
  const room=Math.min(UNITS.wagon.cargo.most,Math.floor(P.roster.length/3))-ridersOf(P,w).length;
- P.roster.filter(u=>canRide(u.kind)&&!u.ride&&u.lane!==null&&u.lane!==S.mind.lone&&['inf','heavyinf','knight'].includes(u.kind)).sort((a,b)=>atkOf(b)-atkOf(a)).slice(0,Math.max(0,room)).forEach(u=>board(1,u,w));
+ P.roster.filter(u=>canRide(u.kind)&&!u.ride&&u.lane!==null&&u.lane!==S.mind.lone&&['inf','heavyinf','knight','crusher'].includes(u.kind)).sort((a,b)=>atkOf(b)-atkOf(a)).slice(0,Math.max(0,room)).forEach(u=>board(1,u,w));
 }
 
 // ---- 그리기와 누르기 (화면 좌표) ----

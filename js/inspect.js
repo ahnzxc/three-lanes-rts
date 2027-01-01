@@ -79,19 +79,21 @@ const near1=n=>Math.round(n*10)/10,pct=n=>Math.round(n*100)+'%';
 function viewStats(u){
  const st=UNITS[u.kind],P=S.p[u.side||0],wait=waiting(u),list=[],vs=(v,base)=>Math.abs(v-base)<.05?0:v>base?1:-1;
  if(st.atk&&!st.cycle){const n=wait?atkOf(u):atkOf(u)*bloodOf(u)*(u.cowed>0?TROVE.cards.dFear.weak:1)*(u.wither>0?SPELLS.wither.weak:1)*power();list.push([st.blast?'자폭':'공격',near1(n),vs(n,st.atk)])}
- if(st.cd&&(st.atk||st.cycle)&&!st.blast){const q=wait?1:viewTempo(u);list.push(['간격',Math.round(st.cd/q*100)/100+'초',vs(q*10,10)])}
- if(st.range>=30)list.push(['사거리',Math.round(st.range),0]);
+ if(st.cd&&(st.atk||st.cycle)&&!st.blast){const q=wait?1:viewTempo(u);list.push(['간격',secs(st.cd/q,2),vs(q*10,10)])}
+ if(st.jest){const q=st.jest,left=u.mirrorCd||0;list.push(['공격','없음',0],['감지 범위',q.r,0],['반사 위력',pct(q.rate),0]);if(!wait)list.push(['조롱의 거울',left>0?secsLeft(left)+' 뒤':'준비됨',left>0?-1:1])}
+ else if(st.range>=30)list.push(['사거리',Math.round(st.range),0]);
+ if(st.sunder)list.push(['보호막 피해','×'+st.sunder,1]);
  if(st.siegeFar)list.push(['건물 사거리',Math.round(st.siegeFar),0]);
  if(!u.side&&st.atk&&!st.blast){const c=CRIT+(traitOf(u,'crit')||0)+(u.edge||0)+gearOf(u,'crit')+BOON.crit*boon(0,'justice')+(st.race=='undead'?BOON.undead*boon(0,'forbidden'):0);list.push(['치명타',pct(c),vs(c*100,CRIT*100)])}
- if(st.ring){const cur=wait?st.ring.r:ringRadius(u),on=!wait&&ringOn(u);list.push(['불의 고리',st.ring.dmg+' / '+st.ring.every+'초',on?1:-1]);list.push(['고리 범위',cur+'/'+st.ring.max+(wait?'':' '+(on?'켜짐':'꺼짐')),cur>st.ring.r?1:0])}
- if(st.regen)list.push(['지속 회복',near1(st.regen.every)+'초마다 '+near1(st.regen.rate*100)+'%',1]);if(st.decay)list.push(['붕괴',near1(st.decay.every)+'초마다 -'+pct(st.decay.rate),-1]);if(st.chips)list.push(['뼈 파편',pct(st.chips.rate)+' (범위 '+st.chips.r+')',0]);if(st.prowl)list.push(['건물 우선',st.prowl+' 안',0]);if(u.bones)list.push(['쓴 무덤',u.bones+'기',1]);
- if(st.hushDeath)list.push(['사망 침묵',st.hushDeath.time+'초 (범위 '+st.hushDeath.r+')',0]);
+ if(st.ring){const cur=wait?st.ring.r:ringRadius(u),on=!wait&&ringOn(u);list.push(['불의 고리',st.ring.dmg+' / '+secs(st.ring.every),on?1:-1]);list.push(['고리 범위',cur+'/'+st.ring.max+(wait?'':' '+(on?'켜짐':'꺼짐')),cur>st.ring.r?1:0])}
+ if(st.regen)list.push(['지속 회복',secs(st.regen.every)+'마다 '+near1(st.regen.rate*100)+'%',1]);if(st.decay)list.push(['붕괴',secs(st.decay.every)+'마다 -'+pct(st.decay.rate),-1]);if(st.chips)list.push(['뼈 파편',pct(st.chips.rate)+' (범위 '+st.chips.r+')',0]);if(st.prowl)list.push(['건물 우선',st.prowl+' 안',0]);if(u.bones)list.push(['쓴 무덤',u.bones+'기',1]);
+ if(st.hushDeath)list.push(['사망 침묵',secs(st.hushDeath.time)+' (범위 '+st.hushDeath.r+')',0]);
  if(st.dirge)list.push(['장송 강화','범위 '+st.dirge.r,0]);
- if(st.devour&&!wait)list.push(['포식',u.ate?nameOf(u.ate)+(u.ateAge>=st.devour.full?' ×2':' ('+Math.floor(u.ateAge||0)+'/'+st.devour.full+'초)'):u.revived?'불가':'대기',u.ate?1:0]);
+ if(st.devour&&!wait)list.push(['포식',u.ate?nameOf(u.ate)+(u.ateAge>=st.devour.full?' ×2':' ('+Math.floor((u.ateAge||0)/TEMPO)+'/'+secs(st.devour.full)+')'):u.revived?'불가':'대기',u.ate?1:0]);
  return list;
 }
 // 상대의 것은 보이지 않는 지휘관이나, 상대가 차지한 줄 모르는 거점의 효과를 빼고 셈
-const auraOn=u=>S.units.some(c=>c.aura>0&&c.side==u.side&&c.hp>0&&(!c.side||seenBy(eyes(0),c))&&dist(c,u)<=UNITS[c.kind].skill.aura.r);
+const auraOn=u=>u.mirAura>0||S.units.some(c=>c.aura>0&&c.side==u.side&&c.hp>0&&(!c.side||seenBy(eyes(0),c))&&dist(c,u)<=UNITS[c.kind].skill.aura.r);
 const hillOn=u=>hillTempo(u)>1&&(!u.side||POSTS.some((q,i)=>S.posts[i].known[0]===1&&dist(q,u)<=QUESTS.hillking.rally.r));
 const viewTempo=u=>chillSlow(u)*(u.haste>0?SPELLS.haste.rate:1)*(auraOn(u)?1+UNITS.commander.skill.aura.haste:1)*(hillOn(u)?hillTempo(u):1)*airTempo(u)*(u.reborn===2?1+UNITS.beast.revive.haste:1)*(inBloodSea(u,true)?UNITS.beast.bloodSea.allyHaste:1);
 // 걸려 있는 효과: [이름, 종류(good, bad, 그 밖은 빈 글), 남은 시간]. 새 효과를 만들면 여기에도 추가할 것
@@ -99,12 +101,13 @@ const viewTempo=u=>chillSlow(u)*(u.haste>0?SPELLS.haste.rate:1)*(auraOn(u)?1+UNI
 const VIEW_FX=[
  ['bound','깨어나는 중',''],['span','남은 시간',''],['miracle','불멸','good'],['shield','방어막','good',u=>Math.ceil(u.shield)],['taunt','도발','good'],['charge','돌격 진형','good'],['whirl','휠윈드','good',()=>''],['breath','불 뿜기','good'],['haste','시간 가속','good'],['swift','기습','good'],['rush','전력 질주','good'],['ignite','점화','good'],['regen','치유','good'],['recover','회복','good'],['veil','은신','good'],
  ['guilt','죄책감','bad',u=>u.guilt>=BUILDINGS.censer.smoke.max?'다음 공격 빗나감':u.guilt+'/'+BUILDINGS.censer.smoke.max],['stigma','성흔','bad',()=>'유닛에게 맞으면 피해 +'+BUILDINGS.stigmata.brand.dmg],['elw','속성 보호막','good',u=>Math.ceil(u.elw)],
- ['encase','결정화','good',u=>!isGuest()?Math.ceil(u.encase)+'초 · 행동 불가':'행동 불가'],['iso','시간 격리','',u=>!isGuest()?Math.ceil(u.iso)+'초 · 무적':'무적'],['isoGuard','격리 면역',''],['dizzy','공간 멀미',''],
- ['defile','흉물로 변하는 중','bad',u=>Math.ceil(u.defile)+'초'],['stun','기절','bad'],['sleep','수면','bad'],['net','그물','bad'],['root','속박','bad'],['dread','공포','bad'],['cowed','위축','bad'],['chill','빙결','bad'],['flame','화상','bad'],['wither','노쇠','bad'],['hush','침묵','bad'],['silence','에너지 봉인','bad'],['plague','역병','bad'],['siphon','마나 표식','bad'],['brand','마법 표식','bad',()=>'스킬 직전 에너지 -'+UNITS.manathief.brand.cost],['prey','사냥감','bad'],['taunted','도발됨','bad']];
+ ['fissure','균열','bad',u=>(isGuest()?'':secsLeft(u.fissure)+' · ')+'보호막 -'+pct(1-fissureOf().cut)],
+ ['encase','결정화','good',u=>!isGuest()?secsLeft(u.encase)+' · 행동 불가':'행동 불가'],['iso','시간 격리','',u=>!isGuest()?secsLeft(u.iso)+' · 무적':'무적'],['isoGuard','격리 면역',''],['dizzy','공간 멀미',''],
+ ['defile','흉물로 변하는 중','bad',u=>secsLeft(u.defile)],['stun','기절','bad'],['sleep','수면','bad'],['net','그물','bad'],['root','속박','bad'],['dread','공포','bad'],['cowed','위축','bad'],['chill','빙결','bad'],['flame','화상','bad'],['wither','노쇠','bad'],['hush','침묵','bad'],['silence','에너지 봉인','bad'],['plague','역병','bad'],['siphon','마나 표식','bad'],['brand','마법 표식','bad',()=>'스킬 직전 에너지 -'+UNITS.manathief.brand.cost],['prey','사냥감','bad'],['taunted','도발됨','bad']];
 function viewFx(u){
  const list=[],add=(on,name,type,more='')=>{if(on)list.push([name,type,more])},P=S.p[u.side||0],st=UNITS[u.kind];
  if(waiting(u)){(u.items||[]).forEach(o=>add(true,nameOf(o.kind),'gear'));return list}
- add(st.stack&&P.stacks>0,'스택','good',P.stacks);add(u.rage>0,'공격력','good','+'+u.rage);add(u.edge>0,'강화','good',st.skill?.empower&&Math.round(u.edge/st.skill.empower.crit));add(u.count>0,'합친 골렘','good',u.count);
+ add(st.stack&&P.stacks>0,'스택','good',P.stacks);add(u.rage>0,'공격력','good','+'+u.rage);add(u.edge>0,'강화','good',Math.round(u.edge/UNITS.spellblade.skill.empower.crit));add(u.count>0,'합친 골렘','good',u.count);
  (u.items||[]).forEach(o=>add(true,nameOf(o.kind),'gear'));
  add(u.solo,'일당백','good',lone(u)?'':'쉬는 중');add(auraOn(u),'지휘 오라','good');add(hillOn(u),'언덕의 왕','good');add(airTempo(u)>1,'대공 경계','good','공속 +'+pct(QUESTS.skywatch.haste));add(P.blood>0,'용의 피','good');add(u.runed,'룬 충전','good');
  add(u.duelCrit>0,'확정 치명타','good','×'+u.duelCrit);add(u.tSlow>0,'감시탑 둔화','bad','-'+Math.round((u.tSlowRate||0)*100)+'%');add(P.horn>0,'행군 피리','good','+'+pct(MARKET_ITEMS.m_horn.speed));
@@ -112,26 +115,26 @@ function viewFx(u){
  add(u.chest,u.egg?'용의 알 운반 중':'보물 운반 중','bad','이속↓ · 피해 +'+pct(CARRY.vuln-1)+' · 노출');
  add(u.kind=='gnawer'&&whelpK(u.side)>1,QUESTS.drakestudy.name,'good','체력·공 +'+pct(DRAKE.whelp));
  add(u.homeGuard&&u.kind=='gnawer','본부 수비','good','피해 -'+pct(1-GNAWER.homeGuard.dmg)+' · 공 +'+pct(GNAWER.homeGuard.atk-1)+' · 이속 +'+pct(GNAWER.homeGuard.speed-1));
- add(u.reborn===1,'치명상 치유 중','good',!isGuest()&&u.reviveT?Math.ceil(u.reviveT)+'초':'무적');
+ add(u.reborn===1,'치명상 치유 중','good',!isGuest()&&u.reviveT?secsLeft(u.reviveT):'무적');
  add(u.reborn===2,'상처 각성','good','공속 +'+pct(UNITS.beast.revive.haste));
  add(u.heirMark,'왕위 계승 표식','good','쓰러지면 승계');add(u.heirDone,'왕위 계승됨','good');add(u.hunger>0,'굶주림','bad','공격 -'+Math.round(u.hunger*100)+'%');
- add(u.talion>0,'눈에는 눈','good',!isGuest()?Math.ceil(u.talion)+'초':'');add(u.gild>0,'황금화','bad',!isGuest()?Math.ceil(u.gild)+'초':'');add(u.atkPhantom&&!u.side,'거울 환영','good');add(inGarden(u),'영원의 뜰','good','체력 1 하한');add(u.eMarch||edictMarchOn(u),'패권','good',u.side?'':edictFx(0,'edictMarch'));add(u.eHold||edictHoldOn(u),'방위','good',u.side?'':edictFx(0,'edictHold'));
+ add(u.talion>0,'눈에는 눈','good',!isGuest()?secsLeft(u.talion):'');add(u.gild>0,'황금화','bad',!isGuest()?secsLeft(u.gild):'');add(u.atkPhantom&&!u.side,'거울 환영','good');add(inGarden(u),'영원의 뜰','good','체력 1 하한');add(u.eMarch||edictMarchOn(u),'패권','good',u.side?'':edictFx(0,'edictMarch'));add(u.eHold||edictHoldOn(u),'방위','good',u.side?'':edictFx(0,'edictHold'));
  add(u.kind=='bahamut'&&scaleSeen(u)>0,'성스러운 비늘','good','피해 -'+pct(scaleSeen(u)));add(u.light>0,'정화의 숨결','good');
  add(u.kind=='beast','다음 인장','gear',['전쟁','기근','죽음'][(u.seal||0)%3]);
  add(inBloodSea(u,true),'피바다 강화','good');add(inBloodSea(u,false),'피바다 둔화','bad');
  add(typeof hasLeadWard=='function'&&hasLeadWard(u),'차폐막','good',u.leadWard>=2?'마법·속성·CC 면역':'마법·CC 면역');
- for(const[k,name,type,more]of VIEW_FX)add(u[k]>0,name,type,more?more(u):!isGuest()&&u[k]<600?Math.ceil(u[k])+'초':'');
+ for(const[k,name,type,more]of VIEW_FX)add(u[k]>0,name,type,more?more(u):!isGuest()&&u[k]<600?secsLeft(u[k]):'');
  return list;
 }
 function viewState(u){
  if(waiting(u))return UNITS[u.kind].cargo&&!ridersOf(S.p[0],u).length?'비어 있음 · 출격 안 함':'출격 대기 · '+NAMES[u.lane];
- return u.phantom&&!u.side?'환영':u.reborn===1?'상처 치유 중':u.egg?'용의 알 운반 중':u.chest?'보물 상자 운반 중':u.grab>0?'줍는 중':u.retreat?'후퇴 중':u.iso>0?'시간이 멈춤':stopped(u)?'움직일 수 없음':u.fix&&u.halt?'수리 중':u.fighting?'전투 중':u.halt?'멈춤':NAMES[u.lane]+' 이동 중';
+ return u.phantom&&!u.side?'환영':u.reborn===1?'상처 치유 중':u.egg?'용의 알 운반 중':u.chest?'보물 상자 운반 중':u.grab>0?'줍는 중':u.retreat?'후퇴 중':u.iso>0?'시간이 멈춤':stopped(u)?'움직일 수 없음':u.kind=='jester'&&u.halt?'춤추는 중':u.fix&&u.halt?'수리 중':u.fighting?'전투 중':u.halt?'멈춤':NAMES[u.lane]+' 이동 중';
 }
 // 배치한 유닛은 출격할 때의 체력 (game.js의 sortie와 같은 식)
 const bornHp=u=>{const{hp,stack,grown,zeal}=UNITS[u.kind],P=S.p[0];return((u.kind=='royal'?hp*royalMul(0):hp)+(grown?P.grown*grown:0)+(zeal?P.grace*zeal:0)+(stack?stack.hp*P.stacks:0))*(1+BOON.hp*boon(0,'devotion'))*(1+gearOf(u,'hp'))};
 // 건물과 본부의 능력치. 상대의 것은 화면에서 알 수 있는 것만: 수입의 증가, 안에 있는 사람, 중첩(토성 제외)은 적지 않음
 function siteStats(t){
- const list=[],add=(n,v,g=0)=>list.push([n,v,g]),sec=n=>Math.round(n*100)/100+'초';
+ const list=[],add=(n,v,g=0)=>list.push([n,v,g]),sec=n=>secs(n,2);
  if(t.base){const sun=sunOf(t.side);add('공격',BASE_GUN.atk);if(sun)add('동시 타격',sun.targets+'명',1);add('간격',sec(BASE_GUN.cd));add('사거리',Math.round(rangeOf(t)),S.p[t.side].eye>0||sun?1:0);return list}
  const b=BUILDINGS[t.kind],g=gunOf(t),mine=!t.side,far=mine&&t.lane!==null&&remote(t),y=n=>mine&&t.lane!==null?yieldOf(t,n):n,up=far?1:0;
  if(b.mimic)add('흉내',t.as?nameOf(t.as):'없음',t.as?1:0);
@@ -150,8 +153,8 @@ function siteStats(t){
  if(b.tollGold)add('턴마다',b.tollGold+'골드');
  if(b.shove||t.as=='moon')add('밀어내기',BUILDINGS.moon.shove.d);
  if(b.study){add('범위',Math.round(rangeOf(t)));add('분석',studyDone(t).length+'/'+b.study.max+'종류',studyDone(t).length?1:0);for(const[k,n]of Object.entries(t.study||{}).sort((a,b)=>b[1]-a[1]).slice(0,6))add(nameOf(k,1-t.side),n>=studyNeed(k)?'완료':n+'/'+studyNeed(k),n>=studyNeed(k)?1:0)}
- if(b.warp){add('범위',Math.round(rangeOf(t)));add('대상',b.warp.most+'기');add('밀어냄',b.warp.back);add('충전',sec(ENERGY.max/b.warp.rate/towerRate(t)),t.haste>0?1:0);if(t.cast>0)add('시전',t.cast.toFixed(1)+'초',1)}
- if(t.kind=='icewall'&&t.melt>0)add('녹기까지',Math.ceil(t.melt)+'초');
+ if(b.warp){add('범위',Math.round(rangeOf(t)));add('대상',b.warp.most+'기');add('밀어냄',b.warp.back);add('충전',sec(ENERGY.max/b.warp.rate/towerRate(t)),t.haste>0?1:0);if(t.cast>0)add('시전',secsTenth(t.cast),1)}
+ if(t.kind=='icewall'&&t.melt>0)add('녹기까지',secsLeft(t.melt));
  if(b.avenge)add('되돌리는 피해',b.avenge);if(b.knell)add('기절',sec(b.stun));if(b.pulse)add('반격',b.pulse.dmg);if(b.armor)add('피해 감소',b.armor);
  if(b.income)add('턴마다',y(b.income)+'골드',up);
  if(b.interest)add('턴마다','보유 골드 '+pct(far?b.interest*OUTSKIRT.k:b.interest),up);
@@ -160,7 +163,8 @@ function siteStats(t){
   if(t.envoy)add('보상 비율','최대 거리 100당 '+q.per+'골드');if(mine||!t.envoy)add('예상 보상',(t.envoy?'약 ':'')+est+'골드');add('약탈 비율',pct(q.loot))}
  if(b.command){add('발동 주기',sec(b.command.every/towerRate(t)),t.haste>0?1:0);add('에너지',Math.floor(t.charge||0)+'/'+ENERGY.max)}
  if(b.boil){add('끓는 기름',b.boil.dmg+' / '+sec(b.boil.every/towerRate(t)));add('감속','-'+pct(1-b.boil.rate)+' ('+sec(b.boil.slow)+')')}
- if(b.lead){const ch=Math.floor(t.charge||0),cur=Math.round((b.lead.base+b.lead.bonus*(ch/ENERGY.max))*100);add('효과 범위',b.lead.r);add('저항 확률',cur+'%',ch>0?1:0);add('충전 에너지',ch+'/'+ENERGY.max,ch>=ENERGY.max?1:0);add('과부하 억제','적 에너지 -'+pct(b.lead.suppress))}if(b.baseHp)add('턴마다','본부 체력 +'+y(b.baseHp),up);
+ // 납 차폐탑: 같은 길에 두 채면 강화됨. 상대의 두 번째 채는 보일 때만 셈
+ if(b.lead){const ch=Math.floor(t.charge||0),two=S.p[t.side].towers.filter(o=>o.kind==t.kind&&o.lane===t.lane&&built(o)&&(!t.side||seenBy(eyes(0),o))).length>1;add('충전 에너지',ch+'/'+ENERGY.max,ch>=ENERGY.max?1:0);if(two)add('충전 속도','×'+b.lead.shareMul,1);add('차폐막',two?'마법·속성 면역':'마법 면역',two?1:0)}if(b.baseHp)add('턴마다','본부 체력 +'+y(b.baseHp),up);
  if(b.faith){const n=y(b.faith+(mine?BOON.faith*boon(0,'offering'):0));add('턴마다',(hasForbidden(t.side)?'죄악 ':'신앙심 ')+n,n>b.faith?1:0)}
  if(b.mana)add('턴마다','마나 '+b.mana.map(y).join('~'),up);
  if(b.bank&&mine)add('중첩',near1(t.stock||0)+'/'+b.bank.n);if(b.bank)add('보상',b.bank.gold+'골드');
@@ -172,32 +176,32 @@ function siteStats(t){
  if(b.gate){add('범위',Math.round(rangeOf(t)));add('누적',(Math.round((t.stock||0)*10)/10)+'/'+b.gate.need);add('소환',nameOf(b.gate.spawn));if(mine)add('1명당',(far?b.gate.out:1)+'명',up)}
  if(b.ossuary){add('범위',Math.round(rangeOf(t)));add('무덤당 회복',y(b.ossuary.heal),up);add('최대 무덤',b.ossuary.cap+'개');if(mine)add('무덤 사용',t.want!==0?'켜짐':'꺼짐',t.want!==0?1:0)}
  if(b.zone)add('범위',Math.round(rangeOf(t)));if(b.gauge)add('에너지',Math.floor(t.charge??(b.toll?0:ENERGY.max))+'/'+ENERGY.max);
- if(b.smoke)add('연기',near1(b.smoke.every)+'초마다');if(b.brand)add('성흔 피해',b.brand.dmg);if(b.drip&&mine)add('물방울',(t.stock||0)+'/'+b.drip.need);if(b.devout)add('보호막·회복','+'+pct(devoutMul(t.side)-1),S.p[t.side].devout?1:0);if(b.vow){add('무적',near1(b.vow.time)+'초');add('재사용',near1(b.vow.every)+'초')}if(b.toll)add('방어막','최대 체력의 '+pct(b.toll.shield));if(b.quiet){add('재사용',near1(b.quiet.every)+'초');add('속성 보호막',b.quiet.shield)}
- if(b.shrine){add('범위',Math.round(rangeOf(t)));add('발동 주기',b.shrine.every+'초');add('에너지',Math.floor(t.charge||0)+'/'+ENERGY.max);add('부활 체력',pct(b.shrine.hpRate));if(mine&&built(t)){const nq=shrinePick(t);add('다음 대상',nq?nameOf(nq.kind):'없음',nq?1:0)}}
+ if(b.smoke)add('연기',secs(b.smoke.every)+'마다');if(b.brand)add('성흔 피해',b.brand.dmg);if(b.drip&&mine)add('물방울',(t.stock||0)+'/'+b.drip.need);if(b.devout)add('보호막·회복','+'+pct(devoutMul(t.side)-1),S.p[t.side].devout?1:0);if(b.vow){add('무적',secs(b.vow.time));add('재사용',secs(b.vow.every))}if(b.toll)add('방어막','최대 체력의 '+pct(b.toll.shield));if(b.quiet){add('재사용',secs(b.quiet.every));add('속성 보호막','최대 체력의 '+pct(b.quiet.shield))}
+ if(b.shrine){add('범위',Math.round(rangeOf(t)));add('발동 주기',secs(b.shrine.every));add('에너지',Math.floor(t.charge||0)+'/'+ENERGY.max);add('부활 체력',pct(b.shrine.hpRate));if(mine&&built(t)){const nq=shrinePick(t);add('다음 대상',nq?nameOf(nq.kind):'없음',nq?1:0)}}
  if(b.weep){add('범위',Math.round(rangeOf(t)));add('대신 받기',pct(b.weep.share));add('눈물',Math.round(t.wept||0)+'/'+b.weep.need);add('회복',b.weep.heal)}
- if(b.smite){add('범위',Math.round(rangeOf(t)));add('피해',b.smite.dmg);add('밀어냄',b.smite.push);add('대기',t.wind>0?'발동 '+t.wind.toFixed(1)+'초':t.cd>0?Math.ceil(t.cd)+'초':'준비됨',t.wind>0||!(t.cd>0)?1:0)}
+ if(b.smite){add('범위',Math.round(rangeOf(t)));add('피해',b.smite.dmg);add('밀어냄',b.smite.push);add('대기',t.wind>0?'발동 '+secsTenth(t.wind):t.cd>0?secsLeft(t.cd):'준비됨',t.wind>0||!(t.cd>0)?1:0)}
  if(t.march)add('상태',t.march.t<SPELLS.fortress.shake+SPELLS.fortress.rise?'일어서는 중':t.march.stop?'교전 중':'돌격 중',1);
- if(t.demolish>0)add('폭파 대기',Math.ceil(t.demolish)+'초',1);
+ if(t.demolish>0)add('폭파 대기',secsLeft(t.demolish),1);
  if(t.converted){add('상태','개종됨',1);if(!CONVERT_KEEP.has(t.kind))add('턴당 골드',convertGold(t)+'G',1)}
- if(t.convert)add('개종 기도',Math.ceil(t.convert.t)+'초',1);
- if(b.rite){add('의식',t.rite>0?'베리스까지 '+Math.ceil(t.rite)+'초':t.kin||t.bonded?'베리스 출격 중':'제물 대기',t.rite>0||t.kin||t.bonded?1:0);if(mine&&t.rite>0)add('베리스 체력',berisHp(t.sum).toLocaleString(),1)}
+ if(t.convert)add('개종 기도',secsLeft(t.convert.t),1);
+ if(b.rite){add('의식',t.rite>0?'베리스까지 '+secsLeft(t.rite):t.kin||t.bonded?'베리스 출격 중':'제물 대기',t.rite>0||t.kin||t.bonded?1:0);if(mine&&t.rite>0)add('베리스 체력',berisHp(t.sum).toLocaleString(),1)}
  if(b.throne&&mine){const q=S.p[0].quests.demonlord,o=!q?.done&&t.lane!==null&&offeringFor(t);if(q?.done)add('마왕',t.kin||t.bonded?'강림 중':'다음 턴에 강림',1);else{add('바친 체력',Math.floor(q?.got[0]||0)+'/'+QUESTS.demonlord.goals[0].n);add('다음 제물',o?nameOf(o.kind):'없음',o?-1:0);if(upperLane(t.lane??1))add('윗길 배율',b.throne.upper+'배',1)}}
  if(b.egg&&mine){const left=Math.max(0,Math.ceil((b.egg.need-(t.brood||0))/(far?b.egg.out:1)));add('부화',(Math.round((t.brood||0)*10)/10)+'/'+b.egg.need);add('남은 턴',left+'턴',far?1:0)}
  if(b.drill&&mine)add('종자',(t.pupils||0)+(b.drill.cap?'/'+b.drill.cap:'')+'명');if(b.work){const inc=near1((t.pupils>0?b.work.crew:b.work.solo)*(far?outK(t.side):1));add('완성 확률',Math.round(t.gauge||0)+'%');add('턴당 증가','+'+inc+'%',up);if(mine)add('장인',t.pupils?'있음':'없음')}
  return list;
 }
 function siteFx(t){
- const list=[],P=S.p[t.side],open=!t.side||seenBy(eyes(0),t),add=(on,name,type,more='')=>{if(on)list.push([name,type,more])},left=n=>isGuest()?'':Math.ceil(n)+'초';
+ const list=[],P=S.p[t.side],open=!t.side||seenBy(eyes(0),t),add=(on,name,type,more='')=>{if(on)list.push([name,type,more])},left=n=>isGuest()?'':secsLeft(n);
  if(t.base){
   add(baseGuard()<1,'피해 감소','good',guardText());if(aegisOn())add(true,P.wall>=AEGIS.cap?'방벽 발동':'방벽',P.wall>=AEGIS.cap?'good':'',P.wall>=AEGIS.cap?'-'+pct(1-AEGIS.left):Math.floor(P.wall)+'/'+AEGIS.cap);
   add(S.p[1-t.side].lock.on,'천둥포 락온','bad');
   add(open&&baseFlanked(t.side),'양면 포위','bad','피해 +'+pct(BASE_FLANK));
   const sun=sunOf(t.side);add(sun,'태양 각성','good',sun?'동시 '+sun.targets+'명 · 화상':'');
-  add(P.eye>0,'용의 눈','good',Math.ceil(P.eye)+'초');add(open&&P.genesis>0,'만물 창조','good',Math.ceil(P.genesis)+'초');
+  add(P.eye>0,'용의 눈','good',secsLeft(P.eye));add(open&&P.genesis>0,'만물 창조','good',secsLeft(P.genesis));
   add(disarmed(t.side),'공격 불가','bad');add(open&&t.flame>0,'화상','bad',left(t.flame));return list}
  add(!t.side&&t.lane!==null&&remote(t),'외곽 효과','good','+'+pct(outK(t.side)-1));add(t.shield>0,'보호막','good',Math.ceil(t.shield));
  add(starDone(t.side)&&RING_PLANETS.includes(t.kind)&&built(t),'소행성 고리','good');add(t.kind=='icespire'&&starDone(t.side),'별 헤는 밤 강화','good');
- add(t.vowed>0,'거룩한 맹세','good',(isGuest()?'':Math.ceil(t.vowed)+'초 · ')+'무적');add(t.elw>0,'속성 보호막','good',Math.ceil(t.elw));add(!t.side&&P.devout>0,'영원한 기도','good','보호막·회복 +'+pct(devoutMul(t.side)-1));
+ add(t.fissure>0,'균열','bad',(isGuest()?'':secsLeft(t.fissure)+' · ')+'보호막 -'+pct(1-fissureOf().cut));add(t.vowed>0,'거룩한 맹세','good',(isGuest()?'':secsLeft(t.vowed)+' · ')+'무적');add(t.elw>0,'속성 보호막','good',Math.ceil(t.elw));add(!t.side&&P.devout>0,'영원한 기도','good','보호막·회복 +'+pct(devoutMul(t.side)-1));
  add(!t.side&&t.order,'꺼내기 예약','gear','턴 종료 시');
  add(t.brace>0,'비계 보강','good',left(t.brace));
  add(t.haste>0,'시간 가속','good',left(t.haste));add(t.tuned,'장인 정비','good','공속 +'+pct(UNITS.artisan.tend.haste));
@@ -252,7 +256,7 @@ function landmarkHtml(u){
  const P=S.p[0];
  if(u.landmark=='turret'){
   const po=S.posts[0].known[0],busy=S.turret.wait>0&&po!==null;
-  const sub=po===null?'윗길 거점 필요':busy?`전환 중 · ${Math.ceil(S.turret.wait)}초`:`${po===0?'아군':'적군'} 가동 중 · ${S.round}라운드`;
+  const sub=po===null?'윗길 거점 필요':busy?`전환 중 · ${secsLeft(S.turret.wait)}`:`${po===0?'아군':'적군'} 가동 중 · ${S.round}라운드`;
   return`<div class="lhead"><b>고대 감시탑</b><button data-shut="1" aria-label="닫기">✕</button></div><div class="lsub">${sub}</div><div class="lfoot">무적 · 지상 견제 · 거점 탈환 시 전환</div>`;
  }
  const disc=marketDiscount(0,true)>0,open=S.market.open&&S.phase=='round';

@@ -10,7 +10,7 @@ function turretShift(side){
  if(S.turret.owner===side)return;
  S.turret.owner=side;S.turret.wait=OUTPOST.wait;S.turret.cd=0;S.turret.aim=null;
  const col=side?'#ff6b6b':'#4da3ff';
- const pDur=2.2*(S.pvp?1:speed||1);
+ const pDur=2.2*flowRate();
  S.fx.push({side,x:OUTPOST.x,y:OUTPOST.y,r:46,life:.9,line:col,fill:col+'44'},{turretPulse:pDur,side,x:EDGE,y:EDGE,life:pDur,full:pDur});
  note(OUTPOST,'고대 감시탑 전환 중…',col);
 }
@@ -88,7 +88,7 @@ function buyMarket(side,idx){
  }else if(k=='m_horn'){
   P.horn=Math.max(P.horn||0,item.time);
   S.fx.push({side,x:P.base.x,y:P.base.y,r:P.base.r+30,life:.7,line:'#a8ffb0',fill:'#4fdc6a44'});
-  tell(side,`행군 피리! ${item.time}초 동안 모든 아군 유닛의 이동 속도가 ${Math.round(item.speed*100)}% 증가합니다.`);
+  tell(side,`행군 피리! ${secs(item.time)} 동안 모든 아군 유닛의 이동 속도가 ${Math.round(item.speed*100)}% 증가합니다.`);
  }else if(k=='m_bell'){
   let n=0;
   for(const u of S.units)if(u.side===side&&u.hp>0&&!u.phantom&&unitSkill(u)){
@@ -98,7 +98,7 @@ function buyMarket(side,idx){
   tell(side,`작은 활력 종! 전장의 아군 스킬 유닛 ${n}명의 에너지가 +${item.energy} 충전되었습니다.`);
  }else if(k=='m_scaffold'){
   const hit=applyBrace(side);
-  tell(side,hit?`긴급 비계 보강! 건설 중인 구조물의 진행도가 +${Math.round(item.boost*100)}% 오르고 ${item.brace}초간 공격받아도 멈추지 않습니다.`:`긴급 비계 보강 예약! 다음에 짓는 구조물 1채에 진행도 +${Math.round(item.boost*100)}%와 ${item.brace}초 보강이 자동 적용됩니다.`);
+  tell(side,hit?`긴급 비계 보강! 건설 중인 구조물의 진행도가 +${Math.round(item.boost*100)}% 오르고 ${secs(item.brace)}간 공격받아도 멈추지 않습니다.`:`긴급 비계 보강 예약! 다음에 짓는 구조물 1채에 진행도 +${Math.round(item.boost*100)}%와 ${secs(item.brace)} 보강이 자동 적용됩니다.`);
  }else if(k=='m_repair'){
   const bGot=healBase(side,item.base*dice(),true);let tCnt=0;
   for(const t of P.towers){const b=BUILDINGS[t.kind];if(!b||b.wall||!built(t)||t.hp>=t.max-1e-6)continue;
@@ -111,6 +111,7 @@ function buyMarket(side,idx){
   P.ink=true;
   tell(side,`비술 잉크! 다음 1티어 주문 1회가 ${NATIONS[P.nation].mana?'마나 0(과부하 없음)':'사용 횟수 미소모(0회 남은 주문도 가능)'}로 발동합니다.`);
  }
+ jesterFind(side);
  tell(1-side,`상대가 숲속 교역소에서 '${item.name}'을(를) 구매했습니다.`);
  return true;
 }
@@ -139,27 +140,27 @@ function castMarketSpell(side,k,x,y){
  const sp=SPELLS[k],at={x,y};
  if(k=='m_flare'){
   S.sights.push({id:newId(),side,x,y,r:sp.r,t:sp.time,flare:true});
-  S.fx.push({spell:true,x,y,r:sp.r,life:SPELL_SHOW*(S.pvp?1:speed||1),side,line:sp.line,fill:sp.fill});
+  S.fx.push({spell:true,x,y,r:sp.r,life:SPELL_SHOW*flowRate(),side,line:sp.line,fill:sp.fill});
   note(at,'신호탄!','#ffe08a');return true;
  }
  if(k=='m_ward'){
   const list=S.units.filter(u=>u.side===side&&u.hp>0&&!isOrb(u)&&dist(u,at)<sp.r+u.r).sort((a,b)=>dist(a,at)-dist(b,at)).slice(0,sp.most);
   if(!list.length)return false;
   list.forEach(u=>{sparkUp(u,sp.shield,sp.time);S.fx.push({side,x:u.x,y:u.y,r:u.r+12,life:.45,line:sp.line,fill:sp.fill})});
-  S.fx.push({spell:true,x,y,r:sp.r,life:SPELL_SHOW*(S.pvp?1:speed||1),side,line:sp.line,fill:sp.fill});return true;
+  S.fx.push({spell:true,x,y,r:sp.r,life:SPELL_SHOW*flowRate(),side,line:sp.line,fill:sp.fill});return true;
  }
  if(k=='m_gust'){
   const big=BUILDINGS.moon.shove.big;
   const list=S.units.filter(u=>u.side!==side&&u.hp>0&&!airUnit(u)&&!isOrb(u)&&!(u.miracle>0)&&dist(u,at)<sp.r+u.r);
   list.forEach(u=>{u.dash=null;u.sv=Math.max(u.sv||0,sp.shove*(BIG_SHOVE.includes(u.kind)?big:1))});
-  S.fx.push({moon:.45,x,y,r:sp.r,life:.45,side},{spell:true,x,y,r:sp.r,life:SPELL_SHOW*(S.pvp?1:speed||1),side,line:sp.line,fill:sp.fill});return true;
+  S.fx.push({moon:.45,x,y,r:sp.r,life:.45,side},{spell:true,x,y,r:sp.r,life:SPELL_SHOW*flowRate(),side,line:sp.line,fill:sp.fill});return true;
  }
  if(k=='m_cleanse'){
   const keys=[...HAMPERS,'flame','tSlow'];
   const list=S.units.filter(u=>u.side===side&&u.hp>0&&!isOrb(u)&&dist(u,at)<sp.r+u.r);
   if(!list.length)return false;
   list.forEach(u=>{if(cleanse(u,keys))note(u,'정화!','#fff3b0')});
-  S.fx.push({spell:true,x,y,r:sp.r,life:SPELL_SHOW*(S.pvp?1:speed||1),side,line:sp.line,fill:sp.fill});return true;
+  S.fx.push({spell:true,x,y,r:sp.r,life:SPELL_SHOW*flowRate(),side,line:sp.line,fill:sp.fill});return true;
  }
  if(k=='m_duel'){
   const u=S.units.filter(u=>u.side===side&&u.hp>0&&!isOrb(u)&&!u.phantom&&!UNITS[u.kind].star&&!UNITS[u.kind].cargo&&dist(u,at)<sp.r+u.r).sort((a,b)=>dist(a,at)-dist(b,at))[0];
@@ -178,7 +179,7 @@ function castMarketSpell(side,k,x,y){
   const list=S.units.filter(u=>u.side!==side&&u.hp>0&&!u.phantom&&unitSkill(u)&&seenBy(eye,u)&&dist(u,at)<sp.r+u.r).sort((a,b)=>dist(a,at)-dist(b,at)).slice(0,sp.most);
   if(!list.length)return false;
   list.forEach(u=>{u.energy=Math.max(0,(u.energy||0)-sp.drain);note(u,'에너지 -'+sp.drain,'#d9b8ff')});
-  S.fx.push({spell:true,x,y,r:sp.r,life:SPELL_SHOW*(S.pvp?1:speed||1),side,line:sp.line,fill:sp.fill});return true;
+  S.fx.push({spell:true,x,y,r:sp.r,life:SPELL_SHOW*flowRate(),side,line:sp.line,fill:sp.fill});return true;
  }
  return false;
 }

@@ -14,7 +14,7 @@ function bloodTurn(side,before){
   let sum=0,life=0;list.forEach((u,i)=>{sum+=u.max;life+=u.hp;offerUp(u,t,'blood',Math.min(.3,i*.3/Math.max(4,list.length)));u.hp=0;u.suicide=true;note(u,'제물','#ff4a5a')});
   t.sum=sum;t.rite=r.wait;gainCrimson(side,life*.5);usedGraves(side,list.length); // 금기된 타락: 1기를 무덤 1개로 세고, 공양 제단처럼 바친 체력의 절반이 죄악
   castRite('bloodrite',side,t.x,t.y,70,0);note(t,`제물 ${list.length}기!`,'#ff4a5a');
-  tell(side,`피의 제단이 ${list.length}기를 삼켰습니다. ${Math.round(r.wait*10)/10}초 뒤 체력 ${berisHp(sum).toLocaleString()}의 ${nameOf('beris')}가 출격합니다.`);
+  tell(side,`피의 제단이 ${list.length}기를 삼켰습니다. ${secs(r.wait)} 뒤 체력 ${berisHp(sum).toLocaleString()}의 ${nameOf('beris')}가 출격합니다.`);
  }
 }
 // 마왕성: '마왕 소환'을 완료하기 전에는 같은 길에서 가장 가까운 아군 건물 하나를 바치고, 완료한 뒤에는 그 길에 마왕이 없으면 하나를 내보냄

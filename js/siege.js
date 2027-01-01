@@ -136,7 +136,7 @@ function shellStep(dt){
   }
   if(s.hot){ // 과열 포격
    S.fx.push({boom:true,x:s.x,y:s.y,r:34,side:s.side,flare:1,soot:1,life:.9,full:.9},{id:newId(),clash:'blast',res:'hit',w:1,a:0,to:0,side:s.side,x:s.x,y:s.y,life:.3,full:.3});
-   if(S.p[1-s.side].towers.includes(s.hot))scorch(s.hot,s.dmg,true,'',{k:'shell',from:{x:s.hot.x,y:s.hot.y-1},side:s.side});continue}
+   if(S.p[1-s.side].towers.includes(s.hot)||S.units.includes(s.hot))scorch(s.hot,s.dmg,true,'',{k:'shell',from:{x:s.hot.x,y:s.hot.y-1},side:s.side});continue}
   const foe=S.p[1-s.side],big=!!s.b,r=s.r||52;
   S.fx.push({boom:true,x:s.x,y:s.y,r,side:s.side,flare:1,soot:1,life:.9,full:.9},{id:newId(),clash:'blast',res:'hit',w:big?1.5:1,a:0,to:0,side:s.side,x:s.x,y:s.y,life:.3,full:.3});
   if(big){

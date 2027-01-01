@@ -65,7 +65,7 @@ function breathe(u,towers,dt){
  const s=UNITS[u.kind].skill.breath,beats=t=>Math.ceil(t/s.every-1e-6),was=u.breath;u.breath=was-dt>1e-6?was-dt:0;if(u.hp<=0)return;
  u.face={x:u.x+u.blow.x*s.r,y:u.y+u.blow.y*s.r};
  if(!stopped(u)&&beats(u.breath)<beats(was))for(const o of breathList(u,u.blow,towers))scorch(o,skillDmg(u,s.dmg),false,'',{k:'fire',from:u});
- if(!u.breath)craft(u.side,u);
+ if(!u.breath&&!u.image)craft(u.side,u); // 궁정 광대의 환영상은 아이템을 만들지 않음
 }
 // 명장의 패시브 '불의 고리': 침묵(traitOf), 기절/수면(stopped), 상대 무효화 영역(nulled)에서만 꺼짐. 재사용 대기는 맞는 유닛(t.ringed)에 기록
 const ringOn=u=>u.hp>0&&!u.phantom&&!!traitOf(u,'ring')&&!stopped(u)&&!nulled(u.side,u);

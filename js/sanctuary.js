@@ -53,7 +53,7 @@ function sealedCast(u){
  const t=S.p[1-u.side]?.towers.find(t=>BUILDINGS[t.kind].quiet&&built(t)&&!(t.numb>0)&&(t.charge??ENERGY.max)>=ENERGY.max-1e-6&&dist(t,u)<=rangeOf(t)+u.r);if(!t)return false;
  const q=BUILDINGS[t.kind].quiet;t.charge=0;u.energy=energyOf(u)*(1-q.drain);hushUp(t.side,u,q.hush);
  castRite('sealed',t.side,t.x,t.y,q.r,0,{tx:u.x,ty:u.y});note(u,'스킬 봉인!','#cfd8ea');
- for(const o of[...S.units,...S.p[t.side].towers])if(o.side===t.side&&o.hp>0&&!(UNITS[o.kind]&&isOrb(o))&&!o.phantom&&o.lane!==null&&!o.build&&dist(o,t)<=q.r+(o===t?0:o.r||22)){o.elw=Math.max(o.elw||0,q.shield*(UNITS[o.kind]?shieldMul(o):devoutMul(o.side)));o.elwT=q.time}
+ for(const o of[...S.units,...S.p[t.side].towers])if(o.side===t.side&&o.hp>0&&!(UNITS[o.kind]&&isOrb(o))&&!o.phantom&&o.lane!==null&&!o.build&&dist(o,t)<=q.r+(o===t?0:o.r||22)){o.elw=Math.max(o.elw||0,o.max*q.shield*shieldMul(o));o.elwT=q.time}
  return true;
 }
 
@@ -66,8 +66,8 @@ function sanctuaryStep(towers,dt){
  for(const t of act){const b=BUILDINGS[t.kind];
   if(b.vow||b.quiet)t.charge=Math.min(ENERGY.max,(t.charge??ENERGY.max)+ENERGY.max/(b.vow||b.quiet).every*dt); // 다시 쓸 수 있을 때까지를 에너지 막대로 보여 줌
   if(b.smoke){t.clock=(t.clock??b.smoke.every)-dt;if(t.clock<=1e-6){
-   const list=foes(t).filter(u=>(u.guilt||0)<b.smoke.max);if(!list.some(u=>!(u.veil>0)))t.clock=0; // 범위 안에 적이 없으면 준비된 채로 기다림
-   else{t.clock=b.smoke.every;castRite('censed',t.side,t.x,t.y,rangeOf(t));for(const u of list){u.guilt=(u.guilt||0)+1;reveal(u)}}}}
+   const list=foes(t).filter(u=>(u.guilt||0)<b.smoke.max&&!(u.censed>S.now));if(!list.some(u=>!(u.veil>0)))t.clock=0; // 범위 안에 적이 없으면 준비된 채로 기다림. u.censed: 향로가 여러 채여도 적마다 every초에 한 번만 쌓임
+   else{t.clock=b.smoke.every;castRite('censed',t.side,t.x,t.y,rangeOf(t));for(const u of list){u.guilt=(u.guilt||0)+1;u.censed=S.now+b.smoke.every-.06;reveal(u)}}}}
   if(b.brand)for(const u of foes(t))if(!(u.stigma>0)&&!(u.stigCd>0)&&!(u.veil>0)&&hamperOf(u)){u.stigma=1;castRite('stigma',t.side,u.x,u.y,u.r+10,u.id)}
  }
  // 방해 효과가 새로 걸리거나(다시 걸려 길어진 것 포함) 끝난 것을 지난 순간과 비교해 찾음
@@ -99,7 +99,8 @@ function wellPour(t){
 function tollBell(t){
  const v=BUILDINGS[t.kind].toll,own=S.units.filter(u=>u.side===t.side&&u.lane===t.lane&&u.hp>0&&!u.phantom&&!isOrb(u)&&!(u.iso>0)),foe=S.units.filter(u=>u.side!==t.side&&u.lane===t.lane&&wardable(u)&&HAMPER_TIMED.some(k=>u[k]>0));
  if(!own.length&&!foe.length)return;t.charge=0;castRite('tolled',t.side,t.x,t.y,90);note(t,'종이 울립니다!','#fff3b0');
- for(const u of own){u.shield=(u.shield||0)+u.max*v.shield*shieldMul(u);castRite('shielded',t.side,u.x,u.y,u.r,u.id)}
+ // u.tolled: u.shield 중 종루로 얻은 양. 더해지지 않고 다시 채워짐
+ for(const u of own){const old=Math.min(u.tolled||0,u.shield||0);u.tolled=Math.max(old,u.max*v.shield*shieldMul(u));u.shield=(u.shield||0)-old+u.tolled;castRite('shielded',t.side,u.x,u.y,u.r,u.id)}
  for(const u of foe){for(const k of HAMPER_TIMED)if(u[k]>0){u[k]=Math.max(u[k],u.hm?.[k]||0);if(u.hv)u.hv[k]=u[k]}castRite('renewed',t.side,u.x,u.y,u.r+8,u.id)}
 }
 

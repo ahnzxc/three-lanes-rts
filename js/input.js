@@ -35,7 +35,7 @@ $('#plan').addEventListener('click',e=>{
  const b=e.target.closest('button'),t=planned();if(!b||!t||!planKey.startsWith(t.id+',')||performance.now()-planAt<400)return;
  const name=nameOf(t.kind),n=sellPrice(t);
  if(b.dataset.undo){if(act.sell(t)){if(sel&&sel.item===t)sel=null;say(name+' 취소: +'+n+'골드')}return}
- if(act.tower(t,{x:t.x,y:t.y})){if(sel&&sel.item===t)sel=null;say('짓기 시작했습니다. '+BUILD.time+'초 뒤 체력이 가득 차면 작동하고, 공격받는 동안에는 멈춥니다.')}
+ if(act.tower(t,{x:t.x,y:t.y})){if(sel&&sel.item===t)sel=null;say('짓기 시작했습니다. '+secs(BUILD.time)+' 뒤 체력이 가득 차면 작동하고, 공격받는 동안에는 멈춥니다.')}
  else say('그곳에는 지을 수 없습니다. 다른 자리로 옮기세요.');
 });
 $('#wagonOut').addEventListener('pointerdown',e=>e.stopPropagation());
@@ -87,7 +87,7 @@ function pick(e){
  return best;
 }
 // 마우스가 올라가 있는 공격 건물(보이는 상대의 것 포함). 모형의 바닥부터 꼭대기까지의 선과 가까운 것 중 가장 가까운 것 (없으면 null)
-const hasRange=k=>!!BUILDINGS[k]&&!!(BUILDINGS[k].atk||BUILDINGS[k].knell||BUILDINGS[k].bomb||BUILDINGS[k].mortar||BUILDINGS[k].cloud||BUILDINGS[k].avenge||BUILDINGS[k].weep||BUILDINGS[k].smite||BUILDINGS[k].shove||BUILDINGS[k].mendAura||BUILDINGS[k].lead||BUILDINGS[k].gate||BUILDINGS[k].ossuary||BUILDINGS[k].shrine||BUILDINGS[k].study||BUILDINGS[k].warp||BUILDINGS[k].zone);
+const hasRange=k=>!!BUILDINGS[k]&&!!(BUILDINGS[k].atk||BUILDINGS[k].knell||BUILDINGS[k].bomb||BUILDINGS[k].mortar||BUILDINGS[k].cloud||BUILDINGS[k].avenge||BUILDINGS[k].weep||BUILDINGS[k].smite||BUILDINGS[k].shove||BUILDINGS[k].mendAura||BUILDINGS[k].gate||BUILDINGS[k].ossuary||BUILDINGS[k].shrine||BUILDINGS[k].study||BUILDINGS[k].warp||BUILDINGS[k].zone);
 const towerHasRange=t=>hasRange(mimicKind(t));
 function gunAt(e){
  const p=local(e);let best=null,bd=1e9;
@@ -133,7 +133,7 @@ $('#miracles').addEventListener('pointerdown',e=>{
  const b=e.target.closest('[data-miracle]');if(!b||isOff(b))return;e.preventDefault();
  if(e.target.hasPointerCapture&&e.target.hasPointerCapture(e.pointerId))e.target.releasePointerCapture(e.pointerId);
  const k=b.dataset.miracle,again=aim&&aim.k==k;sel=null;
- if(!MIRACLES[k].aim){aim=false;tap={x:e.clientX,y:e.clientY,run(){if(act.miracle(k))say('기적 \''+MIRACLES[k].name+'\' 사용! '+MIRACLES[k].delay+'초 뒤 본부의 체력이 모두 회복됩니다.')}};return}
+ if(!MIRACLES[k].aim){aim=false;tap={x:e.clientX,y:e.clientY,run(){if(act.miracle(k))say('기적 \''+MIRACLES[k].name+'\' 사용! '+secs(MIRACLES[k].delay)+' 뒤 본부의 체력이 모두 회복됩니다.')}};return}
  aim={k};drag={type:k,spell:true,again,sx:e.clientX,sy:e.clientY,moved:false,at:null};
  say(MIRACLES[k].name+(k=='beast'?`: 종말의 짐승을 보낼 길 위로 끌어다 놓거나 그곳을 누르세요 (본부 체력 ${MIRACLES.beast.toll} 소모)`:k=='undying'?': 지킬 아군 유닛들 근처로 끌어다 놓거나 그곳을 누르세요':': 되살릴 아군의 무덤 근처로 끌어다 놓거나 그곳을 누르세요')+'.');
 });
@@ -146,7 +146,7 @@ function castWarp(p){
   aim.units=list;say('아군 '+list.length+'명을 골랐습니다. 이동할 다른 길을 누르세요. 길에 마우스를 올리면 도착할 위치가 보입니다.');return}
  const to=warpLane(p);if(to===null){say('지금 있는 길과 다른, 열려 있는 길을 누르세요.');return}
  const us=aimed().filter(u=>u.lane!==to),mean=c=>us.reduce((n,u)=>n+u[c],0)/us.length;
- if(act.cast('push',mean('x'),mean('y'),aim.i,to,us.map(u=>u.id))){aim=false;say(SPELLS.push.delay+'초 뒤 '+NAMES[to]+'로 이동합니다.')}else say('지금은 쓸 수 없습니다.');
+ if(act.cast('push',mean('x'),mean('y'),aim.i,to,us.map(u=>u.id))){aim=false;say(secs(SPELLS.push.delay)+' 뒤 '+NAMES[to]+'로 이동합니다.')}else say('지금은 쓸 수 없습니다.');
 }
 // 겨눈 주문을 사용. 쓰지 못하면 계속 겨눈 상태로 둠
 function castAt(p){
@@ -298,7 +298,7 @@ $('#shop').addEventListener('click',e=>{
  if(b.dataset.cat)pickCat(+b.dataset.cat);else if(b.dataset.page)shopTier[shopTab]=+b.dataset.page;
  else{
   const k=b.dataset.buy,name=b.dataset.name;if(isOff(b)){say(name+': '+whyNot(k));return}
-  if(act.buy(k))say(UNITS[k]?josa(name,'을','를')+' 가운데 길에 배치했습니다. '+(S.phase=='prep'?'':'다음 턴부터 출격합니다. ')+'끌어서 옮길 수 있습니다.':josa(name,'을','를')+' 샀습니다. '+(ITEMS[k]?'대기 칸에서 배치한 유닛에게 끌어다 놓으세요.':BUILDINGS[k]?!isGuest()&&!S.p[0].towers.at(-1).ghost?'빈자리가 없어 대기 칸에 있습니다. 지도로 끌어다 놓으세요.':S.phase=='prep'?'맵에 흐릿하게 보이는 건물을 끌어서 놓거나, 두 번 눌러 그 자리에 놓으세요.':'맵에 흐릿하게 보이는 건물을 끌어서 자리를 정한 뒤 \'짓기\'를 누르세요. 짓는 데 '+BUILD.time+'초가 걸립니다.':S.phase=='prep'?'라운드가 시작되면 쓸 수 있습니다.':SPELLS[k].recharge?'쓴 뒤에는 신앙심을 '+SPELLS[k].recharge+' 더 얻어야 다시 쓸 수 있습니다.':SPELLS[k].uses?'이번 라운드에는 '+(isGuest()?usesIfBought:spellLeft)(S.p[0],k)+'번 쓸 수 있습니다.':'대기 칸에서 바로 쓸 수 있습니다.'))}
+  if(act.buy(k))say(UNITS[k]?josa(name,'을','를')+' 가운데 길에 배치했습니다. '+(S.phase=='prep'?'':'다음 턴부터 출격합니다. ')+'끌어서 옮길 수 있습니다.':josa(name,'을','를')+' 샀습니다. '+(ITEMS[k]?'대기 칸에서 배치한 유닛에게 끌어다 놓으세요.':BUILDINGS[k]?!isGuest()&&!S.p[0].towers.at(-1).ghost?'빈자리가 없어 대기 칸에 있습니다. 지도로 끌어다 놓으세요.':S.phase=='prep'?'맵에 흐릿하게 보이는 건물을 끌어서 놓거나, 두 번 눌러 그 자리에 놓으세요.':'맵에 흐릿하게 보이는 건물을 끌어서 자리를 정한 뒤 \'짓기\'를 누르세요. 짓는 데 '+secs(BUILD.time)+'가 걸립니다.':S.phase=='prep'?'라운드가 시작되면 쓸 수 있습니다.':SPELLS[k].recharge?'쓴 뒤에는 신앙심을 '+SPELLS[k].recharge+' 더 얻어야 다시 쓸 수 있습니다.':SPELLS[k].uses?'이번 라운드에는 '+(isGuest()?usesIfBought:spellLeft)(S.p[0],k)+'번 쓸 수 있습니다.':'대기 칸에서 바로 쓸 수 있습니다.'))}
 });
 // 구매 버튼을 오른쪽 클릭: 그 종류를 하나 팖 (info.js에서 부름). 아직 배치하지 않은 것 → 장비가 없는 것 → 나중에 산 것 순서로 고름
 function sellOne(k){

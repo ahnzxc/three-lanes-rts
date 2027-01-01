@@ -4,7 +4,7 @@ let prev=null,acc=0;
 function advance(now){
  const dt=prev===null?0:Math.max(0,Math.min(S.pvp?3:.1,(now-prev)/1000));prev=now;
  if(isGuest())guestTick(dt);
- else if(!learnHold()){S.fast=marching();acc+=dt*(S.pvp?1:speed)*(S.fast?MARCH_SPEED:1);while(acc>=.05){step(.05);acc-=.05}}
+ else if(!learnHold()){S.fast=marching();const rate=flowRate(),tick=.05*Math.min(1,rate);acc+=dt*rate*(S.fast?MARCH_SPEED:1);while(acc>=tick){step(tick);acc-=tick}} // 기본 속도가 1보다 느려도 한 번에 흐르는 시간을 줄여 1초에 20번 움직임(끊겨 보이지 않게)
  netTick(now);return Math.min(.1,dt);
 }
 // 다른 탭을 보는 동안에는 화면 그리기(loop)가 멈추므로, PvP는 타이머로 이어감

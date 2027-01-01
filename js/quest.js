@@ -2,7 +2,8 @@
 // S.p[side].quests[퀘스트 이름]: 시작한 퀘스트만 들어 있음. done: 완료했는지, got: 목표마다 채운 수 (목표의 n이 되면 달성)
 const unlocksOf=id=>[].concat(QUESTS[id].unlock||[]); // 퀘스트가 해금하는 것들
 const questLock=k=>Object.keys(QUESTS).find(id=>unlocksOf(id).includes(k)); // k를 해금하는 퀘스트 (없으면 처음부터 살 수 있음)
-const unlocked=(side,k)=>{const id=questLock(k),q=id&&S.p[side].quests[id];return!id||!!q&&q.done};
+const unlocked=(side,k)=>{if(UNITS[k]?.found)return!!S.p[side].jester; // 궁정 광대 (jester.js)
+ const id=questLock(k),q=id&&S.p[side].quests[id];return!id||!!q&&q.done};
 const questWord=side=>NATIONS[S.p[side].nation]?.quest||'퀘스트';
 const josa=(w,a,b)=>w+((w.charCodeAt(w.length-1)-0xAC00)%28?a:b); // 받침이 있으면 a, 없으면 b를 붙임
 const owned=(P,k)=>[...P.roster,...P.towers].filter(o=>o.kind==k).length;
@@ -128,7 +129,7 @@ function peaceCast(side,k){
 // 영구 실패: 보상이 모두 사라지고 한동안 과부하가 높아짐. 마나는 그대로이고, 줄어든 마나 최대치는 돌아오지 않음
 function breakPeace(side,why){
  const P=S.p[side];delete P.quests.nonlethal;P.fine=PEACE.fine.time;note(P.base,'비살상 연구 실패','#ff8a8a');
- tell(side,`'${QUESTS.nonlethal.name}' 연구를 ${why} 영구히 실패했습니다. 효과가 모두 사라지고 ${PEACE.fine.time}초 동안 과부하가 ${PEACE.fine.heat}단계 높아집니다.`);
+ tell(side,`'${QUESTS.nonlethal.name}' 연구를 ${why} 영구히 실패했습니다. 효과가 모두 사라지고 ${secs(PEACE.fine.time)} 동안 과부하가 ${PEACE.fine.heat}단계 높아집니다.`);
 }
 function finishQuest(side,id){
  const P=S.p[side],{name,gold,next,gift,perk,reward,evolve}=QUESTS[id];P.quests[id].done=true;if(typeof balLogQuest==='function')balLogQuest(side,id);
@@ -264,8 +265,8 @@ function smiteStep(dt){
   if(near>=PASSION.smite.least){
    P.smiteT=PASSION.smite.delay;P.smiteUsed=1;
    S.fx.push({side,x:P.base.x,y:P.base.y,r:PASSION.smite.r,life:.8,line:'#ffe08a',fill:'#ffd65a22'});
-   tell(side,`심판의 빛 경고! ${PASSION.smite.delay}초 뒤 본부 주변 적에게 빛이 떨어집니다.`);
-   tell(1-side,`적 본부에서 심판의 빛이 모이고 있습니다! ${PASSION.smite.delay}초 뒤 떨어집니다.`);
+   tell(side,`심판의 빛 경고! ${secs(PASSION.smite.delay)} 뒤 본부 주변 적에게 빛이 떨어집니다.`);
+   tell(1-side,`적 본부에서 심판의 빛이 모이고 있습니다! ${secs(PASSION.smite.delay)} 뒤 떨어집니다.`);
    if(!S.pvp||side===0)playWide('omen');
   }
  }

@@ -7,7 +7,7 @@ const KIND='[data-info],[data-buy],[data-item],[data-tactic],[data-miracle]';
 const infoOf=o=>{const d=o.dataset;return d.info||d.buy||d.item||d.tactic||d.miracle};
 // 기본 수치: [이름, 값]의 목록
 function statsOf(k){
- const u=UNITS[k],b=BUILDINGS[k],s=SPELLS[k],o=u||b,sec=n=>Math.round(n*100)/100+'초',list=[],add=(n,v)=>{if(v)list.push([n,v])};
+ const u=UNITS[k],b=BUILDINGS[k],s=SPELLS[k],o=u||b,sec=n=>secs(n,2),list=[],add=(n,v)=>{if(v)list.push([n,v])};
  if(BUILDINGS[k]?.outpost)add('가격',OUTPOST.cost+'G');
  else if(MARKET_ITEMS[k])add('가격',marketPrice(0,k,true)+'G');
  else if(COST[k])add('가격',priceOf(0,k)+'G');
@@ -17,7 +17,8 @@ function statsOf(k){
   else if(o.atk&&!o.pool&&!o.cycle)add('공격력',ven?o.star.atk:o.atk);
   if(o.cd&&(o.atk||o.cycle)&&!o.blast)add('공격 간격',sec(o.cd));
   if(b&&b.bomb){add('공격력',b.bomb.dmg);add('공격 간격',sec(b.bomb.every))}
-  if(b||u.range>=30)add(b&&(b.knell||b.avenge||b.wake||b.shove)?'범위':'사거리',b?.bomb?b.bomb.r:o.range);if(u?.grown)add('지금 추가 체력',Math.floor(S.p[0].grown*u.grown));if(u?.zeal||b?.flock)add('지금 영혼의 추가 체력',Math.floor(S.p[0].grace*UNITS.crusader.zeal))}
+  if(u?.jest){add('감지 범위',u.jest.r);add('재사용 대기',sec(u.jest.rest))}
+  else if(b||u.range>=30)add(b&&(b.knell||b.avenge||b.wake||b.shove)?'범위':'사거리',b?.bomb?b.bomb.r:o.range);if(u?.grown)add('지금 추가 체력',Math.floor(S.p[0].grown*u.grown));if(u?.zeal||b?.flock)add('지금 영혼의 추가 체력',Math.floor(S.p[0].grace*UNITS.crusader.zeal))}
  if(s){add('범위',s.r);if(s.mana)add('마나',manaCost(S.p[0],k,true));add('라운드당',s.uses&&!s.recharge&&spellUses(S.p[0],k)+'회');add('재충전',s.recharge&&'신앙심 '+s.recharge);add('본부 체력',s.toll&&'-'+s.toll)}
  if(TACTICS[k]||MIRACLES[k])add('범위',(TACTICS[k]||MIRACLES[k]).r);if(MIRACLES[k]){if(MIRACLES[k].crimson){add('죄악',MIRACLES[k].crimson);add('본부 체력','-'+MIRACLES[k].toll)}else add('신앙심',MIRACLE_COST)}
  return list;

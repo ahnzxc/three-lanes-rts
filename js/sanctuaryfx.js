@@ -65,7 +65,7 @@ function drawSanctuary(now,vis){
 }
 function labelSanctuary(label,vis){
  for(const P of S.p)for(const t of P.towers){if(t.side&&!vis(t)||t.hp<=0||t.lane===null||t.build)continue;const b=BUILDINGS[t.kind],y=3*buildingSize(t.kind);
-  if(b.devout&&P.devout>0)label(t,y,`기도 ${P.devout}/${b.devout.max}`);if(t.vowed>0)label(t,y,isGuest()?'무적':`무적 ${Math.ceil(t.vowed)}초`)}
+  if(b.devout&&P.devout>0)label(t,y,`기도 ${P.devout}/${b.devout.max}`);if(t.vowed>0)label(t,y,isGuest()?'무적':`무적 ${secsLeft(t.vowed)}`)}
 }
 const MARK_GOLD=['#ffe08a','#fff8d6'];
 Object.assign(RITE_FX,{

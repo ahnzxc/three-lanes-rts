@@ -96,11 +96,11 @@ function drawAcademy(now,vis){
 // 건물과 차원 단층 위의 글자: 연구실의 진행, 왜곡기의 시전, 빙벽과 시간 격리의 남은 시간
 function labelAcademy(label,vis){
  for(const P of S.p)for(const t of P.towers){if(t.lane===null||t.build||t.side&&!vis(t))continue;const h=2.3*buildingSize(t.kind);
-  if(t.iso>0)label(t,h,'시간 격리'+(isGuest()?'':' '+Math.ceil(t.iso)+'초'));
+  if(t.iso>0)label(t,h,'시간 격리'+(isGuest()?'':' '+secsLeft(t.iso)));
   else if(BUILDINGS[t.kind].study)label(t,h,studyText(t));
-  else if(t.cast>0&&BUILDINGS[t.kind].warp)label(t,h,'왜곡 '+t.cast.toFixed(1)+'초');
-  else if(t.kind=='icewall')label(t,2.2,'빙벽 '+Math.ceil(t.melt||0)+'초')}
- for(const z of S.hells)if(z.fault&&(!z.side||vis(z)))label(z,1.6,(z.to<0?'다른 길':NAMES[z.to])+(faultOpen(z)?'로 이동':'로 · '+Math.ceil(z.t-SPELLS.fault.time-1e-6)+'초'))
+  else if(t.cast>0&&BUILDINGS[t.kind].warp)label(t,h,'왜곡 '+secsTenth(t.cast));
+  else if(t.kind=='icewall')label(t,2.2,'빙벽 '+secsLeft(t.melt||0))}
+ for(const z of S.hells)if(z.fault&&(!z.side||vis(z)))label(z,1.6,(z.to<0?'다른 길':NAMES[z.to])+(faultOpen(z)?'로 이동':'로 · '+secsLeft(z.t-SPELLS.fault.time-1e-6)))
 }
 Object.assign(RITE_FX,{
  // 절대영도: 서릿발이 한순간에 번지고, 둘레를 따라 얼음 기둥이 솟음

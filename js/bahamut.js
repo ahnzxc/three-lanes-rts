@@ -48,7 +48,7 @@ const scaleSeen=u=>isGuest()?u.scaled||0:scaleCut(u); // 화면용. 참가자는
 function inRadiance(u,d,o){const{reach,arc}=UNITS.bahamut.skill.radiance,x=o.x-u.x,y=o.y-u.y,k=Math.hypot(x,y);return k<=reach+o.r&&(k<=u.r+o.r||x*d.x+y*d.y>=k*Math.cos(arc))}
 // foes: 겨눌 수 있는 적 (battle.js의 step. 서약한 동안에는 적 본부가 빠져 있음)
 function openRadiance(u,s,foes){
- const tg=[...foes,...wilds()].filter(o=>o.hp>0&&!immune(o)&&dist(o,u)<=s.reach+o.r).sort((a,b)=>dist(a,u)-dist(b,u))[0];if(!tg||tripped(u))return false;
+ const tg=(u.image?[u.at]:[...foes,...wilds()]).filter(o=>o.hp>0&&!immune(o)&&dist(o,u)<=s.reach+o.r).sort((a,b)=>dist(a,u)-dist(b,u))[0];if(!tg||tripped(u))return false;
  const d=dist(tg,u)||1;u.lightDir={x:(tg.x-u.x)/d,y:(tg.y-u.y)/d};u.light=s.time;u.face={x:u.x+u.lightDir.x*s.reach,y:u.y+u.lightDir.y*s.reach};
  note(u,'정화의 숨결!','#ffe9a8');return castFx(u,'radiance',{tx:u.face.x,ty:u.face.y});
 }
@@ -63,5 +63,5 @@ function radiate(u,towers,dt){
  u.face={x:u.x+d.x*s.reach,y:u.y+d.y*s.reach};if(u.hp<=0||beats(u.light)>=beats(was)||laneTruce(u.lane))return;
  const base=S.p[1-u.side].base,foes=[...S.units.filter(o=>o.side!==u.side),...towers.filter(t=>t.side!==u.side),...(oathOn(u.side)?[]:[base]),...wilds()].filter(o=>o.hp>0&&inRadiance(u,d,o));
  for(const o of foes){purify(o);scorch(o,skillDmg(u,s.dmg),false,'',{k:'holy',from:u,side:u.side})}
- for(const o of S.units){if(o===u||o.side!==u.side||o.hp<=0||o.phantom||isOrb(o)||!inRadiance(u,d,o))continue;const got=healUnit(o,s.heal*dice());if(got)note(o,'+'+Math.ceil(got),'#ffe08a')}
+ for(const o of S.units){if(o===u||o.side!==u.side||o.hp<=0||o.phantom||isOrb(o)||!inRadiance(u,d,o))continue;const got=healUnit(o,s.heal*(u.power??1)*dice());if(got)note(o,'+'+Math.ceil(got),'#ffe08a')}
 }

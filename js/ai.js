@@ -38,10 +38,12 @@ function aiFit(k,e=aiRead()){
  if(SPELLS[k])return(AI_SPELL_FIT[k]?AI_SPELL_FIT[k](e):1)*(SPELLS[k].dmg?1-.8*e.immune:1); // 가고일에게는 피해 주문이 통하지 않음
  const u=UNITS[k],b=BUILDINGS[k];let m=1;if(ITEMS[k])return 1+.7*(e.melee-e.ranged); // 공중부양 빗자루: 공중 유닛과 같음
  if(u){
+  if(u.jest)return .8+1.5*e.skill; // 궁정 광대: 스킬을 쓰는 적이 많을수록 좋음
   m*=u.range>=50||u.antiAir?1+e.air:1-.6*e.air; // 근접 유닛은 공중 유닛을 공격하지 못함
   if(u.air)m*=1+.7*(e.melee-e.ranged);
   if(u.splash||u.rubble||u.blast||u.cycle||u.stack||u.skill?.hell||u.skill?.dash||u.skill?.breath||u.skill?.swords)m*=1+e.swarm;
   if(u.immune)m*=S.p[0].nation=='academy'?1.5:1+.4*e.skill;
+  if(u.sunder)m*=S.p[0].nation=='holy'?1.8:S.p[0].nation=='academy'?1.2:.8; // 보호막을 얻는 것이 많은 세력에게
   if(u.plate)m*=S.p[0].nation=='academy'?1.3:1; // 견습 법사의 확정 치명타에 강함
   if(u.volley)m*=.3+Math.min(1.7,e.forts*.4); // 공성탑: 구조물만 공격하므로 상대의 건물이 많을 때
   if(u.siege)m*=1+Math.min(1,e.forts*.3);
@@ -130,7 +132,7 @@ function aiGift(){S.p[1].roster.filter(u=>u.lane===null).forEach(u=>aiPlace(u))}
 // ---- 구매 ----
 // 고를 확률의 기본값. 여기에 aiFit을 곱함. 없는 것은 따로 다룸(hero, school, altar와 3티어 유닛)
 const AI_WEIGHT={
- inf:10,scout:4,wagon:8,heavyinf:12,squire:3,archer:22,sapper:5,artisan:5,knight:14,catapult:9,commander:7,tower:9,cannon:6,mortar:6,furnace:8,supply:7,engineer:4,wall:4,rampart:4,
+ inf:10,scout:4,wagon:8,heavyinf:12,squire:3,archer:22,sapper:5,artisan:5,knight:14,crusher:6,jester:4,catapult:9,commander:7,tower:9,cannon:6,mortar:6,furnace:8,supply:7,engineer:4,wall:4,rampart:4,
  templar:18,pilgrim:7,martyr:8,graveknight:9,shepherd:7,heavengate:7,ossuary:7,revivalshrine:7,holyegg:7,bell:6,priest:14,zealot:13,necro:11,paladin:9,dirgepriest:9,reliquary:9,inquisitor:7,silentmonk:7,gatekeeper:7,angel:10,statue:7,thorncrown:6,madonna:6,swordangel:6,wardstone:6,prayer:5,censer:5,stigmata:5,mercywell:5,chapel:6,oathstone:5,belfry:5,cloister:5,
  adept:12,spellblade:9,manapot:8,golem:12,runegolem:12,froster:9,skybroom:9,gargoyle:9,pyro:11,mirror:6,ringward:7,crystal:9,icespire:6,moon:7,manawell:6,mercury:6,workshop:7,observatory:5,warper:6,jupiter:5,saturn:8,uranus:12,neptune:9,runewall:5,
  hound:14,gladeguard:12,thornsprite:10,gladebow:16,rogue:9};
@@ -163,6 +165,7 @@ function aiWeight(k,e,bought){
  if(k=='pilgrim'&&n>=almsMost(1))return 0; // 한 턴에 보상을 받는 인원까지만
  if(k=='wagon'&&(n||P.roster.filter(u=>canRide(u.kind)).length<5))return 0; // 태우고도 근접 유닛이 남을 때만 1대
  if(k=='scout'&&owned(P,'bombard'))w*=3; // 천둥포는 척후병이 찾은 적 건물을 최우선으로 쏨
+ if(k=='jester'&&n)return 0; // 공격하지 않으므로 1명만 (해금 여부는 canBuy가 확인)
  if(k=='scout'&&n)return 0; // 전투력이 거의 없으므로 1명만
  if(k=='manapot'&&n>=6)return 0; // 너무 많으면 마나가 넘치고 전투력이 모자람
  if(k=='golem'&&!P.quests.golemry?.done)w*=1.4;

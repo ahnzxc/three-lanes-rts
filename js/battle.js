@@ -230,7 +230,7 @@ const HIT_TIME=.3,SOFT_MAX=40; // SOFT_MAX: 동시에 보이는 약한 타격의
 const blowWeight=n=>Math.max(.75,Math.min(1.7,(n/15)**.35));
 function mark(tg,k,{from,res='hit',w=1,lag=0,side,guarded,dead,soft},extra){
  if(soft&&S.fx.reduce((n,f)=>n+(f.soft?1:0),0)>=SOFT_MAX)return;
- const wall=!!tg.dir&&!!from,rate=S.pvp?1:speed||1,life=(HIT_TIME+lag)*rate;let a=from?Math.atan2(tg.y-from.y,tg.x-from.x):-Math.PI/2,at;
+ const wall=!!tg.dir&&!!from,rate=flowRate(),life=(HIT_TIME+lag)*rate;let a=from?Math.atan2(tg.y-from.y,tg.x-from.x):-Math.PI/2,at;
  if(wall){ // 설치물은 넓으므로 때린 쪽의 앞면, 때린 것과 나란한 자리
   const d=tg.dir,s=Math.sign(along(tg,from))||1,o=Math.max(-26,Math.min(26,(from.y-tg.y)*d.x-(from.x-tg.x)*d.y));
   a=Math.atan2(-d.y*s,-d.x*s);at={x:tg.x-d.y*o+d.x*s*wallT(tg),y:tg.y+d.x*o+d.y*s*wallT(tg)};
@@ -293,7 +293,7 @@ function spillCrew(towers){
 function goHomeStep(u,dt){
  if(!u.at||!u.at.base||!locked()||(u.siegeT=(u.siegeT||0)+dt)<GOHOME-1e-6)return false;
  u.went=true;S.fx.push({side:u.side,x:u.x,y:u.y,text:'철수',col:'#cfe3ff',life:1});const P=S.p[u.side];
- if(!P.went){P.went=true;tell(u.side,`마지막 턴에 상대 본부를 ${GOHOME}초 동안 공격한 유닛은 철수합니다.`)}
+ if(!P.went){P.went=true;tell(u.side,`마지막 턴에 상대 본부를 ${secs(GOHOME)} 동안 공격한 유닛은 철수합니다.`)}
  return true}
 // 유닛의 공격 한 번. 대마법사는 cycle의 마법을 차례로 사용
 function attack(u,tg,foes,far){
@@ -442,7 +442,7 @@ function commandStep(towers,dt){
   b.charge=0;
   if(pick==='shield'){
    const list=my.filter(u=>dist(u,spot)<=SPELLS.shield.r);
-   list.forEach(u=>{u.shield=Math.max(u.shield||0,SPELLS.shield.amount);u.kShield=true;castRite('shielded',side,u.x,u.y,u.r,u.id)});
+   list.forEach(u=>{u.shield=Math.max(u.shield||0,SPELLS.shield.amount*shieldMul(u));u.kShield=true;castRite('shielded',side,u.x,u.y,u.r,u.id)});
    S.fx.push({side,x:spot.x,y:spot.y,r:SPELLS.shield.r,life:.9,line:SPELLS.shield.line,fill:SPELLS.shield.fill});
   }else if(pick==='charge'){
    const list=my.filter(u=>dist(u,spot)<=SPELLS.charge.r);
@@ -622,6 +622,7 @@ function step(dt){
   const st=UNITS[u.kind],noBase=oathOn(u.side);
   const foes=[...S.units.filter(o=>o.side!=u.side&&o.lane==u.lane&&canHit(u,o)),...towers.filter(o=>o.side!=u.side&&o.lane==u.lane&&!fliesOver(u,o)),...(noBase?[]:[S.p[1-u.side].base])],open=foes.filter(f=>sees(u,f)&&(lowReach(u,f)||!f.base&&gapTo(u,f)<=UNITS[u.kind].range)); // open: 은신하지 않아 겨눌 수 있는 적
   const far=u.phantom&&!u.atkPhantom?8:u.pRange??UNITS[u.kind].range,reach=f=>reachFor(u,f,far),aggro=Math.max(AGGRO,far,u.phantom&&!u.atkPhantom?0:st.siegeFar||0,u.lane===LOW.lane?LOW.sight:0);
+  if(st.jest&&!u.phantom){jesterWalk(u,open,dt);continue} // 궁정 광대 (jester.js)
   let tg=null,best=1e9;
   const prey=spin&&open.some(f=>UNITS[f.kind]&&f.hp>0&&gapTo(u,f)<=aggro); // 휠윈드 중에는 구조물보다 적 유닛을 먼저 쫓음
   if(!u.phantom&&st.siegeFar){
@@ -692,7 +693,7 @@ function step(dt){
  if(!S.pvp)(S.advAi?aiAdvStep:aiStep)();
  faithStep(dt);gardenStep(dt);genesisStep(dt);beastStep(dt);hellStep(dt);plagueStep(dt);smiteStep(dt);bellStep(towers,dt);shrineStep(towers,dt);commandStep(towers,dt);gateBoilStep(towers,dt);leadTowerStep(towers,dt);stoneStep(dt);tideStep(dt);bombStep(towers,dt);mortarStep(towers,dt);cloudStep(towers,dt);shellStep(dt);madonnaFlush(towers);troveStep(towers,dt);ringFireStep(dt);distortStep(towers,dt);academyStep(towers,dt);igniteStep(towers,dt);mendStep(towers,dt);buildStep(towers,dt);forestStep(dt);reliquaryStep(dt);cloneDecayStep(dt);if(typeof balLogTick==='function')balLogTick(dt);for(const P of S.p)if(P.sbWin>0)P.sbWin=Math.max(0,P.sbWin-dt);for(const u of S.units)if(u.kShield&&!(u.shield>0))u.kShield=false;for(const t of towers){if(t.rot>0)t.rot-=dt;if(t.chill>0)t.chill-=dt;if(t.haste>0)t.haste-=dt}
  enroll();spillCrew(towers);wagonStep();orbStep(dt);spyStep();airSpot();
- dropChests();infernalStep(towers,dt);sanctuaryStep(towers,dt);
+ dropChests();infernalStep(towers,dt);fissureStep(towers,dt);jesterStep(towers,dt);sanctuaryStep(towers,dt);
  gainStacks();questNear();starMana();siphonMana();gildLoot();plagueSpread();bellMourn(towers);gateMourn(towers);leaveGraves();reapStep();mourn();splitGolems();emberRise();mirageBurst();spriteBurst(towers);salamanderFall();studyDeaths(towers);thornsLeft();relicStep();bahamutFall();unsealStep();heirPass(S.units);razed(towers);
  cartLoot();tributeLoot();
  S.units=S.units.filter(u=>u.hp>0&&!u.went);

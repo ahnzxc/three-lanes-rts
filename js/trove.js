@@ -23,7 +23,7 @@ function useReward(side,rid){
  if(P.troveWait>0){tell(side,`용의 보물은 다음 턴까지 사용할 수 없습니다. (${P.troveWait}턴 뒤 사용 가능)`);return false}
  const c=TROVE.cards[k],b=P.base;if(!c)return false;
  P.rewards.splice(idx,1);P.troveWait=TROVE.cool;learnt();
- const got=TROVE_FX[k](side,c),life=TROVE.show*(S.pvp?1:speed||1);
+ const got=TROVE_FX[k](side,c),life=TROVE.show*flowRate();
  S.fx.push({id:newId(),trove:k,side,x:b.x,y:b.y,life,full:life});
  tell(side,`'${c.name}' 발동! ${got}`);
  tell(1-side,`상대가 용의 보물 '${c.name}'${josa(c.name,'을','를').slice(-1)} 발동했습니다!`);

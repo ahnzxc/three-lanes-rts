@@ -21,7 +21,7 @@ function sweepList(b,tg,list,{most,reach}){
  const x=tg.x-b.x,y=tg.y-b.y,gap=o=>dist(b,o)-b.r-o.r;
  return[tg,...list.filter(o=>o!==tg&&UNITS[o.kind]&&o.hp>0&&gap(o)<=reach&&(o.x-b.x)*x+(o.y-b.y)*y>=0).sort((p,q)=>gap(p)-gap(q)).slice(0,most-1)];
 }
-function sweepFx(b,tg,side){const life=.5*(S.pvp?1:speed||1);S.fx.push({id:newId(),tail:b.id,x:b.x,y:b.y,tx:tg.x,ty:tg.y,r:b.r+GNAWER.sweep.reach,life,full:life,...(side===undefined?{}:{side,puff:true})})}
+function sweepFx(b,tg,side){const life=.5*flowRate();S.fx.push({id:newId(),tail:b.id,x:b.x,y:b.y,tx:tg.x,ty:tg.y,r:b.r+GNAWER.sweep.reach,life,full:life,...(side===undefined?{}:{side,puff:true})})}
 // 둥지 근처에 온 유닛이나 자기를 때린 유닛에게 다가가 물고, 둥지에서 leash보다 멀리는 쫓지 않음. 은신한 유닛은 알아채지 못함
 function gnawStep(dt){
  for(const b of beasts()){
@@ -52,7 +52,7 @@ function fetchStep(){
  for(const side of[0,1])for(const o of items){
   if(lowDeep(side,o)>=LOW_MID+LOW.gate)continue; // 상대 관문 너머에 떨어진 보상은 줍지 못함
   let who=null,best=1e9;
-  for(const u of S.units){if(u.side!==side||u.lane!==LOW.lane||u.hp<=0||u.fetch||u.phantom||u.chest||u.stand||u.retreat||stopped(u)||UNITS[u.kind].star||UNITS[u.kind].dart||UNITS[u.kind].span||UNITS[u.kind].sacred||UNITS[u.kind].anchor||u.at&&!u.at.neutral)continue;
+  for(const u of S.units){if(u.side!==side||u.lane!==LOW.lane||u.hp<=0||u.fetch||u.phantom||u.chest||u.stand||u.retreat||stopped(u)||UNITS[u.kind].star||UNITS[u.kind].dart||UNITS[u.kind].span||UNITS[u.kind].sacred||UNITS[u.kind].anchor||UNITS[u.kind].jest||u.at&&!u.at.neutral)continue;
    const d=u.grabAt===o?-1:dist(u,o);if(d<best&&(u.grabAt===o||d<=(u.post?RING.r*2:CHEST_SIGHT))){best=d;who=u}}
   if(who)who.fetch=o}
 }
@@ -81,6 +81,7 @@ function hatch(side){
  if(overflow)extra+=` (주문 칸 부족분 +${overflow}G 전환)`;
  if(typeof balLogEggHatch==='function')balLogEggHatch(side,gold,gotNames.length);
  tell(side,`용의 알에서 길들인 새끼 용이 깨어나 대기 칸에 들어왔습니다.${extra} 획득!`);
+ jesterFind(side);
  tell(1-side,'상대가 용의 알을 본부로 가져갔습니다.');
 }
 // 대기 칸의 길들인 새끼 용 보상을 사용함: 적이 본부에 가장 가까이 온 길(윗길과 가운데 길 중)로 우리 편 새끼 용이 나옴

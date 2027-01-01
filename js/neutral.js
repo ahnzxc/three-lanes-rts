@@ -94,7 +94,7 @@ function takePost(i,side){
  const p=S.posts[i],q=POSTS[i],was=p.owner;if(was===side)return;
  p.owner=side;if(i===0)turretShift(side);const got=lootPost(i,side,was);if(typeof balLogPost==='function')balLogPost(i,side,got);S.fx.push({side,x:q.x,y:q.y,text:got?`탈환! +${got}G`:'점령!',col:'#ffe08a',life:1});
  const goldMsg=!q.gold?'':(q.climb?`다음 턴 시작에 ${postGold(side,i)}골드를 받고, 이어서 받을 때마다 더 많이 받습니다${q.cap?`(최대 ${q.cap}중첩)`:''}.`:`매 턴 시작마다 ${postGold(side,i)}골드를 받습니다.`);
- tell(side,q.name+(got?`을 빼앗아 탈환 보상으로 ${got}골드를 받았습니다! `:'을 차지했습니다! ')+(i===0?`고대 감시탑이 ${OUTPOST.wait}초 뒤 우리 편으로 가동됩니다. `:'숲속 교역소에서 30% 할인을 받습니다. ')+goldMsg);
+ tell(side,q.name+(got?`을 빼앗아 탈환 보상으로 ${got}골드를 받았습니다! `:'을 차지했습니다! ')+(i===0?`고대 감시탑이 ${secs(OUTPOST.wait)} 뒤 우리 편으로 가동됩니다. `:'숲속 교역소에서 30% 할인을 받습니다. ')+goldMsg);
  if(was!==null){tell(was,q.name+'을 빼앗겼습니다.'+(got?` 상대가 탈환 보상으로 ${got}골드를 받았습니다.`:''));questLost(was,i)}
 }
 
