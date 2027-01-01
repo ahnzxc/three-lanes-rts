@@ -33,7 +33,7 @@ const canStudy=side=>S.phase=='prep'&&S.round===1&&!S.over&&!S.waiting&&S.p[side
 const edictLeft=side=>EDICTS.filter(id=>!S.p[side].quests[id]);
 const canEdict=side=>{const P=S.p[side];return!S.over&&!S.waiting&&P.nation=='kingdom'&&(!S.learn||LESSONS[S.learn.ch]?.id=='kingdom')&&edictLeft(side).length>0&&!EDICTS.some(id=>P.quests[id]&&!P.quests[id].done)&&(!EDICTS.some(id=>P.quests[id]?.done)||S.round>(P.edictRound||0))};
 const canEdictCard=side=>S.phase=='prep'&&canEdict(side);
-const thriveEarner=kind=>earner(kind)||kind=='customs'||kind=='requisition';
+const thriveEarner=kind=>earner(kind)||kind=='customs';
 // 시작 칙령의 성장: 완료한 뒤 효과가 켜져 있는(P.edict) 동안에만 셈(q.grow). 다른 칙령으로 바꿔도 성장한 것은 남음
 const edictCfg=id=>EDICT[{edictMarch:'march',edictHold:'hold',edictThrive:'thrive'}[id]];
 const edictTop=id=>{const c=edictCfg(id);return Math.round((c.grow.max-c.pow)/c.grow.add)}; // 성장할 수 있는 횟수
@@ -48,7 +48,7 @@ function edictGrow(side,id,n){
  if(!(n>0))return;const q=S.p[side].quests[id],lv=edictLv(side,id);q.grow=Math.min(edictTop(id)*edictCfg(id).grow.per,(q.grow||0)+n);
  if(edictLv(side,id)>lv)tell(side,`'${QUESTS[id].name}'이 성장했습니다. ${edictFx(side,id)}`);
 }
-// 부흥 정책이 한 턴에 세는 횟수. 세관과 징발 기지는 외곽 효과(remote)가 없으므로 외곽인지를 거리로 직접 잼. 반올림하지 않음
+// 부흥 정책이 한 턴에 세는 횟수. 세관은 외곽 효과(remote)가 없으므로 외곽인지를 거리로 직접 잼. 반올림하지 않음
 const thriveTowers=(side,ok=built)=>S.p[side].towers.filter(t=>ok(t)&&thriveEarner(mimicKind(t))).reduce((n,t)=>n+(dist(t,S.p[side].base)>=OUTSKIRT.r?EDICT.thrive.far:EDICT.thrive.near),0);
 const thriveCount=side=>Math.min(EDICT.thrive.turnCap,thriveTowers(side)+(postPays(side,1)?EDICT.thrive.post:0));
 // 화면에 보이는 채운 수: 부흥 정책만 소수 첫째 자리까지(7.5), 나머지는 내림

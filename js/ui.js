@@ -20,7 +20,7 @@ const sortSets=list=>SETS.map(s=>[s,list.filter(k=>setOf(k)==s).sort((a,b)=>COST
 function tagsOf(k,loan){
  const u=UNITS[k],b=BUILDINGS[k],sp=SPELLS[k];if(TROVE.cards[k])return troveSet(k)+' · 1회용 · 쓸 때까지 남음';if(k=='gnawer')return'용의 알 보상 · 1회용 · 쓸 때까지 남음';if(ITEMS[k]&&COST[k])return'장비 · 유닛마다 1개';if(ITEMS[k])return'장인 아이템 · 유닛마다 '+ITEM_MAX+'개까지';if(k=='surge')return'1회용 · 쓸 때까지 남음';if(k=='modgate')return'1회용 · 쓸 때까지 남음 · 판매 불가(0G)';if(sp?.market)return'교역소 1회용 · 쓸 때까지 남음';if(MARKET_ITEMS[k])return'숲속 교역소 · 즉시 발동';if(loan)return'1회용 · 다음 턴이 시작되면 사라짐';
  if(u)return(u.air?'공중 · ':'')+(u.range<50?'근접':'원거리')+(u.limit?' · '+u.limit+'명만':'')+(u.pack?' · 한 번에 '+u.pack+'마리':'');
- if(b)return(b.outpost?'가운데 전진 토대 · 짓는 데 '+OUTPOST.build.time+'초':(b.wall?'길 위에 놓음':'길 옆에 놓음')+(b.limit?' · 최대 '+b.limit+'채':'')+(S.phase=='round'?' · 짓는 데 '+BUILD.time+'초':''));
+ if(b)return(b.outpost?'가운데 전진 토대 · 짓는 데 '+OUTPOST.build.time+'초':(b.wall?'길 위에 놓음':'길 옆에 놓음')+(b.limit?' · 최대 '+b.limit+'채':b.onePerLane?' · 길마다 1채':'')+(S.phase=='round'?' · 짓는 데 '+BUILD.time+'초':''));
  return[sp.el&&ELEMENTS[sp.el].name,sp.recharge?'기적 사용마다 1회 충전':sp.mana?'마나 '+manaCost(S.p[0],k,true):'라운드당 '+spellUses(S.p[0],k)+'회'+(S.phase=='round'&&!S.p[0].spells[k].length?'(지금 사면 '+usesIfBought(S.p[0],k)+'회)':''),sp.toll&&'본부 체력 '+sp.toll+' 소모'].filter(Boolean).join(' · ');
 }
 // 짧은 설명과 자세한 설명 (guide.js). 숙련된 주문이면 그 설명

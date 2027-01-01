@@ -89,7 +89,7 @@ function fleeStep(u,dt){const home=S.p[u.side].base;u.whirl=u.spun=0;if(dist(u,h
 function inferno(u,s,towers=[]){
  const f=u.face;if(!f)return false;const d=dist(u,f)||1,x=(f.x-u.x)/d,y=(f.y-u.y)/d,cos=Math.cos(s.arc);
  const list=[...S.units,...towers].filter(o=>{const a=o.x-u.x,b=o.y-u.y,k=Math.hypot(a,b);return(u.neutral||o.side!==u.side)&&o.hp>0&&k<=s.len+o.r&&(k<=u.r+o.r+6||a*x+b*y>=k*cos)});
- if(!list.some(o=>!(o.veil>0)&&!immune(o)))return false;
+ if(!list.some(o=>!(o.veil>0)&&!immune(o))||tripped(u))return false;
  for(const o of list){scorch(o,u.neutral?s.dmg:skillDmg(u,s.dmg),true,'fire',{k:'fire',from:u,w:1.3,lag:.08+dist(u,o)/900},{blue:1});kindle(o,u.side)}
  note(u,'겁화!','#7fb8ff');return castFx(u,'inferno',{tx:u.x+x*s.len,ty:u.y+y*s.len,r:s.len});
 }

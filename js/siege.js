@@ -32,7 +32,7 @@ function volley(u,tg){
 // 포탄은 겨눈 건물 하나에만 피해를 주고, 그 전에 건물이 사라지면 헛되이 떨어짐. 공성탑이 쓰러져도 떨어짐
 function overheat(u,s){
  const near=S.p[1-u.side].towers.filter(t=>t.lane!==null&&t.hp>0&&!BUILDINGS[t.kind].wall&&!BUILDINGS[t.kind].outpost&&gapTo(u,t)<=s.seek);if(!near.length)return false;
- const see=eyes(u.side),list=near.filter(t=>seenBy(see,t));if(!list.length)return false;
+ const see=eyes(u.side),list=near.filter(t=>seenBy(see,t));if(!list.length||tripped(u))return false;
  const time=s.rise+s.fall,dmg=skillDmg(u,UNITS[u.kind].atk*s.rate);
  for(const t of list){S.shells.push({hot:t,side:u.side,x:t.x,y:t.y,r:0,dmg,t:time});S.fx.push({id:newId(),plunge:s.fall,r:t.r+14,side:u.side,x:t.x,y:t.y,life:time,full:time})}
  note(u,'과열 포격!','#ff9d5a');return castFx(u,'overheat',{n:list.length});

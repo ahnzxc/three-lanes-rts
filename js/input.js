@@ -87,7 +87,7 @@ function pick(e){
  return best;
 }
 // 마우스가 올라가 있는 공격 건물(보이는 상대의 것 포함). 모형의 바닥부터 꼭대기까지의 선과 가까운 것 중 가장 가까운 것 (없으면 null)
-const hasRange=k=>!!BUILDINGS[k]&&!!(BUILDINGS[k].atk||BUILDINGS[k].knell||BUILDINGS[k].bomb||BUILDINGS[k].mortar||BUILDINGS[k].cloud||BUILDINGS[k].avenge||BUILDINGS[k].weep||BUILDINGS[k].smite||BUILDINGS[k].shove||BUILDINGS[k].mendAura||BUILDINGS[k].lead||BUILDINGS[k].gate||BUILDINGS[k].ossuary||BUILDINGS[k].shrine);
+const hasRange=k=>!!BUILDINGS[k]&&!!(BUILDINGS[k].atk||BUILDINGS[k].knell||BUILDINGS[k].bomb||BUILDINGS[k].mortar||BUILDINGS[k].cloud||BUILDINGS[k].avenge||BUILDINGS[k].weep||BUILDINGS[k].smite||BUILDINGS[k].shove||BUILDINGS[k].mendAura||BUILDINGS[k].lead||BUILDINGS[k].gate||BUILDINGS[k].ossuary||BUILDINGS[k].shrine||BUILDINGS[k].study||BUILDINGS[k].warp||BUILDINGS[k].zone);
 const towerHasRange=t=>hasRange(mimicKind(t));
 function gunAt(e){
  const p=local(e);let best=null,bd=1e9;
@@ -167,6 +167,9 @@ function castAt(p){
    if(act.cast(aim.k,p.x,p.y,aim.i)){aim=false;say(NAMES[r]+'에 '+(mod?`마개조된 차원문을 열었습니다. '${QUESTS.nonlethal.name}' 연구가 시작되고 마나 최대치가 ${PEACE.mana}가 되었습니다.`:'차원문을 열었습니다.')+' 다음 턴에 그 길의 유닛이 가장 앞선 아군이 있는 곳에서 출격합니다.')}else say('지금은 쓸 수 없습니다.');return}
   if(aim.k=='decoy'&&decoyLane(p.x,p.y)===null){say('환영을 보낼 길 위를 누르세요.'+(laneOpen(2)?'':' 1라운드에는 아랫길로 보낼 수 없습니다.'));return}
   if(aim.k=='stargaze'&&!orbGoal(0,p.x,p.y)){say('구체를 보낼 길 위를 누르세요.'+(laneOpen(2)?'':' 1라운드에는 아랫길로 보낼 수 없습니다.'));return}
+  if(SPOT_SPELLS.includes(aim.k)){const q=castSpot(0,aim.k,p.x,p.y);if(typeof q=='string'){say(q);return}}
+  if(aim.k=='encase'&&!encasePick(0,p.x,p.y)){say('범위 안에 얼음으로 감쌀 아군 유닛이 없습니다.');return}
+  if(aim.k=='isolate'&&!isoList(0,p.x,p.y).some(o=>!o.side||seenBy(eyes(0),o))){say('범위 안에 격리할 유닛이나 건물이 없습니다.');return}
   if(aim.k=='firewall'){const q=firewallSpot(0,p.x,p.y);if(typeof q=='string'){say(q);return}}
   if(sp.sight&&!seenSpot(0,p,sp.r)){say('시야가 닿는 곳에만 쓸 수 있습니다. 밝은 곳을 누르세요.');return}
   if(sp.toll&&S.p[0].base.hp<=sp.toll){say('본부의 체력이 '+sp.toll+'보다 많아야 쓸 수 있습니다.');return}
@@ -185,7 +188,7 @@ function castAt(p){
  if(S.phase=='round'&&taboo(0,aim.k)&&!aim.sure){aim.sure=true;say(`금칙! ${josa(nameOf(aim.k),'을','를')} 쓰면 '${QUESTS.nonlethal.name}' 연구가 영구히 실패하고 효과가 모두 사라집니다. 그래도 쓰려면 한 번 더 누르세요.`);playWide('cast');return}
  const broke=!!peaceOn(S.p[0]),held=S.p[0].modgate;
  if(act.cast(aim.k,p.x,p.y,aim.i)){aim=false;if(!(broke&&!peaceOn(S.p[0]))&&!(held&&!S.p[0].modgate)&&!(!held&&S.p[0].modgate))say('')} // 연구가 실패하거나 완료된 안내는 지우지 않음
- else say(aim.k=='cronus'&&S.phase=='round'&&typeof swallowPick(0,p.x,p.y)=='string'?swallowPick(0,p.x,p.y):aim.k=='m_drain'?'범위 안에 보이는, 스킬이 있는 적 유닛이 없습니다.':aim.k=='m_duel'?'범위 안에 적용할 아군 유닛이 없습니다. 유닛 근처를 누르세요.':aim.k=='forge'&&S.phase=='round'?'범위 안에 소모할 아군 골렘이 없습니다. 골렘 근처를 누르세요.':aim.k=='whirl'?'범위 안에 휠윈드를 쓸 수 있는 아군 근접 유닛이 없습니다. 근접 유닛 근처를 누르세요.':aim.k=='sacrifice'?'근처에 체력이 가득 찬 아군 유닛이 없습니다. 다치지 않은 유닛 근처를 누르세요.':aim.k=='shield'&&blessed(0,'shield',p.x,p.y).length?'범위 안의 아군은 이미 방어막이 가득합니다.':aim.k=='vanish'&&S.phase=='round'?'범위 안에 숨을 수 있는 아군이 없습니다. 공중 유닛, 적 건물 가까이에 있거나 빙결 같은 방해 효과에 걸린 유닛은 숨지 못합니다.':SPELLS[aim.k].ally?'범위 안에 아군 유닛이 없습니다. 유닛 근처를 누르세요.':aim.k=='chain'&&S.phase=='round'?'근처에 보이는 적 유닛이 없습니다. 적 유닛 근처를 누르세요.':'지금은 쓸 수 없습니다.');
+ else say(aim.k=='cronus'&&S.phase=='round'&&typeof swallowPick(0,p.x,p.y)=='string'?swallowPick(0,p.x,p.y):aim.k=='m_drain'?'범위 안에 보이는, 스킬이 있는 적 유닛이 없습니다.':aim.k=='m_duel'?'범위 안에 적용할 아군 유닛이 없습니다. 유닛 근처를 누르세요.':aim.k=='forge'&&S.phase=='round'?'범위 안에 소모할 아군 골렘이 없습니다. 골렘 근처를 누르세요.':aim.k=='whirl'?'범위 안에 휠윈드를 쓸 수 있는 아군 근접 유닛이 없습니다. 근접 유닛 근처를 누르세요.':aim.k=='defile'?'근처에 저주할 수 있는 아군 유닛이 없습니다. 환영, 마차, 상자를 든 유닛, 이미 저주받거나 침묵에 걸린 유닛은 고를 수 없습니다.':aim.k=='sacrifice'?'근처에 체력이 가득 찬 아군 유닛이 없습니다. 다치지 않은 유닛 근처를 누르세요.':aim.k=='shield'&&blessed(0,'shield',p.x,p.y).length?'범위 안의 아군은 이미 방어막이 가득합니다.':aim.k=='vanish'&&S.phase=='round'?'범위 안에 숨을 수 있는 아군이 없습니다. 공중 유닛, 적 건물 가까이에 있거나 빙결 같은 방해 효과에 걸린 유닛은 숨지 못합니다.':SPELLS[aim.k].ally?'범위 안에 아군 유닛이 없습니다. 유닛 근처를 누르세요.':aim.k=='chain'&&S.phase=='round'?'근처에 보이는 적 유닛이 없습니다. 적 유닛 근처를 누르세요.':'지금은 쓸 수 없습니다.');
 }
 // 손가락 조작. 두 손가락: 확대, 축소, 시점 이동. 하던 조작은 없던 것으로 함. 한 손가락: 잘못 누르기 쉬우므로 쓰거나 놓는 일은 손을 뗄 때 함
 const SLOP=6,TOUCH_SLOP=12,LIFT=36,BOX_HOLD=350; // 끌기로 보는 거리(마우스, 손가락), 끄는 것을 손가락보다 위에 보여 주는 거리, 확대한 화면에서 네모 선택이 시작되기까지 누르고 있는 시간(ms)

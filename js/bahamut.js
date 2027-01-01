@@ -48,7 +48,7 @@ const scaleSeen=u=>isGuest()?u.scaled||0:scaleCut(u); // 화면용. 참가자는
 function inRadiance(u,d,o){const{reach,arc}=UNITS.bahamut.skill.radiance,x=o.x-u.x,y=o.y-u.y,k=Math.hypot(x,y);return k<=reach+o.r&&(k<=u.r+o.r||x*d.x+y*d.y>=k*Math.cos(arc))}
 // foes: 겨눌 수 있는 적 (battle.js의 step. 서약한 동안에는 적 본부가 빠져 있음)
 function openRadiance(u,s,foes){
- const tg=[...foes,...wilds()].filter(o=>o.hp>0&&!immune(o)&&dist(o,u)<=s.reach+o.r).sort((a,b)=>dist(a,u)-dist(b,u))[0];if(!tg)return false;
+ const tg=[...foes,...wilds()].filter(o=>o.hp>0&&!immune(o)&&dist(o,u)<=s.reach+o.r).sort((a,b)=>dist(a,u)-dist(b,u))[0];if(!tg||tripped(u))return false;
  const d=dist(tg,u)||1;u.lightDir={x:(tg.x-u.x)/d,y:(tg.y-u.y)/d};u.light=s.time;u.face={x:u.x+u.lightDir.x*s.reach,y:u.y+u.lightDir.y*s.reach};
  note(u,'정화의 숨결!','#ffe9a8');return castFx(u,'radiance',{tx:u.face.x,ty:u.face.y});
 }
@@ -56,7 +56,7 @@ function openRadiance(u,s,foes){
 const TIMED_BOONS=['rush','charge','talion','taunt','haste','swift','ignite','regen','recover','vanish'];
 function purify(o){
  if(!UNITS[o.kind])return;
- o.shield=o.spark=o.sparkT=0;o.kShield=false;for(const k of TIMED_BOONS)if(o[k]>0)o[k]=0;
+ o.shield=o.spark=o.sparkT=o.elw=0;o.kShield=false;for(const k of TIMED_BOONS)if(o[k]>0)o[k]=0;
 }
 function radiate(u,towers,dt){
  const s=UNITS.bahamut.skill.radiance,d=u.lightDir,beats=t=>Math.ceil(t/s.every-1e-6),was=u.light;u.light=was-dt>1e-6?was-dt:0;

@@ -36,6 +36,7 @@ function drawMini(){
  for(const b of S.bushes)if(!b.side||vis(b))dot(b,16,'#8fd06a');
  if(S.dragon&&vis(S.dragon))dot(S.dragon,34,'#c58bff');
  for(const b of beasts())if(vis(b))dot(b,24,'#c58bff');
+ for(const h of S.horrors)if(vis(h))dot(h,28,'#b0e04a');
  for(const o of S.eggs)if(vis(o))dot(o,14,'#f2e6c0');
  if(S.chest&&vis(S.chest))sq(S.chest,20,'#f2c14e');
  for(const u of S.units)if(!u.side||vis(u)){dot(u,u.chest?28:20,COL[u.side]);if(u.chest)dot(u,15,u.egg?'#f2e6c0':'#ffd24c')}

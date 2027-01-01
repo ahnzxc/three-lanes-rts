@@ -10,9 +10,9 @@ function newBeast(i){const s=GNAWER.stats[Math.min(3,Math.max(2,S.round))],q=DEN
 const beasts=()=>S.dens.map(q=>q.beast).filter(b=>b&&b.hp>0);
 const woken=()=>S.dragon&&!S.dragon.asleep?S.dragon:null;
 // 공격과 주문이 닿는 중립 몬스터 모두. 잠든 드래곤은 무적이라 제외
-const wilds=()=>{const D=woken();return D?[D,...beasts()]:beasts()};
+const wilds=()=>{const D=woken();return[...(D?[D]:[]),...beasts(),...liveHorrors()]}; // 부정한 흉물도 (infernal.js)
 // 아랫길에 노릴 것이 있는지 (AI)
-const lowPrize=()=>!!(S.chest||S.eggs.length||wilds().length);
+const lowPrize=()=>!!(S.chest||S.eggs.length||woken()||beasts().length);
 // 라운드가 시작될 때: 기다리던 둥지 말고는 그 라운드의 세기로 새로 나타남
 function denRound(){if(S.round>1)S.dens.forEach((q,i)=>{if(q.wait===null)q.beast=newBeast(i)})}
 function denTurn(){S.dens.forEach((q,i)=>{if(q.wait!==null&&--q.wait<=0){q.wait=null;q.beast=newBeast(i)}})}
@@ -25,10 +25,11 @@ function sweepFx(b,tg,side){const life=.5*(S.pvp?1:speed||1);S.fx.push({id:newId
 // 둥지 근처에 온 유닛이나 자기를 때린 유닛에게 다가가 물고, 둥지에서 leash보다 멀리는 쫓지 않음. 은신한 유닛은 알아채지 못함
 function gnawStep(dt){
  for(const b of beasts()){
+  if(b.rime>0)b.rime-=dt;const cold=b.rime>0?SPELLS.abszero.slow:1; // 절대영도
   b.cd-=dt;b.move=false;if(b.mad>0)b.mad-=dt;
   let tg=null,best=1e9;for(const u of S.units){if(u.hp<=0||u.veil>0)continue;const far=dist(u,b.den);if(far>(b.mad>0?GNAWER.leash:GNAWER.near))continue;const d=dist(u,b)-u.r-b.r;if(d<best){best=d;tg=u}}
-  if(!tg){if(dist(b,b.den)>1){b.move=true;b.face={x:b.den.x,y:b.den.y};stride(b,b.den,Infinity,dt)}else b.face=RING;continue}
-  b.face={x:tg.x,y:tg.y};if(best>GNAWER.range){b.move=true;stride(b,tg,best-GNAWER.range+1,dt);continue}
+  if(!tg){if(dist(b,b.den)>1){b.move=true;b.face={x:b.den.x,y:b.den.y};stride(b,b.den,Infinity,dt*cold)}else b.face=RING;continue}
+  b.face={x:tg.x,y:tg.y};if(best>GNAWER.range){b.move=true;stride(b,tg,best-GNAWER.range+1,dt*cold);continue}
   if(b.cd>0)continue;
   b.cd=b.every;b.tail=++b.blows%GNAWER.sweep.every===0; // tail: 이번 공격이 꼬리 휩쓸기인지 (타격 소리에도 씀)
   if(b.tail)sweepFx(b,tg);
@@ -51,7 +52,7 @@ function fetchStep(){
  for(const side of[0,1])for(const o of items){
   if(lowDeep(side,o)>=LOW_MID+LOW.gate)continue; // 상대 관문 너머에 떨어진 보상은 줍지 못함
   let who=null,best=1e9;
-  for(const u of S.units){if(u.side!==side||u.lane!==LOW.lane||u.hp<=0||u.fetch||u.phantom||u.chest||u.stand||u.retreat||stopped(u)||UNITS[u.kind].star||UNITS[u.kind].dart||UNITS[u.kind].sacred||u.at&&!u.at.neutral)continue;
+  for(const u of S.units){if(u.side!==side||u.lane!==LOW.lane||u.hp<=0||u.fetch||u.phantom||u.chest||u.stand||u.retreat||stopped(u)||UNITS[u.kind].star||UNITS[u.kind].dart||UNITS[u.kind].span||UNITS[u.kind].sacred||UNITS[u.kind].anchor||u.at&&!u.at.neutral)continue;
    const d=u.grabAt===o?-1:dist(u,o);if(d<best&&(u.grabAt===o||d<=(u.post?RING.r*2:CHEST_SIGHT))){best=d;who=u}}
   if(who)who.fetch=o}
 }

@@ -19,7 +19,7 @@ const RITE_FX={
   for(let i=0;i<3;i++){const t=clamp01(k*2-i*.3);if(t>0&&t<1){fade((1-t)*1.6);ring(f.x,f.y,f.r*1.15*easeOut(t),'#d9ffe0','#6df08a33')}}
   fade(out);for(let i=0;i<20;i++){const a=i*2.4,d=f.r*Math.sqrt((i+.5)/20),t=clamp01(k*1.3-i%5*.06);crossMark(up(f.x+Math.cos(a)*d,f.y+Math.sin(a)*d,6+t*(60+i%4*16)),(12+i%3*4)*easeOut(t*5),i%2?'#ffffff':'#7dff96')}
  },
- // 회복: 한 명에게 내리꽂히는 빛과, 몸을 감고 오르는 두 줄기의 빛 띠
+ // 치유에서 크게 회복하는 1명(소리는 heal만 남): 한 명에게 내리꽂히는 빛과, 몸을 감고 오르는 두 줄기의 빛 띠
  recover(f,k){
   fade((1-k)*2);skyBeam(f.x,f.y,24*(1-k*.5),'120,240,140',.5);skyBeam(f.x,f.y,9*(1-k*.5),'245,255,235',.9);ring(f.x,f.y,44*easeOut(k*2.5),'#d9ffe0','#6df08a55');ring(f.x,f.y,30*easeOut(k*2.5-.3),'#ffffff');
   for(const h of[0,Math.PI])for(let i=0;i<14;i++){const t=clamp01(k*1.8-i*.035);if(t<=0||t>=1)continue;const a=h+t*11;glow(up(f.x+Math.cos(a)*24,f.y+Math.sin(a)*24,t*95),10-i*.55,h?'255,246,190':'125,255,150',1-i*.05)}
@@ -77,7 +77,7 @@ const RITE_FX={
  // 노쇠: 머리 위에서 모래시계가 뒤집히고, 보랏빛 실이 몸을 옭아맴
  wither(f,k){
   const p=up(f.x,f.y,80),s=fxPx,o=easeOut(k*5),h=21*o*s,w=13*o*s,rot=Math.PI*easeOut((k-.15)/.35);fade((1-k)*2.2);ring(f.x,f.y,40*o,'#c58bff','#3a1f5a99');sigil(f.x,f.y,40*o,7,3,-k*3,'#d9a8ff',2);glow(p,44,'150,85,215',.75);
-  for(let i=0;i<4;i++){g.strokeStyle=i%2?'#7a4fb0':'#d9a8ff';g.lineWidth=Math.max(1,2.4*s);g.beginPath();for(let j=0;j<=14;j++){const t=j/14*easeOut(k*3),a=i*1.571+t*6+k*3,q=up(f.x+Math.cos(a)*20,f.y+Math.sin(a)*20,65*(1-t));j?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y)}g.stroke()}
+  for(let i=0;i<4;i++){const e=easeOut(k*3),pts=[...Array(15)].map((_,j)=>{const t=j/14*e,a=i*1.571+t*4.5+k*3;return up(f.x+Math.cos(a)*22,f.y+Math.sin(a)*22,65*(1-t))});taper(pts,t=>9*Math.sin(t*Math.PI),i%2?'#4a2a70dd':'#7a4fb0dd','#d9a8ff',.9)} // 몸을 옭아매는 넓은 띠
   g.save();g.translate(p.x,p.y);g.rotate(rot);path([{x:-w,y:-h},{x:w,y:-h},{x:0,y:0}],'#e8d4ff','#4a2a70',2);path([{x:0,y:0},{x:w,y:h},{x:-w,y:h}],'#a066e0','#4a2a70',2);for(const y of[-h,h]){g.fillStyle='#4a2a70';g.fillRect(-w*1.25,y-2.5*s,w*2.5,5*s)}g.restore();
   for(let i=0;i<10;i++){const t=(k*1.4+i/10)%1,a=i*2.4;dot(up(f.x+Math.cos(a)*22,f.y+Math.sin(a)*22,70*(1-t)),2.8*(1-t*.4),i%2?'#d9a8ff':'#8a5fc0')}
  },
@@ -210,7 +210,7 @@ RITE_FX.bell=(f,k)=>{const p=up(f.x,f.y,45),s=fxPx*(1+.12*Math.sin(k*30)*(1-k)),
  fade((1-k)*2.2);glow(p,60,'255,232,150',.9);g.save();g.translate(p.x,p.y-26*s);g.rotate(r);path([[-6,0],[6,0],[13,12],[15,30],[22,40],[-22,40],[-15,30],[-13,12]].map(([x,y])=>({x:x*s,y:y*s})),'#f2c14e','#8a5a33',2);g.fillStyle='#8a5a33';g.beginPath();g.arc(-r*18*s,44*s,5*s,0,7);g.fill();g.restore()};
 // 응보의 가시관: 관에서 뻗은 붉은 줄기와, 공격한 적을 바닥에서 옥죄는 가시 고리. (tx,ty)는 가시관. 자주 나오므로 작고 짧으며 소리는 타격음(impact.js)만
 RITE_FX.avenge=(f,k)=>{const o=easeOut(k*3),a=up(f.tx,f.ty,40),b=up(f.x,f.y,10),R=f.r*(1.6-.6*o);
- if(k<.5){fade((1-k*2)*.8);g.strokeStyle='#ff9a8a';g.lineWidth=1.6*fxPx;g.beginPath();g.moveTo(a.x,a.y);g.quadraticCurveTo((a.x+b.x)/2,Math.min(a.y,b.y)-18*fxPx,b.x,b.y);g.stroke();glow(a,12,'255,110,100',.8)}
+ if(k<.5){fade((1-k*2)*.8);const cx=(a.x+b.x)/2,cy=Math.min(a.y,b.y)-18*fxPx,on=t=>({x:(1-t)**2*a.x+2*t*(1-t)*cx+t*t*b.x,y:(1-t)**2*a.y+2*t*(1-t)*cy+t*t*b.y});taper([0,.2,.4,.6,.8,1].map(t=>on(t*clamp01(k*6))),t=>6.5*(1-t)+1,'#8a2a2a','#ff9a8a',.8);for(let i=1;i<5;i++)chip(on(i/5*clamp01(k*6)),4,i*2,'#f5e6c0');glow(a,12,'255,110,100',.8)}
  fade((1-k)*1.5);ring(f.x,f.y,R,'#d8a05a');for(let i=0;i<6;i++){const t=i*1.047+.3,w=.12,q=(r,t)=>up(f.x+Math.cos(t)*r,f.y+Math.sin(t)*r,2);path([q(R*1.05,t-w),q(R*.72,t),q(R*1.05,t+w)],'#f5e6c0')}};
 // 이펙트 하나. on이 있으면 움직이는 대상을 따라감. 안개 속으로 들어간 적은 따라가지 않음
 // 침묵: 입을 봉하듯 좁혀 드는 잿빛 고리와, 머리 위에서 지워지는 소리 물결
@@ -238,7 +238,7 @@ RITE_FX.pulse=(f,k)=>{const dx=f.tx-f.x,dy=f.ty-f.y,L=Math.hypot(dx,dy)||1,nx=dx
 // 봉인된 궤: 마법진이 핏빛으로 갈라지고, 불기둥과 함께 사슬 조각과 부적이 튀어 오름
 RITE_FX.unseal=(f,k)=>{const o=easeOut(k*2.6);fade((1-k)*1.9);ring(f.x,f.y,f.r*o,'#ff8a4a','#5a0f1c99');sigil(f.x,f.y,f.r*.95*o,10,3,k*1.5,'#ff5a3a',3);sigil(f.x,f.y,f.r*.55*o,3,1,-k*2,'#ffd65a',2.2);
  skyBeam(f.x,f.y,20*(1-k),'255,70,40',.7);pillar(f.x,f.y,26*(1-k*.6),150*o*(1-k*.4),'255,90,40',.9);pillar(f.x,f.y,11*(1-k*.6),190*o*(1-k*.4),'255,225,130',.95);
- for(let i=0;i<8;i++){const a=i*.785,l=f.r*1.35*easeOut(k*3-.1);if(l>0){g.strokeStyle=i%2?'#ff7a2e':'#ffd65a';g.lineWidth=Math.max(1.5,4*fxPx*(1-k));g.beginPath();for(let j=0;j<=4;j++){const r=l*j/4,b=a+(j%2?.13:-.1)*(j?1:0),p=scr(f.x+Math.cos(b)*r,f.y+Math.sin(b)*r,.08);j?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y)}g.stroke()}}
+ for(let i=0;i<8;i++){const a=i*.785,l=f.r*1.35*easeOut(k*3-.1);if(l>0){const pts=[0,1,2,3,4].map(j=>{const r=l*j/4,b=a+(j%2?.13:-.1)*(j?1:0);return scr(f.x+Math.cos(b)*r,f.y+Math.sin(b)*r,.08)});taper(pts,t=>15*(1-t),'#2a0810');taper(pts,t=>7*(1-t)*(1-k*.5),i%2?'#ff7a2e':'#ffd65a')}}
  for(let i=0;i<24;i++){const a=i*2.4,d=(10+i%6*13)*o,h=Math.sin(clamp01(k*1.15)*Math.PI)*(45+i%5*20);chip(up(f.x+Math.cos(a)*d,f.y+Math.sin(a)*d,h),6.5*(1-k*.5),a+k*11,['#aab4c3','#f3e6c0','#f2c14e','#33283a'][i%4])}
  glow(up(f.x,f.y,30),f.r*1.5*(1-k),'255,120,50',.95)};
 // 풀려난 악마가 깨어남: 묶던 사슬이 사방으로 끊어지고 포효가 땅을 울림
@@ -262,10 +262,10 @@ function drawRite(f,vis){
  if(!has(RITE_FX,f.rite))return;const o=f.on&&S.units.find(u=>u.id===f.on);if(o&&(!o.side||vis(o)))f={...f,x:o.x,y:o.y};
  playSkill(f,f.rite,RITE_SOUNDS);setFxPx(f);g.save();RITE_FX[f.rite](f,clamp01(1-f.life/f.full));g.restore();
 }
-// 발동을 기다리는 치유, 성역, 되살리기, 영혼 수확: 도는 문양과 모여드는 빛. 발동이 가까울수록 밝고 빨라짐
-const WAIT_RGB={heal:'120,240,140',sanctum:'255,224,138',raise:'165,105,250',reap:'224,90,122',revive:'190,220,255'};
+// 발동을 기다리는 성역, 되살리기, 영혼 수확: 도는 문양과 모여드는 빛. 발동이 가까울수록 밝고 빨라짐
+const WAIT_RGB={sanctum:'255,224,138',raise:'165,105,250',reap:'224,90,122',revive:'190,220,255'};
 function drawWait(f,sp,now){
- const rgb=WAIT_RGB[f.k];if(!rgb)return;const k=clamp01(1-f.t/sp.delay),dark=f.k=='raise'||f.k=='reap';setFxPx(f);g.save();
+ const rgb=WAIT_RGB[f.k];if(!rgb)return;const k=clamp01(1-f.t/sp.delay),dark=f.k=='raise'||f.k=='reap'||f.k=='fuse';setFxPx(f);g.save();
  fade(.45+k*.5);sigil(f.x,f.y,sp.r*.92,dark?5:8,dark?2:3,(dark?-1:1)*now*.02*(1+k),sp.line,1.6+k*2);pillar(f.x,f.y,sp.r*(.1+.2*k),40+90*k,rgb,.35+.5*k);
  for(let i=0;i<14;i++){const t=(now*(.03+.03*k)+i/14)%1,a=i*2.4+t*2,d=sp.r*(1-t);fade(Math.sin(t*Math.PI));glow(up(f.x+Math.cos(a)*d,f.y+Math.sin(a)*d,6+t*45),8+k*5,rgb,1)}
  if(f.t<1){fade((1-f.t)*.8);glow(up(f.x,f.y,10),sp.r*.7*(1-f.t),rgb,.9)}g.restore();
@@ -302,7 +302,6 @@ const RITE_SOUNDS={
  bless({tone},r){[659,988,1319].forEach((f,i)=>tone({f,at:i*.08*r,dur:.9,vol:.11,rise:.03}));tone({f:330,type:'triangle',dur:.9,vol:.1,rise:.2})},
  curse({tone,noise}){[98,103.8,147].forEach(f=>tone({f,to:f*.8,type:'sawtooth',dur:1,vol:.12,rise:.15,cut:600,wobble:[5,5]}));noise({f:900,to:200,pass:'bandpass',q:3,dur:.8,vol:.2,rise:.2})},
  heal({tone,noise},r){[523,659,784,1047,1319].forEach((f,i)=>{tone({f,at:i*.07*r,dur:.9,vol:.13});tone({f:f*2,at:i*.07*r,dur:.4,vol:.03})});noise({f:900,to:4200,pass:'bandpass',q:2,dur:.7*r,vol:.1,rise:.3})},
- recover({tone},r){[784,1175,1568].forEach((f,i)=>tone({f,at:i*.1*r,dur:.8,vol:.13}));tone({f:392,to:784,type:'triangle',dur:.7*r,vol:.13,rise:.1})},
  ascend({tone,noise},r){[262,330,392,523].forEach(f=>tone({f,type:'triangle',dur:1.5,vol:.09,rise:.35,wobble:[5,2.5]}));[1047,1319,1568,2093].forEach((f,i)=>tone({f,at:(.2+i*.13)*r,dur:.8,vol:.08}));noise({f:1200,to:5200,pass:'bandpass',q:2,dur:1.1*r,vol:.1,rise:.5})},
  sanctum({tone},r){for(let i=0;i<8;i++)tone({f:[523,587,659,784,880,1047,1175,1319][i],at:i*.045*r,dur:.8,vol:.075});[196,294,392].forEach(f=>tone({f,type:'triangle',at:.1*r,dur:1.5,vol:.12,rise:.3}));tone({f:98,to:65,dur:.8,vol:.3})},
  banish({tone,noise},r){noise({f:4200,to:700,pass:'bandpass',q:2,dur:.36*r,vol:.18,rise:.2});const at=.36*r;tone({f:150,to:38,at,dur:.7,vol:.6});noise({f:2600,to:200,at,dur:.5,vol:.4});[587,880,1175,1760].forEach((f,i)=>tone({f,at,dur:1.2-i*.15,vol:.1}))},
@@ -346,6 +345,20 @@ function drawSiphon(u,now){
  for(let i=0;i<3;i++){const a=now*.9+i*Math.PI*2/3;glow(up(u.x+Math.cos(a)*(u.r+7),u.y+Math.sin(a)*(u.r+7),12+4*Math.sin(now*.6+i*2)),7,'215,175,255',.8)}
  g.restore();
 }
+// 마법 도둑의 표식: 몸 앞에 떠 있는 동그란 푸른 문양. 유닛에 가려지지 않게 모형을 그린 뒤에 그림
+function drawBrand(u,now){
+ setFxPx(u);g.save();const p=up(u.x,u.y,(airUnit(u)?AIR_H*50:0)+24),s=fxPx,R=Math.max(5,8.5*s),a=now*.35;glow(p,26+2*Math.sin(now*.6),'70,170,255',.55);
+ const arc=(r,w,col,from=0,to=7)=>{g.strokeStyle=col;g.lineWidth=w;g.beginPath();g.arc(p.x,p.y,r,from,to);g.stroke()},w=Math.max(1.2,2*s);
+ g.fillStyle='#0f3c7a88';g.beginPath();g.arc(p.x,p.y,R,0,7);g.fill();arc(R,w*1.3,'#5fc4ff');for(let i=0;i<3;i++)arc(R*.64,w,'#d6f4ff',a+i*2.094,a+i*2.094+1.25);
+ g.fillStyle='#ffffff';g.beginPath();g.arc(p.x,p.y,R*.24,0,7);g.fill();g.restore();
+}
+// 표식이 터짐: 문양이 안으로 조여든 뒤 푸른 마나가 작게 퍼짐
+RITE_FX.brandPop=(f,k)=>{
+ const o=easeOut(k*2.6),c=up(f.x,f.y,22);fade((1-k)*1.9);ring(f.x,f.y,f.r*o,'#d6f4ff',`rgba(70,160,255,${.38*(1-k)})`);ring(f.x,f.y,f.r*.7*easeOut(k*2.6-.2),'#5fc4ff');
+ if(k<.25)sigil(f.x,f.y,f.r*(1-k*3),6,2,k*6,'#9fe0ff',2);glow(c,44*(1-k*.6),'80,180,255',1-k);glow(c,20*(1-easeOut(k*2)),'255,255,255',1);
+ for(let i=0;i<12;i++){const a=i*2.4+(f.id||0),d=f.r*(.35+i%4*.2)*o;chip(up(f.x+Math.cos(a)*d,f.y+Math.sin(a)*d,12+Math.sin(clamp01(k*1.2)*Math.PI)*(14+i%3*10)),(3.6+i%3*1.4)*(1-k*.7),a+k*8,i%3?'#5fc4ff':'#eafaff')}
+};
+RITE_SOUNDS.brandPop=({tone,noise})=>{tone({f:1700,to:520,dur:.14,vol:.13});tone({f:260,to:80,dur:.22,vol:.24});noise({f:3000,to:600,pass:'bandpass',q:1.4,dur:.2,vol:.17});[988,1480].forEach((f,i)=>tone({f,at:.04+i*.05,dur:.28,vol:.06}))};
 // 마나탄이 터지는 소리. 과부하가 쌓일수록 높아지고 묵직해짐
 RITE_SOUNDS.boltHit=({tone,noise},r,f)=>{const lv=clamp01((+f.lv||0)/4)*4|0,h=1+lv*.13;tone({f:1500*h,to:420*h,dur:.16,vol:.14+lv*.015});tone({f:240-lv*24,to:62-lv*5,dur:.2+lv*.07,vol:.2+lv*.07});noise({f:2600,to:500,pass:'bandpass',q:1.6,dur:.16+lv*.05,vol:.14+lv*.04});[880,1320].forEach((q,i)=>tone({f:q*h,at:.03+i*.04,dur:.3+lv*.06,vol:.06}))};
 

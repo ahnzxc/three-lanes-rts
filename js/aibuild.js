@@ -25,7 +25,7 @@ const AI_BUILDS={
  siege:{nation:'kingdom',name:'정찰 거포 & 재건',back:{engineer:4},guard:{tower:2},walls:[['wall',360],['wall',320]],top:{scout:1},start:{inf:2},loop:['archer','inf'],hold:[[0,247]]},
  plague:{nation:'holy',name:'순교 역병',path:'balance',start:{martyr:2,templar:2,priest:1},spells:['plague','ascend'],loop:['martyr','necro','templar']},
  shepherd:{nation:'holy',name:'순례 목자',path:'absolute',back:{prayer:2},top:{pilgrim:1},start:{pilgrim:1,templar:3,priest:1},later:['judgment','heal'],loop:['templar','priest','templar']},
- inquis:{nation:'holy',name:'이단심문',path:'balance',start:{templar:4,priest:2},later:['hush','recover'],loop:['templar','templar','priest']},
+ inquis:{nation:'holy',name:'이단심문',path:'balance',start:{templar:4,priest:2},later:['hush','heal'],loop:['templar','templar','priest']},
  rune:{nation:'academy',name:'룬 골렘 합체',start:{golem:4,adept:1},spells:['blizzard'],later:['fire','freeze'],loop:['golem','adept']},
  illusion:{nation:'academy',name:'비전 연마 환술',back:{manawell:2},start:{spellblade:7},spells:['bolt','decoy','ignite'],later:['freeze','vanish'],loop:['spellblade','spellblade','adept']},
  broom:{nation:'academy',name:'빗자루 비행 법사',start:{golem:1,froster:2,adept:2},spells:['blizzard','fire'],loop:['golem','adept','froster']},

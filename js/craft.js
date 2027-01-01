@@ -57,7 +57,7 @@ function breathList(u,d,towers){
  return[...S.units.filter(o=>!immune(o)),...towers].filter(o=>{const x=o.x-u.x,y=o.y-u.y,k=Math.hypot(x,y);return o.side!=u.side&&o.hp>0&&k<=r+o.r&&(k<=u.r+o.r||x*d.x+y*d.y>=k*cos)});
 }
 function openBreath(u,s,foes,towers){
- const d=ahead(u);if(u.whirl>0||!breathList(u,d,towers).some(o=>!(o.veil>0)))return false; // 맞을 적이 없으면 에너지가 찬 채로 기다림
+ const d=ahead(u);if(u.whirl>0||!breathList(u,d,towers).some(o=>!(o.veil>0))||tripped(u))return false; // 맞을 적이 없으면 에너지가 찬 채로 기다림
  const ring=UNITS[u.kind].ring;if(ring)u.ringR=Math.min(ring.max,(u.ringR||ring.r)+ring.grow);
  u.breath=s.time;u.blow=d;note(u,'불 뿜기!','#ff9d2e');return castFx(u,'breath',{tx:u.x+d.x*s.r,ty:u.y+d.y*s.r});
 }
@@ -71,7 +71,7 @@ function breathe(u,towers,dt){
 const ringOn=u=>u.hp>0&&!u.phantom&&!!traitOf(u,'ring')&&!stopped(u)&&!nulled(u.side,u);
 const ringRadius=u=>u.ringR||UNITS[u.kind].ring.r;
 function ringFireStep(dt){
- const cfg=UNITS.mastersmith.ring,all=[...S.units,...beasts()];
+ const cfg=UNITS.mastersmith.ring,all=[...S.units,...strays()];
  for(const t of all)if(t.ringed>0)t.ringed=Math.max(0,t.ringed-dt);
  const smiths=S.units.filter(u=>u.kind=='mastersmith'&&ringOn(u));
  if(!smiths.length)return;

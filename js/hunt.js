@@ -4,7 +4,7 @@
 // 은신한 유닛이 상대의 화면과 주문에 보이지 않는 것은 fog.js의 seenBy에서 처리함. S.bushes: 덤불 {id, side, lane, x, y, r, t}
 const HIDDEN=1e9;
 // u가 o를 겨눌 수 있는지. 은신한 유닛끼리는 서로 볼 수 있음
-const sees=(u,o)=>!(o.veil>0)||u.veil>0;
+const sees=(u,o)=>!(o.iso>0)&&(!(o.veil>0)||u.veil>0);
 // 은신이 풀림. 이미 드러난 유닛도 다시 숨을 때까지의 시간을 처음부터 셈
 function reveal(u){u.veil=0;u.vanish=false;u.bare=VEIL.again}
 const hampered=u=>u.sleep>0||u.stun>0||u.root>0||u.chill>0||u.silence>0||u.hush>0||u.wither>0||u.dread>0; // 방해 효과를 받는 중
@@ -65,7 +65,7 @@ function bushGoal(u){
 }
 // 숲그늘 궁수의 스킬: 가장 가까운 적 유닛 쪽으로 일직선의 화살. 길은 상관없고 공중 유닛도 맞음. 건물, 본부, 드래곤은 맞지 않음
 function pierce(u,{len:L,half,dmg},foes){
- const t=foes.filter(f=>f.hp>0&&UNITS[f.kind]&&dist(u,f)<=L+f.r).sort((a,b)=>dist(u,a)-dist(u,b))[0];if(!t)return false;
+ const t=foes.filter(f=>f.hp>0&&UNITS[f.kind]&&dist(u,f)<=L+f.r).sort((a,b)=>dist(u,a)-dist(u,b))[0];if(!t||tripped(u))return false;
  const d=dist(u,t)||1,x=(t.x-u.x)/d,y=(t.y-u.y)/d;u.face={x:t.x,y:t.y};
  for(const f of S.units){const a=(f.x-u.x)*x+(f.y-u.y)*y;if(f.side===u.side||f.hp<=0||a<0||a>L+f.r||Math.abs((f.x-u.x)*y-(f.y-u.y)*x)>half+f.r)continue;
   scorch(f,skillDmg(u,dmg),true,'',{k:'arrow',from:u,lag:Math.min(.12,.02+a/2000)});track(f)}
