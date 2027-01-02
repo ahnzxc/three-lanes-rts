@@ -1,5 +1,5 @@
 if(!window.THREE)throw new Error('three') // 3D 라이브러리가 없으면 여기서 멈춤 (안내 문구는 scene.js)
-// 장 고르기 방식 튜토리얼 (1~6장과 '용과 보물'). 수치는 config.js의 TUTOR·COST·TURN·TURN_GOLD·RUSH_PRICE·OUTSKIRT에서 동적으로 읽음
+// 처음부터 끝까지 이어지는 튜토리얼 하나와, 따로 고르는 세력 배우기(faction). LESSONS에서 faction이 아닌 단원은 차례로 이어짐. 수치는 config.js의 TUTOR·COST·TURN·TURN_GOLD·RUSH_PRICE·OUTSKIRT에서 동적으로 읽음
 const mineTowers=k=>S.p[0].towers.filter(t=>t.kind==k&&t.lane!==null);
 const mineOf=k=>S.p[0].towers.find(t=>t.kind==k);
 const shopAt=(c,k)=>()=>shopTab===c?WIDE&&shopTier[c]?`[data-panel="${c}"] [data-page="0"]`:`[data-buy="${k}"]`:`[data-cat="${c}"]`;
@@ -60,7 +60,7 @@ function spawnFoeWave(n,kind='inf'){
   const q=onLane(1,point(1,len(1)-95-(i%3)*22)),off=((i%2)*2-1)*(Math.floor(i/2)*14);
   sortie(1,kind,1,q.x-q.dir.y*off,q.y+q.dir.x*off);
  }
- note(b,`적 ${nameOf(kind)} ${n}명 출격!`,'#ff6b6b');
+ note(b,`적 ${nameOf(kind)} ${n}기 출격!`,'#ff6b6b');
 }
 // 화면을 그곳으로 옮김. 지도 전체가 보일 때(휴대폰의 처음 화면)는 옮길 필요가 없음
 function panTo(p){if(p&&(WIDE||zoom>1.01))moveLook((p.x-HALF)/50,(p.y-HALF)/50)}
@@ -152,13 +152,13 @@ const LESSONS=[
     at:()=>WIDE?'#zoomOut':'#zoom',
     enter(){S.learn.camAt={x:look.x,z:look.z,zoom}},
     done:()=>S.learn.camAt&&(Math.hypot(look.x-S.learn.camAt.x,look.z-S.learn.camAt.z)>.5||Math.abs(zoom-S.learn.camAt.zoom)>.05)},
-   {text:'반짝이는 보병을 눌러 3명 사 보세요. 한 명에 {inf}골드예요.',allow:{inf:3},at:shopAt(0,'inf'),done:()=>S.p[0].roster.filter(u=>u.kind=='inf').length>=3},
-   {text:'산 유닛은 길 위에 바로 서요. 한 명을 끌어서 다른 자리로 옮겨 보세요.',
+   {text:'반짝이는 보병을 눌러 3기 사 보세요. 1기에 {inf}골드예요.',allow:{inf:3},at:shopAt(0,'inf'),done:()=>S.p[0].roster.filter(u=>u.kind=='inf').length>=3},
+   {text:'산 유닛은 길 위에 바로 서요. 1기를 끌어서 다른 자리로 옮겨 보세요.',
     enter(){shopTab=null;S.learn.movedFrom=S.p[0].roster.map(u=>({u,x:u.x,y:u.y}))},
     done:()=>S.learn.movedFrom?.some(a=>a.u.lane!==null&&(Math.hypot(a.u.x-a.x,a.u.y-a.y)>8))},
-   {text:'멀리서 쏘는 쇠뇌병도 2명 사 보세요. 보병이 앞에서 맞아 주면 오래 쏠 수 있어요.',allow:{archer:2},at:shopAt(0,'archer'),done:()=>S.p[0].roster.filter(u=>u.kind=='archer').length>=2},
+   {text:'멀리서 쏘는 쇠뇌병도 2기 사 보세요. 보병이 앞에서 맞아 주면 오래 쏠 수 있어요.',allow:{archer:2},at:shopAt(0,'archer'),done:()=>S.p[0].roster.filter(u=>u.kind=='archer').length>=2},
    {text:'잘못 샀다면 \'되돌리기\'를 눌러 보세요. 다음 턴이 시작되기 전에는 낸 골드를 그대로 돌려받아요.',allowUndo:true,at:()=>'#undo',done:()=>S.p[0].roster.filter(u=>u.kind=='archer').length<2},
-   {text:'이제 쇠뇌병을 다시 한 명 사세요.',allow:{archer:1},at:shopAt(0,'archer'),done:()=>S.p[0].roster.filter(u=>u.kind=='archer').length>=2},
+   {text:'이제 쇠뇌병을 다시 1기 사세요.',allow:{archer:1},at:shopAt(0,'archer'),done:()=>S.p[0].roster.filter(u=>u.kind=='archer').length>=2},
    {text:'필요 없는 유닛은 판매 칸으로 끌면 원래 가격을 돌려받아요. 건물은 남은 체력만큼만 돌려받아요.',at:()=>'#sell'},
    {text:'\'준비 완료\'를 누르면 전투가 시작돼요. 유닛은 스스로 걸어가 싸워요.',allowReady:true,at:()=>'#ready',done:()=>S.phase=='round',enter(){shopTab=null}},
    {text:'유닛이 적 본부로 가고 있어요. 지켜보세요.',run:true,done:()=>S.turn>=2||S.p[1].base.hp<=0},
@@ -192,10 +192,10 @@ const LESSONS=[
    {text:'쇠뇌탑을 사서 가운데 길 옆에 놓아 보세요. 다가오는 적을 스스로 쏴요.',allow:{tower:1},at:()=>mineOf('tower')?'#tray [data-item="tower"]':shopAt(1,'tower')(),done:()=>mineTowers('tower').length>=1},
    {text:'목책을 사서 쇠뇌탑 가까운 길 위에 놓아 보세요. 적은 부숴야 지나가고, 우리 편은 그냥 지나가요.',allow:{wall:1},at:()=>mineOf('wall')?'#tray [data-item="wall"]':shopAt(1,'wall')(),
     done:()=>{const t=mineTowers('tower')[0],w=mineTowers('wall')[0];return!!t&&!!w&&dist(t,w)<=rangeOf(t)}},
-   {text:'적 보병 {ch2Foes}명이 와요. 남은 골드로 더 준비하고 \'준비 완료\'를 누르세요.',allow:{inf:99,archer:99,tower:99,wall:99},allowReady:true,at:()=>'#ready',
+   {text:'적 보병 {ch2Foes}기가 와요. 남은 골드로 더 준비하고 \'준비 완료\'를 누르세요.',allow:{inf:99,archer:99,tower:99,wall:99},allowReady:true,at:()=>'#ready',
     check(){const t=mineTowers('tower')[0],w=mineTowers('wall')[0];if(!t)return 1;if(!w||dist(t,w)>rangeOf(t))return 2;return-1},
     done:()=>S.phase=='round',enter(){shopTab=null}},
-   {text:'본부가 체력을 {ch2Loss} 잃기 전에 모두 막으세요.',run:true,noBuyMsg:'라운드 중에 사는 법은 3장에서 배워요.',
+   {text:'본부가 체력을 {ch2Loss} 잃기 전에 모두 막으세요.',run:true,noBuyMsg:'라운드 중에 사는 법은 조금 뒤에 배워요.',
     onTurn(n){if(n===1){spawnFoeWave(TUTOR.ch2.foes);S.learn.waveTurn=1}},
     fail:()=>S.p[0].base.max-S.p[0].base.hp>=TUTOR.ch2.loss||S.turn>=10,
     done:()=>S.learn.waveTurn>=1&&S.units.filter(u=>u.side===1&&u.hp>0).length===0},
@@ -230,13 +230,13 @@ const LESSONS=[
     done:()=>{const s=mineTowers('supply')[0];if(s&&remote(s)){S.learn.supply=s;return true}return false}},
    {text:'원 밖은 본부가 지켜 주지 못해요. 쇠뇌탑을 보급고 바로 옆에 놓으세요.',allow:{tower:1},at:()=>mineOf('tower')?'#tray [data-item="tower"]':shopAt(1,'tower')(),
     done:()=>{const s=mineTowers('supply')[0],t=mineTowers('tower')[0];return!!s&&!!t&&dist(s,t)<=TUTOR.ch3.near}},
-   {text:'보병도 2명 사 두세요.',allow:{inf:2},at:shopAt(0,'inf'),done:()=>S.p[0].roster.filter(u=>u.kind=='inf').length>=2},
-   {text:'적 보병이 턴마다 {ch3Foes}명씩 와요. 보급고를 두 턴 동안 지키세요.',allowReady:true,at:()=>'#ready',
+   {text:'보병도 2기 사 두세요.',allow:{inf:2},at:shopAt(0,'inf'),done:()=>S.p[0].roster.filter(u=>u.kind=='inf').length>=2},
+   {text:'적 보병이 턴마다 {ch3Foes}기씩 와요. 보급고를 두 턴 동안 지키세요.',allowReady:true,at:()=>'#ready',
     check(){const s=mineTowers('supply')[0],t=mineTowers('tower')[0];if(!s||!remote(s))return 1;if(!t||dist(s,t)>TUTOR.ch3.near)return 2;if(S.p[0].roster.filter(u=>u.kind=='inf').length<2)return 3;return-1},
     done:()=>S.phase=='round',enter(){shopTab=null}},
    {text:'기본 {tGold}골드와 보급고가 번 {supOut}골드가 들어왔어요.',
     onTurn(n){if(n<=TUTOR.ch3.turns)spawnFoeWave(TUTOR.ch3.foes)}},
-   {text:'라운드 중에 사면 {rushPct}% 비싸고, 다음 턴부터 나가요. 보병을 {infRush}골드에 한 명 더 사 보세요.',allow:{inf:1},at:shopAt(0,'inf'),
+   {text:'라운드 중에 사면 {rushPct}% 비싸고, 다음 턴부터 나가요. 보병을 {infRush}골드에 1기 더 사 보세요.',allow:{inf:1},at:shopAt(0,'inf'),
     done:()=>S.learn.stepBought?.inf>=1},
    {text:'건물도 라운드 중에 지을 수 있어요. 목책을 사서 보급고 앞에 놓고 \'짓기\'를 누르세요.',allow:{wall:1},at:()=>mineOf('wall')?'#plan [data-build]':shopAt(1,'wall')(),
     enter(){panTo(S.learn.supply)},done:()=>mineTowers('wall').length>=1},
@@ -275,9 +275,9 @@ const LESSONS=[
    {text:'적마다 막는 방법이 달라요. 이번에는 뭉쳐 오는 적과 날아오는 적을 막아요.'},
    {text:'대포를 사서 보급고 바로 옆에 놓으세요. 맞은 적의 주변까지 한꺼번에 맞혀요.',allow:{cannon:1},at:()=>mineOf('cannon')?'#tray [data-item="cannon"]':shopAt(1,'cannon')(),
     done:()=>{const s=S.learn.supply,c=mineTowers('cannon')[0];return!!s&&!!c&&dist(s,c)<=TUTOR.ch4.near}},
-   {text:'대포와 보병은 날아다니는 적을 못 때려요. 멀리서 쏘는 쇠뇌병을 4명 사세요.',allow:{archer:4},at:shopAt(0,'archer'),done:()=>S.p[0].roster.filter(u=>u.kind=='archer').length>=4},
+   {text:'대포와 보병은 날아다니는 적을 못 때려요. 멀리서 쏘는 쇠뇌병을 4기 사세요.',allow:{archer:4},at:shopAt(0,'archer'),done:()=>S.p[0].roster.filter(u=>u.kind=='archer').length>=4},
    {text:'주문 \'포획 그물\'도 사세요. 날아다니는 적을 땅으로 끌어내려요.',allow:{net:1},at:shopAt(2,'net'),done:()=>S.p[0].spells.net.length>0},
-   {text:'먼저 보병 {ch4Inf}명, 다음 턴에 날아다니는 혼혈 천사 {ch4Angels}명이 와요. 보급고를 지키세요.',allowReady:true,at:()=>'#ready',
+   {text:'먼저 보병 {ch4Inf}기, 다음 턴에 날아다니는 혼혈 천사 {ch4Angels}기가 와요. 보급고를 지키세요.',allowReady:true,at:()=>'#ready',
     check(){const s=S.learn.supply,c=mineTowers('cannon')[0];if(!s||!c||dist(s,c)>TUTOR.ch4.near)return 1;if(S.p[0].roster.filter(u=>u.kind=='archer').length<4)return 2;if(!S.p[0].spells.net.length)return 3;return-1},
     done:()=>S.phase=='round',enter(){shopTab=null}},
    {text:'대포가 뭉친 적을 어떻게 맞히는지 보세요.',run:true,aside:SKILL_SEEN,allow:LEARNED_4,
@@ -321,8 +321,8 @@ const LESSONS=[
    {text:'어두운 곳은 안개예요. 우리 유닛과 건물 가까이만 보여요.',enter(){panTo(point(1,len(1)*.5))}},
    {text:'가운데 길은 짧고, 윗길은 멀리 돌아가요. 유닛은 놓인 길로만 걸어가요.',enter(){panTo(point(0,len(0)*.5))}},
    {text:'아랫길은 2라운드부터 열려요. 용을 깨워 쓰러뜨리고 보물 상자를 본부로 가져오면 큰 도움을 받아요.',enter(){panTo(RING)}},
-   {text:'보병을 5명 사세요.',allow:{inf:5},at:shopAt(0,'inf'),enter(){homeCam()},done:()=>S.p[0].roster.filter(u=>u.kind=='inf').length>=5},
-   {text:'한 명만 끌어서 윗길에 놓아 보세요.',done:()=>S.p[0].roster.filter(u=>u.lane===0).length>=1&&S.p[0].roster.filter(u=>u.lane===1).length>=4},
+   {text:'보병을 5기 사세요.',allow:{inf:5},at:shopAt(0,'inf'),enter(){homeCam()},done:()=>S.p[0].roster.filter(u=>u.kind=='inf').length>=5},
+   {text:'1기만 끌어서 윗길에 놓아 보세요.',done:()=>S.p[0].roster.filter(u=>u.lane===0).length>=1&&S.p[0].roster.filter(u=>u.lane===1).length>=4},
    {text:'깃발이 있는 곳이 거점이에요. 마지막으로 지나간 편이 차지하고, 지금은 적의 것이에요.',allowReady:true,at:()=>'#ready',
     check(){return S.p[0].roster.filter(u=>u.lane===0).length>=1&&S.p[0].roster.filter(u=>u.lane===1).length>=4?-1:4},
     done:()=>S.phase=='round',enter(){shopTab=null}},
@@ -377,9 +377,9 @@ const LESSONS=[
    {text:'마지막 턴이에요. 이제 유닛을 살 수 없고, 전장의 유닛이 모두 쓰러지면 라운드가 끝나요.',hud:()=>`적 본부에 준 피해 {ch6Dmg} / {ch6Goal}`},
    {text:'',run:true,allowAll:true,hud:()=>`적 본부에 준 피해 {ch6Dmg} / {ch6Goal}`,done:()=>S.round>=2&&S.p[0].base.hp>0&&S.p[1].base.max-S.p[1].base.hp>=TUTOR.ch6.goal,
     fail:()=>S.p[0].base.hp<=0||S.round>=2&&S.p[1].base.max-S.p[1].base.hp<TUTOR.ch6.goal},
-   {text:'라운드가 끝나면 골드를 받고 더 강한 2티어가 열려요. 기사를 한 명 사 보세요.',allowAll:true,allow:{knight:1},at:shopAt(0,'knight'),
+   {text:'라운드가 끝나면 골드를 받고 더 강한 2티어가 열려요. 기사를 1기 사 보세요.',allowAll:true,allow:{knight:1},at:shopAt(0,'knight'),
     done:()=>S.p[0].roster.some(u=>u.kind=='knight')},
-   {text:'2라운드가 끝나면 3티어도 열려요. 이제 진짜 상대와 겨뤄 보세요!',end:true}
+   {text:'2라운드가 끝나면 3티어도 열려요. 마지막으로 아랫길의 용을 만나러 가요.',end:true}
   ]
  },
  {
@@ -407,7 +407,7 @@ const LESSONS=[
    {text:'우리 쪽 비늘갉이와 싸우러 가요.',run:true,enter(){weakenWild();panTo(DENS[0])},fail:noTreasure,done:()=>!S.dens[0].beast},
    {text:'비늘갉이가 \'용의 알\'을 남겼어요. 본부로 가져가면 골드와 1회용 주문을 받고, 새끼 용도 부를 수 있어요.',enter(){panTo(S.eggs[0])},mark:()=>S.eggs[0]&&{...S.eggs[0],r:34}},
    {text:'용이 깨어났어요! 싸움을 시작하고 {scaleTime}초 동안은 비늘이 단단해서 피해를 적게 받아요.',run:true,enter(){panTo(RING)},fail:noTreasure,done:()=>!S.dragon},
-   {text:'용이 \'보물 상자\'를 남겼어요. 한 명이 주우러 가요.',run:true,fail:noTreasure,done:()=>!!S.p[0].hoard||chestHome()},
+   {text:'용이 \'보물 상자\'를 남겼어요. 1기가 주우러 가요.',run:true,fail:noTreasure,done:()=>!!S.p[0].hoard||chestHome()},
    {text:'카드를 한 장 고르세요. 상자가 본부에 도착하면 쓸 수 있어요.',at:()=>'#trove',done:()=>!S.p[0].hoard||!!S.p[0].hoard.pick},
    {text:'나르는 유닛은 느리고 상대에게도 보여요. 쓰러지면 상대가 빼앗아 갈 수 있어요.',run:true,enter(){panTo(S.p[0].base)},fail:noTreasure,done:eggHome},
    {text:'용의 알이 도착했어요! 대기 칸의 알을 눌러 새끼 용을 부르세요.',at:()=>'#tray [data-item="gnawer"]',done:()=>!!S.learn.used?.includes('gnawer')},
@@ -429,13 +429,13 @@ const LESSONS=[
    setup(){
     const q=tutorStandSpot();command(0,'stand',q.x,q.y);
    },
-   verify(){return S.p[0].roster.filter(u=>u.kind=='inf'&&u.lane===1).length>=3?'':'보병 3명이 가운데 길에 배치되지 않음'}
+   verify(){return S.p[0].roster.filter(u=>u.kind=='inf'&&u.lane===1).length>=3?'':'보병 3기가 가운데 길에 배치되지 않음'}
   },
   get steps(){
    const hasEdict=typeof EDICTS!='undefined'&&EDICTS.length>0&&typeof canEdict=='function';
    const list=[
     {text:'왕국은 유닛에게 명령하는 \'전술\'을 써요. 처음부터 가지고 있고 골드가 들지 않아요.'},
-    {text:'\'총동원령\'을 눌러 보세요. 왕실 보병 {royalCount}명이 공짜로 나와요.',allowTactic:['muster'],at:()=>'[data-tactic="muster"]',done:()=>!!S.p[0].muster},
+    {text:'\'총동원령\'을 눌러 보세요. 왕실 보병 {royalCount}기가 공짜로 나와요.',allowTactic:['muster'],at:()=>'[data-tactic="muster"]',done:()=>!!S.p[0].muster},
     {text:'대신 본부가 공격하지 못하고, 턴마다 받는 기본 골드도 없어요. 이번에는 다시 눌러 끄세요.',allowTactic:['muster'],at:()=>'[data-tactic="muster"]',done:()=>!S.p[0].muster},
    ];
    if(hasEdict)list.push({text:'첫 준비 시간에는 칙령을 하나 직접 골라요. 목표를 채우면 계속 도움을 주는 효과를 얻어요.',allowCard:'anyEdict',
@@ -444,8 +444,8 @@ const LESSONS=[
    list.push(
     {text:'\'위치 사수\'를 반짝이는 곳에 놓으세요. 유닛이 그곳에서 멈춰 기다려요.',allowTactic:['stand'],standIn:true,at:()=>'[data-tactic="stand"]',
      done:()=>S.orders.some(o=>!o.side)},
-    {text:'3명씩 가면 금방 쓰러져요. 모아서 함께 보내, 한 턴에 적 본부의 체력을 {kGoal} 깎아 보세요.',allowReady:true,at:()=>'#ready',done:()=>S.phase=='round'},
-    {text:'유닛이 모일 때까지 기다리세요. {kWait} / {kNeed}명',run:true,allowTactic:['stand','advance','retreat'],hud:()=>`모인 유닛 {kWait} / {kNeed}명`,
+    {text:'3기씩 가면 금방 쓰러져요. 모아서 함께 보내, 한 턴에 적 본부의 체력을 {kGoal} 깎아 보세요.',allowReady:true,at:()=>'#ready',done:()=>S.phase=='round'},
+    {text:'유닛이 모일 때까지 기다리세요. {kWait} / {kNeed}기',run:true,allowTactic:['stand','advance','retreat'],hud:()=>`모인 유닛 {kWait} / {kNeed}기`,
      onTurn(){S.learn.turnDmg=0},
      fail:()=>S.turn>=TUTOR.kingdom.failTurn,
      done:()=>standingCount()>=TUTOR.kingdom.need},
@@ -470,7 +470,7 @@ const LESSONS=[
      onTurn(){spawnFoeWave(TUTOR.kingdom.heroFoes,'inf')},
      fail:()=>S.turn>=TUTOR.kingdom.heroFailTurn&&!S.p[0].quests.herocall?.done,
      done:()=>!!S.p[0].quests.herocall?.done},
-    {part:2,text:'칙령을 완료했어요! 용사가 \'깨어난 용사\'가 되어 한 번에 {heroTargets}명까지 공격해요.',
+    {part:2,text:'칙령을 완료했어요! 용사가 \'깨어난 용사\'가 되어 한 번에 {heroTargets}기까지 공격해요.',
      enter(){const h=S.units.find(u=>u.side===0&&u.kind=='hero'&&u.hp>0);if(h)panTo(h)}},
     {part:2,text:'이어지는 칙령 \'성검 찾기\'도 열렸어요. 칙령을 차례로 이루면 점점 더 큰 보상을 받아요.',at:()=>'#quests'},
     {part:2,text:'칙령마다 목표가 달라요. 게임을 시작하면 왼쪽 창부터 살펴보세요.',end:true}
@@ -494,7 +494,7 @@ const LESSONS=[
     clearAndBuy('templar',tutorPos.unit(210,16));
     S.p[0].base.max=TUTOR.church.max;S.p[0].base.hp=TUTOR.church.hp;S.p[0].faith=0;
    },
-   verify(){return mineTowers('prayer').length>=1&&S.p[0].roster.filter(u=>u.kind=='templar').length>=2?'':'기도실 또는 성전 경비 2명이 배치되지 않음'}
+   verify(){return mineTowers('prayer').length>=1&&S.p[0].roster.filter(u=>u.kind=='templar').length>=2?'':'기도실 또는 성전 경비 2기가 배치되지 않음'}
   },
   steps:[
    {text:'성국은 \'신앙심\'을 모아 \'기적\'을 일으켜요. 우리 유닛이 쓰러질 때마다 신앙심이 1 쌓여요.'},
@@ -506,7 +506,7 @@ const LESSONS=[
    {text:'기도실을 사서 본부 가까이에 놓으세요. 턴마다 신앙심을 {prayerFaith} 줘요.',allow:{prayer:1},at:()=>mineOf('prayer')?'#tray [data-item="prayer"]':shopAt(1,'prayer')(),
     enter(){vowOpen=false},
     done:()=>mineTowers('prayer').length>=1},
-   {text:'앞에서 버티는 성전 경비를 2명 사세요.',allow:{templar:2},at:shopAt(0,'templar'),
+   {text:'앞에서 버티는 성전 경비를 2기 사세요.',allow:{templar:2},at:shopAt(0,'templar'),
     done:()=>S.p[0].roster.filter(u=>u.kind=='templar').length>=2},
    {text:'본부가 크게 다쳤는데 적이 오고 있어요. 두 턴 동안 오는 적에게서 본부를 지키세요.',allowReady:true,at:()=>'#ready',
     check(){if(mineTowers('prayer').length<1)return 3;if(S.p[0].roster.filter(u=>u.kind=='templar').length<2)return 4;return-1},
@@ -555,9 +555,9 @@ const LESSONS=[
     done:()=>mineTowers('manawell').length>=1},
    {text:'냉기 주문 \'눈보라\'도 사세요.',allow:{blizzard:1},at:shopAt(2,'blizzard'),
     done:()=>S.p[0].spells.blizzard.length>0},
-   {text:'앞에서 막을 찰흙 골렘 2명과 뒤에서 쏠 견습 법사 3명을 사세요.',allow:{golem:2,adept:3},at:()=>S.p[0].roster.filter(u=>u.kind=='golem').length<2?shopAt(0,'golem')():shopAt(0,'adept')(),
+   {text:'앞에서 막을 찰흙 골렘 2기와 뒤에서 쏠 견습 법사 3기를 사세요.',allow:{golem:2,adept:3},at:()=>S.p[0].roster.filter(u=>u.kind=='golem').length<2?shopAt(0,'golem')():shopAt(0,'adept')(),
     done:()=>S.p[0].roster.filter(u=>u.kind=='golem').length>=2&&S.p[0].roster.filter(u=>u.kind=='adept').length>=3},
-   {text:'적 보병 {acFoes}명이 뭉쳐 와요. 이번에는 마나를 {acMana} 가지고 시작해요.',allowReady:true,at:()=>'#ready',
+   {text:'적 보병 {acFoes}기가 뭉쳐 와요. 이번에는 마나를 {acMana} 가지고 시작해요.',allowReady:true,at:()=>'#ready',
     check(){if(mineTowers('manawell').length<1)return 2;if(!S.p[0].spells.blizzard.length)return 3;if(S.p[0].roster.filter(u=>u.kind=='golem').length<2||S.p[0].roster.filter(u=>u.kind=='adept').length<3)return 4;return-1},
     done:()=>S.phase=='round',enter(){shopTab=null}},
    {text:'적이 가까이 올 때까지 기다리세요.',run:true,
@@ -586,9 +586,22 @@ function checkTutorSetup(ch){
  const c=LESSONS[ch];if(!c?.practice?.verify)return'';
  return c.practice.verify();
 }
+// 통합 튜토리얼: 이어서 배우는 단원들. 끝내거나 건너뛴 단원은 저장되어 나갔다 와도 이어짐
+const coreLessons=()=>LESSONS.filter(c=>!c.faction);
+function coreNow(){const done=loadTutorDone(),core=coreLessons(),next=core.find(c=>!done.has(c.id));return{next,all:!next,part:!!next&&core.some(c=>done.has(c.id))}}
+function startCore(again){
+ const{next}=coreNow(),fresh=again||!next;
+ if(fresh)try{localStorage.setItem(TUTOR.key,JSON.stringify(LESSONS.filter(c=>c.faction&&loadTutorDone().has(c.id)).map(c=>c.id)))}catch{}
+ startLearn(LESSONS.indexOf(fresh?coreLessons()[0]:next));
+}
+// 튜토리얼 전체에서 얼마나 왔는지 (%)
+function corePercent(){const core=coreLessons(),at=core.indexOf(LESSONS[S.learn.ch]),sum=a=>a.reduce((n,c)=>n+c.steps.length,0);return Math.floor((sum(core.slice(0,at))+S.learn.i)/sum(core)*100)}
 function tutorCards(){
- const done=loadTutorDone(),core=LESSONS.filter(c=>!c.faction),firstOpen=core.find(c=>!done.has(c.id))?.id;
- return LESSONS.map(c=>[c.id,c.faction?c.nation=='kingdom'?'king':c.nation:'learn',(done.has(c.id)?'✓ ':'')+c.title+(c.id===firstOpen?' (추천)':''),c.desc,[],c.faction?'faction':'core']);
+ const done=loadTutorDone(),{next,all,part}=coreNow();
+ return[
+  part?['core','learn','이어서 하기',`튜토리얼을 '${next.title}'부터 이어서 배웁니다.`]:['core','learn',(all?'✓ ':'')+'튜토리얼','기본 규칙을 처음부터 끝까지 이어서 배웁니다.'],
+  ...part?[['again','learn','처음부터','튜토리얼을 처음부터 다시 배웁니다.']]:[],
+  ...LESSONS.filter(c=>c.faction).map(c=>[c.id,c.nation=='kingdom'?'king':c.nation,(done.has(c.id)?'✓ ':'')+c.title,c.desc,[],'faction'])];
 }
 function startLearn(ch=0){
  const c=LESSONS[ch];if(!c)return;
@@ -682,15 +695,15 @@ function learnUi(){
   }else if(st.done?.()){nextLesson()}
  }
  const cur=S.learn.aside?{text:S.learn.aside}:c.steps[S.learn.i],isEnd=S.learn.done||!!cur.end,isFail=!!S.learn.fail;
- const hasNext=!c.faction&&!!LESSONS[S.learn.ch+1]&&!LESSONS[S.learn.ch+1].faction;
+ const core=!c.faction,lastCore=core&&c===coreLessons().at(-1),head=core?`튜토리얼 ${lastCore&&isEnd?100:corePercent()}% · ${c.title}`:`세력 배우기 · ${c.title} ${S.learn.i+1}/${c.steps.length}`;
  const rawText=isFail?S.learn.fail:(typeof cur.text=='function'?cur.text():cur.text);
  const hud=cur.hud?`<small class="hud">${fmtTutor(cur.hud())}</small>`:'';
  const hideText=!!st.quiet&&S.turn===1&&S.t<TURN-5;
  const html=hideText?'':isFail
-  ?`<small>${c.title} · 실패</small><b>다시 해 볼까요?</b><p>${fmtTutor(rawText)}</p><div><button data-learn="menu">장 고르기</button><button data-learn="retry" class="go">다시 하기</button></div>`
+  ?`<small>${head}</small><b>다시 해 볼까요?</b><p>${fmtTutor(rawText)}</p><div><button data-learn="menu">나가기</button>${core?'<button data-learn="skipCh">건너뛰기</button>':''}<button data-learn="retry" class="go">다시 하기</button></div>`
   :isEnd
-  ?`<small>${c.title} · 완료 ✓</small><b>장 완료!</b><p>${fmtTutor(rawText)}</p><div><button data-learn="menu">장 고르기</button>${c.id=='rounds'?`<button data-learn="pve">실전 하러 가기</button><button data-learn="nextCh" class="go">다음 장</button>`:c.id=='dragon'?`<button data-learn="factions">세력 배우기</button><button data-learn="pve" class="go">실전 하러 가기</button>`:hasNext?`<button data-learn="nextCh" class="go">다음 장</button>`:`<button data-learn="pve" class="go">실전 하러 가기</button>`}</div>`
-  :`<small>${c.title} ${S.learn.i+1}/${c.steps.length}</small>${hud}${rawText?`<p>${fmtTutor(rawText)}</p>`:''}<div><button data-learn="menu">나가기</button><button data-learn="skipCh">이 장 건너뛰기</button>${cur.done&&!cur.next?.()?'':`<button data-learn="next" class="go">다음</button>`}</div>`;
+  ?`<small>${head}</small><b>${lastCore?'튜토리얼을 마쳤어요!':core?'잘했어요!':'완료!'}</b><p>${fmtTutor(rawText)}</p><div>${core&&!lastCore?'<button data-learn="menu">나가기</button><button data-learn="nextCh" class="go">계속</button>':'<button data-learn="menu">세력 배우기</button><button data-learn="pve" class="go">실전 하러 가기</button>'}</div>`
+  :`<small>${head}</small>${hud}${rawText?`<p>${fmtTutor(rawText)}</p>`:''}<div><button data-learn="menu">나가기</button>${core?'<button data-learn="skipCh">건너뛰기</button>':''}${cur.done&&!cur.next?.()?'':`<button data-learn="next" class="go">다음</button>`}</div>`;
  if(html!==learnKey){learnKey=html;const d=$('#coach');d.innerHTML=html;d.hidden=!html;document.body.classList.toggle('learning',!!html)}
  const spot=!isFail&&!isEnd&&!hideText&&cur.at?$(cur.at()):null;
  document.querySelectorAll('.point').forEach(b=>{if(b!==spot)b.classList.remove('point')});
@@ -699,13 +712,13 @@ function learnUi(){
 $('#coach').addEventListener('click',e=>{
  const b=e.target.closest('[data-learn]');if(!b||!learning())return;
  const act=b.dataset.learn;
- if(act=='menu'||act=='factions'){reset();homeCam();showMenu('tutor');return}
+ if(act=='menu'){reset();homeCam();showMenu('tutor');return}
  if(act=='pve'){reset();homeCam();showMenu('level');return}
  if(act=='retry'){retryPractice();return}
  if(act=='nextCh'||act=='skipCh'){
-  if(LESSONS[S.learn.ch]?.faction){reset();homeCam();showMenu('tutor');return}
-  const next=S.learn.ch+1;
-  if(next<LESSONS.length&&!LESSONS[next].faction)startLearn(next);else{reset();homeCam();showMenu('tutor')}
+  const core=coreLessons(),c=core[core.indexOf(LESSONS[S.learn.ch])+1];
+  saveTutorDone(LESSONS[S.learn.ch].id); // 건너뛴 단원도 지나간 것으로 봄 (이어서 할 때 되돌아가지 않게)
+  homeCam();if(c)startLearn(LESSONS.indexOf(c));else{reset();showMenu('tutor')}
   return;
  }
  if(act=='next'){if(S.learn.aside)S.learn.aside=null;else nextLesson();return}

@@ -24,6 +24,7 @@ function questShown(side,id){
  if(id=='passion')return P.nation=='holy'&&P.oath===0&&!!P.oathOpen;
  if(q.vow)return P.vows.includes(id);
  if(q.nation!=P.nation||q.after||S.round<(q.round||1)||q.sawAir&&!P.sawAir||q.spellTrig&&!P.sawSpellCC)return false;
+ if(q.gear)return P.roster.some(u=>(u.items||[]).some(o=>o.kind===q.gear)); // 빗자루를 준 유닛이 있을 때
  if(q.needs||q.needsSpell)return(q.needs||[]).some(k=>[...P.roster,...P.towers].some(o=>o.lane!==null&&o.kind==k))||(q.needsSpell||[]).some(k=>P.spells[k]?.length>0);
  return true;
 }
@@ -44,7 +45,7 @@ const thriveCap=side=>EDICT.thrive.cap+edictLv(side,'edictThrive')*EDICT.thrive.
 const edictPct=n=>Math.round(n*1000)/10+'%';
 // 지금의 효과와 다음 성장까지 남은 수 (화면용)
 const edictFx=(side,id)=>{const p=edictPct(edictPow(side,id));return id=='edictMarch'?'공격력 +'+p:id=='edictHold'?'받는 피해 -'+p:`외곽 효과 +${p}, 이자 최대 ${thriveCap(side)}G`};
-const edictNext=(side,id)=>{const lv=edictLv(side,id),g=edictCfg(id).grow.per,left=(lv+1)*g-(S.p[side].quests[id]?.grow||0);return lv>=edictTop(id)?'최대로 성장함':'다음 성장까지 '+(id=='edictThrive'?Math.round(left*10)/10+'번':Math.ceil(left).toLocaleString()+(id=='edictHold'?'명':''))};
+const edictNext=(side,id)=>{const lv=edictLv(side,id),g=edictCfg(id).grow.per,left=(lv+1)*g-(S.p[side].quests[id]?.grow||0);return lv>=edictTop(id)?'최대로 성장함':'다음 성장까지 '+(id=='edictThrive'?Math.round(left*10)/10+'번':Math.ceil(left).toLocaleString()+(id=='edictHold'?'기':''))};
 function edictGrow(side,id,n){
  if(!(n>0))return;const q=S.p[side].quests[id],lv=edictLv(side,id);q.grow=Math.min(edictTop(id)*edictCfg(id).grow.per,(q.grow||0)+n);
  if(edictLv(side,id)>lv)tell(side,`'${QUESTS[id].name}'이 성장했습니다. ${edictFx(side,id)}`);
@@ -77,13 +78,15 @@ function startQuest(side,id){
  if(!side&&typeof tutorAllowUse=='function'&&!tutorAllowUse('card',id))return false;
  openQuest(side,id);if(id=='passion')S.p[side].oath=1;tell(side,id=='passion'?`'${QUESTS[id].name}' 서약을 맺었습니다. 유닛이 길 한가운데에서 멈추며, 적 본부에 피해를 입히면 실패합니다.`:`'${QUESTS[id].name}' ${josa(questWord(side),'을','를')} 시작했습니다.${giveSpell(side,id)}`);questNow(side);return true;
 }
-// 조건을 갖춘 퀘스트를 저절로 시작 (battle.js의 step이 매번 부름). 처음부터 있는 것과 맹세는 알리지 않음
+// 도중에 저절로 나타나는 퀘스트인지. 안내 글 대신 왼쪽 창의 '모두 보기'에 '새 n'으로 알림 (ui.js의 questSync)
+const popsUp=q=>!!(q.needs||q.gear||q.round||q.sawAir||q.spellTrig);
+// 조건을 갖춘 퀘스트를 저절로 시작 (battle.js의 step이 매번 부름). 안내 글은 튜토리얼에서만
 function autoQuest(side){
  if(typeof tutorOff=='function'&&tutorOff('quest'))return;
  const P=S.p[side];if(S.round===1&&P.nation=='holy'&&P.oath===0&&!P.oathOpen&&holyTowerCount(side)>=PASSION.need)P.oathOpen=true;
  const list=Object.keys(QUESTS).filter(id=>!QUESTS[id].manual&&!P.quests[id]&&questShown(side,id));if(!list.length)return;
  list.forEach(id=>openQuest(side,id));
- const news=list.filter(id=>QUESTS[id].needs||QUESTS[id].round||QUESTS[id].sawAir||QUESTS[id].spellTrig).map(id=>`'${QUESTS[id].name}'`);if(news.length)tell(side,`${news.join(', ')} ${josa(questWord(side),'이','가')} 시작되었습니다.`);
+ const news=typeof learning=='function'&&learning()?list.filter(id=>popsUp(QUESTS[id])).map(id=>`'${QUESTS[id].name}'`):[];if(news.length)tell(side,`${news.join(', ')} ${josa(questWord(side),'이','가')} 시작되었습니다.`);
  questNow(side);
 }
 // 퀘스트를 그만둠: 채운 수가 사라지고, 다시 시작하면 처음부터 셈
@@ -106,10 +109,11 @@ function questStep(side,f){
   const met=(g,i)=>q.got[i]>=g.n;if(any?goals.some(met):goals.every(met))(QUESTS[id].vow?finishVow:finishQuest)(side,id);
  }
 }
-// ---- 학회 '살상 금지 명령'과 '아무튼 비살상임' ----
+// ---- 학회 '비살상 협약'과 '아무튼 비살상임' ----
 const peaceOn=P=>P.quests.nonlethal||null; // 진행 중이거나 완료한 동안. 어기거나 그만두면 없어짐
 const taboo=(side,k)=>PEACE.harm.includes(k)&&!!peaceOn(S.p[side]); // 쓰면 '아무튼 비살상임'이 실패하는 주문인지
-const peaceCut=(P,k)=>{const q=peaceOn(P);return q&&PEACE.calm.includes(k)?q.done?PEACE.cutDone:PEACE.cut:0}; // 비전투 주문의 마나 할인
+const peaceCalm=(P,k)=>!!peaceOn(P)&&PEACE.calm.includes(k); // 협약의 혜택(가격, 완만한 과부하)을 받는 비전투 주문인지
+const peaceCut=(P,k)=>peaceCalm(P,k)&&peaceOn(P).done?PEACE.cutDone:0; // 완료한 뒤 비전투 주문의 마나 할인
 const razeUp=(side,t)=>BUILDINGS[t.kind]&&S.p[side]?.quests.nonlethal?.done?PEACE.raze:1; // 완료한 뒤 아군 유닛이 적 건물과 설치물에 주는 피해의 배수
 // 마개조된 차원문을 쓴 순간: 마나 압축이 끝나고, 마나 최대치가 영구히 줄고, '아무튼 비살상임'이 시작됨
 function openPeace(side){
@@ -141,7 +145,7 @@ function finishQuest(side,id){
  if(id=='pension')wardWorkshops(side);
  if(EDICTS.includes(id)){P.edictRound=S.round;if(!P.edict)P.edict=id}
  let m=`'${name}' ${questWord(side)} 완료!`;
- if(id=='monarch'&&P.muster){const n=topUpMuster(side);if(n)m+=` 왕실 보병 ${n}명이 가운데 길에 합류했습니다.`}
+ if(id=='monarch'&&P.muster){const n=topUpMuster(side);if(n)m+=` 왕실 보병 ${n}기가 가운데 길에 합류했습니다.`}
  if(STUDIES.includes(id)){
   const rest=STUDIES.filter(k=>k!==id&&!P.quests[k]);
   if(rest.length){rest.forEach(k=>openQuest(side,k,true));m+=` 남은 연구(${rest.map(k=>QUESTS[k].name).join(', ')})가 함께 시작됩니다.`}
@@ -152,11 +156,29 @@ function finishQuest(side,id){
  if(gift){const k=gift[rand(gift.length)],u={id:newId(),kind:k,lane:null,paid:0};P.roster.push(u);musterMid(side,u);m+=u.lane===null?` '${nameOf(k)}'가 대기 칸에 왔습니다.`:` '${nameOf(k)}'가 가운데 길에 배치되었습니다.`} // 받은 유닛은 바로 가운데에 배치되며 팔아도 0골드
  for(const unlock of unlocksOf(id))m+=` '${nameOf(unlock)}' 해금${tierOpen(unlock,side)?'':` (${tierOf(unlock,side)}티어라서 ${tierOf(unlock,side)-1}라운드가 끝난 뒤부터 구매 가능)`}.`;
  if(id=='sevenseals')m+=` ${QUESTS.sevenseals.out}라운드의 턴이 시작될 때 다른 유닛과 함께 출격합니다.`;
+ if(id=='walpurgis'){P.undo=P.undo.filter(e=>!(e.buy&&e.kind==FLOCK.gift));broomGift(side);m+=` 무료 '${nameOf(FLOCK.gift)}' 1개가 대기 칸에 왔습니다.`} // 가격이 내린 뒤에는 비싸게 산 것을 되돌려 차액을 받지 못함
  if(next){openQuest(side,next);m+=` 이어서 '${QUESTS[next].name}' ${josa(questWord(side),'이','가')} 시작됩니다.`}
  tell(side,m);
  if(next)questNow(side);
  if(P.nation=='kingdom'&&id!=='monarch'&&P.quests.monarch&&!P.quests.monarch.done)questStep(side,(g,n)=>g.type=='monarch'?monarchDone(P):n);
 }
+// ---- 학회 '검은 고양이는 태우지 마시오'와 '발푸르기스의 밤'. 수치는 config.js의 FLOCK ----
+const flockKind=k=>FLOCK.natives.includes(k)||ITEMS.skybroom.users.includes(k);
+const flockUnit=u=>flockKind(u.kind)&&!u.phantom&&u.hp>0&&airUnit(u); // 지금 날고 있는, 세는 유닛. 환영과 그물로 추락한 유닛은 제외
+const kindsOf=list=>new Set(list.map(u=>u.kind)).size;
+const flockRate=n=>Math.round(Math.min(FLOCK.most,n)*FLOCK.per*1e4)/1e4; // n종일 때 늘어나는 공격 속도
+const flockCount=side=>kindsOf(S.units.filter(u=>u.side===side&&flockUnit(u)));
+const flockNow=side=>S.p[side]?.quests.blackcat?.done?flockRate(flockCount(side)):0;
+// 공격 속도 배수. u.flock: 마지막으로 공격했을 때의 보너스. 다음 공격을 기다리는 동안에는 바뀌지 않음
+const flockTempo=u=>flockUnit(u)?1+(u.cd>0&&u.flock!==undefined?u.flock:flockNow(u.side)):1;
+// 이번에 출격할(배치한) 공중 유닛의 종류 수. 배치한 유닛에는 hp와 side가 없음
+const flockPlan=side=>kindsOf(S.p[side].roster.filter(u=>u.lane!==null&&!u.debt&&flockKind(u.kind)&&airUnit(u)));
+// list: 이번 턴에 새로 출격한 유닛. AI가 턴 시작에 준 빗자루도 셀 수 있게 먼저 시작시킴
+function flockTurn(side,list){autoQuest(side);const n=kindsOf(list.filter(u=>u.side===side&&flockUnit(u)));questStep(side,(g,v)=>g.type=='flock'&&n>=FLOCK.kinds?v+1:v)}
+// 공격(기본 공격과 번진 피해)이 맞은 순간. d: 화면에 뜨는 피해
+function flockHit(u,t,d){if(u&&!t.neutral&&t.side!==u.side&&flockUnit(u))questStep(u.side,(g,v)=>g.type=='flyDmg'?v+d:v)}
+// 무료 빗자루(free: 팔면 0골드. 유닛에게 주었다가 돌아와도 유지)
+function broomGift(side){if(!S.p[side].quests.walpurgis?.done)return false;S.p[side].items.push({id:newId(),kind:FLOCK.gift,lane:null,free:true});return true}
 // 윗길과 가운데 길에 살아 있는 아군 기사 수 (달리는 마차에 탄 기사 포함. 아랫길·대기 칸·환영·종자·붉은 늑대 제외)
 function liveKnights(side){
  let n=0;

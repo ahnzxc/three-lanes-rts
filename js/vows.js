@@ -17,10 +17,10 @@ function vowCard(id){
   `<button class="again" data-again="${id}" ${canReroll(0,id)?'':'disabled'} aria-label="${q.name} 새로고침"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2.200-5.100M19 3v5h-5" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/></svg>새로고침</button>`+moreBtn(id);
 }
 const EDICT_META={
- edictMarch:{cls:'march',goal:()=>`적 구조물과 본부에 피해 <b>${EDICT.march.goal.toLocaleString()}</b><small>본부에 준 피해는 ${EDICT.march.baseMul}배로 셈</small>`,fx:()=>`${EDICT.march.min}명 이상 모인 아군의 <b>공격력 +${edictPct(EDICT.march.pow)}</b>`,
+ edictMarch:{cls:'march',goal:()=>`적 구조물과 본부에 피해 <b>${EDICT.march.goal.toLocaleString()}</b><small>본부에 준 피해는 ${EDICT.march.baseMul}배로 셈</small>`,fx:()=>`${EDICT.march.min}기 이상 모인 아군의 <b>공격력 +${edictPct(EDICT.march.pow)}</b>`,
   grow:g=>`피해 ${g.per}마다 +${edictPct(g.add)}<small>최대 +${edictPct(g.max)}</small>`,unit:''},
- edictHold:{cls:'hold',goal:()=>`아군 구조물 근처에서 적 <b>${EDICT.hold.goal}명</b> 처치`,fx:()=>`구조물 근처의 아군이 <b>받는 피해 -${edictPct(EDICT.hold.pow)}</b>`,
-  grow:g=>`${g.per}명마다 -${edictPct(g.add)}<small>최대 -${edictPct(g.max)}</small>`,unit:'명'},
+ edictHold:{cls:'hold',goal:()=>`아군 구조물 근처에서 적 <b>${EDICT.hold.goal}기</b> 처치`,fx:()=>`구조물 근처의 아군이 <b>받는 피해 -${edictPct(EDICT.hold.pow)}</b>`,
+  grow:g=>`${g.per}기마다 -${edictPct(g.add)}<small>최대 -${edictPct(g.max)}</small>`,unit:'기'},
  edictThrive:{cls:'thrive',goal:()=>`턴 시작마다 세어 합계 <b>${EDICT.thrive.goal}번</b><small>이득 건물 ${EDICT.thrive.near}번(외곽은 ${EDICT.thrive.far}번), 가운데 거점 골드 ${EDICT.thrive.post}번</small>`,fx:()=>`<b>외곽 효과 +${edictPct(EDICT.thrive.pow)}</b>, 보유 골드의 <b>이자 ${edictPct(EDICT.thrive.rate)}</b><small>이자는 한 턴 최대 ${EDICT.thrive.cap}G</small>`,
   grow:g=>`${g.per}번마다 외곽 +${edictPct(g.add)}, 이자 최대 +${g.cap}G<small>최대 외곽 +${edictPct(g.max)}, 이자 ${EDICT.thrive.cap+edictTop('edictThrive')*g.cap}G</small>`,unit:'번'}
 };

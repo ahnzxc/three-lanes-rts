@@ -1,6 +1,6 @@
 // 전장의 안개: 한쪽 진영이 볼 수 있는 원들과 시야 판정
 // 1, 2라운드의 마지막 턴에 유닛이 모두 죽은 진영은 상대 유닛의 시야도 함께 봄 (라운드가 끝날 때까지 지켜볼 수 있게)
-const wiped=side=>locked()&&!S.units.some(u=>u.side==side&&u.hp>0&&!isOrb(u)); // 관측 구체는 세지 않음
+const wiped=side=>locked()&&!S.units.some(u=>u.side==side&&u.hp>0&&!isOrb(u)&&!isHawk(u))&&![...S.drops,...S.hurls].some(f=>f.side===side); // 떠 있는 꿈꾸는 별은 살아 있는 것. 관측 구체는 세지 않음
 function eyes(side){
  const P=S.p[side],all=wiped(side);
  return[{x:P.base.x,y:P.base.y,v:VISION.base},
@@ -46,6 +46,7 @@ function watchLit(dt){
 const litLong=(side,o)=>S.lit[side].length>=LIT_N&&seenBy(eyes(side),o)&&S.lit[side].every(list=>seenBy(list,o));
 // AI도 안개의 영향을 받음: 실제로 본 상대의 유닛, 건물, 영역만 기억함(S.mind, ai.js)
 function aiWatch(list){
+ {const fly=S.units.filter(u=>u.side===0&&u.hp>0&&flyer(u)&&!isOrb(u)&&!isHawk(u)&&seenBy(list,u)),n=l=>fly.filter(u=>u.lane===l).length;if(fly.length>=S.mind.wings[0]&&fly.length){S.mind.wings[0]=fly.length;S.mind.wingLane=warLanes().sort((a,b)=>n(b)-n(a))[0]}}
  const M=S.mind;
  for(const u of S.units)if(u.side==0&&u.hp>0&&!u.spotted&&!u.turned&&!isOrb(u)&&seenBy(list,u)){u.spotted=true;const n=M.seen[u.lane];n[u.kind]=(n[u.kind]||0)+1/bodiesOf(u.kind);if(gearOf(u,'air'))M.sky+=worth(u.kind)}
  for(const id in M.towers)if(seenBy(list,M.towers[id]))delete M.towers[id]; // 보이는 곳은 새로 셈 (부서졌거나 옮긴 건물을 잊음)

@@ -50,15 +50,20 @@ function drawFuse(z,k,now){
 }
 
 // ---- 화염구. 떨어지는 동안(drawFireball)과 땅에 닿은 뒤의 폭발(drawFireburst) ----
-// left: 땅에 닿을 때까지 남은 정도 (1에서 0)
+// left: 땅에 닿을 때까지 남은 정도 (1에서 0). 쓴 진영의 본부에서 쏘아져 포물선으로 날아가 떨어짐
+const FIRE_MUZZLE=132; // 본부에서 쏘아지는 높이
 function drawFireball(f,left,now){
- setFxPx(f);g.save();const t=flameTime(now),h=16+left*260,c0=fireTint(f),puffs=[],n=30,p0=up(f.x,f.y,h),near=1-left;
- fade(.2+.45*near);stamp(c0.blob,up(f.x,f.y,1),(26+30*near)*fxPx,.72); // 땅에 비치는 빛
- for(let i=0;i<5;i++){const v=(t*1.1+i/5)%1,p=up(f.x,f.y,h+70+v*70);p.x+=Math.sin(i*2.3+t*3)*8*fxPx;fade(Math.sin(v*Math.PI)*.28);stamp(smokeBlob,p,(9+v*10)*fxPx)}
- for(let i=0;i<n;i++){const s=t*2.6+i/n,q=s%1,id=i+Math.floor(s)*n,p=up(f.x,f.y,h+q*92);p.x+=((rnd01(id,3)*2-1)*13*(1-q*.6)+Math.sin(t*9+q*6)*5*q)*fxPx;puffs.push({x:p.x,y:p.y,r:(15-q*9)*fxPx,a:(1-q)*.72})} // 뒤로 끌리는 불꼬리
- for(let i=0;i<6;i++){const a=i*1.05+t*4,p={x:p0.x+Math.cos(a)*6*fxPx,y:p0.y+Math.sin(a)*6*fxPx};puffs.push({...p,r:16*fxPx,a:.6})}
- fade(1);glow(p0,46,c0.far,.55);flameField(puffs,p0,-Math.PI/2,t,1,{ramp:c0.ramp,rise:1,cells:9000,grain:1.7});glow(p0,13,c0.near,.95);
- for(let i=0;i<9;i++){const v=(t*1.5+rnd01(i,5))%1,at=v=>{const p=up(f.x,f.y,h+v*120);p.x+=(rnd01(i,6)*2-1)*(9+v*20)*fxPx;return p};fade((1-v)*1.4);fireSpark(at(v),at(v+.07),.8,c0.spark)}
+ const b=S.p[f.side||0].base,L=Math.max(1,Math.hypot(f.x-b.x,f.y-b.y)),arc=Math.min(105,34+L*.09),q=clamp01(1-left),t=flameTime(now),c0=fireTint(f),puffs=[],n=46,near=q*q;
+ const at=v=>{v=clamp01(v);return{x:b.x+(f.x-b.x)*v,y:b.y+(f.y-b.y)*v,h:FIRE_MUZZLE*(1-v)+12*v+Math.sin(v*Math.PI)*arc}},spot=v=>{const o=at(v);return up(o.x,o.y,o.h)},here=at(q),p0=spot(q);
+ const way=Math.hypot(L,arc*2),step=d=>d/way,old=spot(Math.max(0,q-step(30))),fore=spot(Math.min(1,q+step(30))),dir=q<.03?Math.atan2(p0.y-fore.y,p0.x-fore.x):Math.atan2(old.y-p0.y,old.x-p0.x),nx=-Math.sin(dir),ny=Math.cos(dir); // dir: 불꼬리가 끌리는 쪽(날아가는 쪽의 반대)
+ const trail=(d,w)=>{const p=spot(q-step(d));return{x:p.x+nx*w*fxPx,y:p.y+ny*w*fxPx}},grown=clamp01(q*7); // 막 쏘아졌을 때는 꼬리가 짧음
+ setFxPx(f);g.save();fade(.12+.5*near);stamp(c0.blob,up(f.x,f.y,1),(20+38*near)*fxPx,.72); // 떨어질 곳에 비치는 빛
+ setFxPx(here);fade(.3);stamp(c0.blob,up(here.x,here.y,1),30*fxPx,.72);
+ for(let i=0;i<9;i++){const v=(t*.9+i/9)%1;if(q<step(70+v*150))continue;fade(Math.sin(v*Math.PI)*.3);stamp(smokeBlob,trail(70+v*150,Math.sin(i*2.3+t*3)*9),(10+v*15)*fxPx)}
+ for(let i=0;i<n;i++){const s=t*2.6+i/n,v=s%1,id=i+Math.floor(s)*n,p=trail(v*104*grown,(rnd01(id,3)*2-1)*11*(1-v*.7)+Math.sin(t*9+v*6)*4*v);puffs.push({...p,r:(20-v*12)*fxPx,a:(1-v*.85)*.8})} // 뒤로 끌리는 불꼬리
+ for(let i=0;i<6;i++){const a=i*1.05+t*4;puffs.push({x:p0.x+Math.cos(a)*6*fxPx,y:p0.y+Math.sin(a)*6*fxPx,r:17*fxPx,a:.62})}
+ fade(1);glow(p0,50,c0.far,.55);flameField(puffs,p0,dir,t,1,{ramp:c0.ramp,rise:1,cells:9000,grain:1.7});glow(p0,14,c0.near,.95);
+ for(let i=0;i<10;i++){const v=(t*1.5+rnd01(i,5))%1,at=v=>trail(v*165*grown,(rnd01(i,6)*2-1)*(9+v*22));fade((1-v)*1.4);fireSpark(at(v),at(v+.07),.9,c0.spark)}
  g.restore();
 }
 // 화염구, 유성, 포탄이 함께 씀. z: 화염구(범위 55)에 견준 크기. f.soot: 포탄이라 검은 연기가 짙고 불이 빨리 꺼짐

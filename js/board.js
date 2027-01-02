@@ -52,6 +52,8 @@ const laneCount=(side,l,skip=[])=>S.p[side].roster.reduce((n,o)=>n+(o.lane===l&&
 // 유닛 u를 길 l에 새로 배치할 수 없으면 그 까닭, 배치할 수 있으면 ''. 이미 그 길에 있으면 언제나 됨. 마차는 탄 유닛과 함께 셈. 사기 전이면 u는 {kind,lane:null}
 function laneNo(side,u,l){
  if(u.lane===l||UNITS[u.kind].sacred)return'';
+ if(u.debt)return debtNo();
+ if(UNITS[u.kind].wake)return`${josa(nameOf(u.kind,side),'은','는')} 배치할 수 없습니다. 대기 칸에서 자다가, 한 턴에 주문으로 마나 ${UNITS[u.kind].wake.mana}을 쓰면 마지막 주문을 쓴 곳에 떨어집니다.`;
  const P=S.p[side],team=[u,...(UNITS[u.kind].cargo&&u.id?ridersOf(P,u):[])];
  if(tierOf(u.kind,side)===3&&P.roster.filter(o=>o!==u&&o.kind===u.kind&&o.lane===l).length>=LANE_CAP.ace)return`3티어 유닛은 한 길에 종류마다 ${LANE_CAP.ace}기만 배치할 수 있습니다. ${NAMES[l]}에 이미 ${josa(nameOf(u.kind,side),'이','가')} 있습니다.`;
  return laneCount(side,l,team)+team.reduce((n,o)=>n+headsOf(o.kind),0)>LANE_CAP.units?`${josa(NAMES[l],'이','가')} 가득 찼습니다. 한 길에 ${LANE_CAP.units}기까지 배치할 수 있습니다.`:'';

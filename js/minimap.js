@@ -21,6 +21,7 @@ function drawMini(){
  mf.globalCompositeOperation='destination-out';mf.fillStyle='#000';
  for(const e of mine){mf.beginPath();mf.arc(e.x,e.y,e.v,0,7);mf.fill()}
  mg.drawImage(miniFog,0,0,MAP,MAP);
+ for(const f of S.drops){mg.beginPath();mg.arc(f.x,f.y,dreamWake().r,0,7);mg.fillStyle='#0b0f22aa';mg.fill();mg.lineWidth=12*MK;mg.strokeStyle=f.side?'#ff6b6b':'#ffe9a0';mg.stroke()} // 꿈꾸는 별이 떨어질 자리는 안개 속이어도 보임
  dot(MARKET_AT,26,'#f97316'); // 숲속 교역소 (안개와 무관하게 표시)
  {const po=S.posts[0].known[0];
   if(po!==null){mg.beginPath();mg.moveTo(EDGE,EDGE);mg.lineTo(MARKET_AT.x,MARKET_AT.y);mg.lineTo(HALF,HALF);mg.lineTo(OUTPOST.x,OUTPOST.y);mg.strokeStyle=S.turret.wait>0?'#ffe08a':COL[po];mg.lineWidth=14*MK;mg.stroke()}

@@ -39,7 +39,7 @@ function gnawStep(dt){
 // 유닛이 노릴 중립 몬스터: 우리 쪽 비늘갉이 → 상대 쪽 비늘갉이(우리 둥지가 비었고 공터에 적이 없을 때) → 깨어난 드래곤. 이미 싸우던 것이 있으면 그것부터
 // 공터에서 기다리는 유닛(u.post)은 멀리 있어도 찾아가고, 그 밖의 유닛은 가까운 것만. 없으면 null
 function wildFor(u,far){
- if(u.phantom||UNITS[u.kind].volley)return null; // 공성탑은 구조물만 공격
+ if(u.phantom||UNITS[u.kind].volley||UNITS[u.kind].razer)return null; // 공성탑은 구조물만 공격
  const gap=o=>dist(u,o)-o.r-u.r,near=Math.max(AGGRO,Math.min(far,GAP_MAX)),own=S.dens[u.side].beast,foe=S.dens[1-u.side].beast,D=woken(),live=o=>o&&o.hp>0,close=o=>gap(o)<=near;
  const old=u.quarry;u.quarry=null;
  const calm=()=>!S.units.some(o=>o.side!==u.side&&o.hp>0&&o.lane===LOW.lane&&!(o.veil>0)&&inRing(o));
@@ -52,7 +52,7 @@ function fetchStep(){
  for(const side of[0,1])for(const o of items){
   if(lowDeep(side,o)>=LOW_MID+LOW.gate)continue; // 상대 관문 너머에 떨어진 보상은 줍지 못함
   let who=null,best=1e9;
-  for(const u of S.units){if(u.side!==side||u.lane!==LOW.lane||u.hp<=0||u.fetch||u.phantom||u.chest||u.stand||u.retreat||stopped(u)||UNITS[u.kind].star||UNITS[u.kind].dart||UNITS[u.kind].span||UNITS[u.kind].sacred||UNITS[u.kind].anchor||UNITS[u.kind].jest||u.at&&!u.at.neutral)continue;
+  for(const u of S.units){if(u.side!==side||u.lane!==LOW.lane||u.hp<=0||u.fetch||u.phantom||u.chest||u.stand||u.retreat||stopped(u)||UNITS[u.kind].star||UNITS[u.kind].dart||UNITS[u.kind].hawk||UNITS[u.kind].span||UNITS[u.kind].sacred||UNITS[u.kind].anchor||UNITS[u.kind].jest||u.at&&!u.at.neutral)continue;
    const d=u.grabAt===o?-1:dist(u,o);if(d<best&&(u.grabAt===o||d<=(u.post?RING.r*2:CHEST_SIGHT))){best=d;who=u}}
   if(who)who.fetch=o}
 }

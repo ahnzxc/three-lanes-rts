@@ -71,6 +71,25 @@ button.on{border-color:#f2c14e}
 .goals li{display:flex;justify-content:space-between;gap:8px;padding:2px 0}
 .goals b{color:#f2c14e;white-space:nowrap}
 .goals li.ok,.goals li.ok b{color:#8df09a}
+/* 한 줄로 보이는 퀘스트와 묶음 (ui.js의 questHead). 접으면 이름이 길어도 한 줄 */
+.qrow .qhead svg{flex:0 0 18px;width:18px;height:18px}
+.qrow .qhead{gap:5px}
+.qrow .qhead>span{flex:1;min-width:0}
+.qrow .qhead b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qrow.open>.qhead b{white-space:normal}
+.qrow .qhead em{flex:none;font-style:normal;font-weight:700;color:#f2c14e}
+.qrow.done>.qhead em{color:#8df09a}
+.qbar{height:3px;margin-top:3px;border-radius:2px;background:#2b323e;overflow:hidden}
+.qbar i{display:block;height:100%;background:#f2c14e}
+.qrow.done>.qbar i{background:#4fdc6a}
+.qtail{display:block;margin-top:3px}
+.qpack>.qhead,.qrow>.qhead:has(>small){flex-wrap:wrap;row-gap:0}
+.qrow>.qhead>small{flex:1 0 100%;font-size:.85em}
+.qpack>.qrow{margin-top:5px;background:#1d232de6}
+.qpin{display:inline-block;width:7px;height:7px;margin-right:4px;border-radius:50%;background:#4da3ff}
+.qnew{flex:none;padding:0 5px;border-radius:7px;background:#e5534b;color:#fff;font-style:normal;font-weight:700;white-space:nowrap}
+#quests .qall{position:sticky;bottom:0;padding:3px 0;border-color:#3a4352;background:#14181f;font-size:inherit;color:#aab4c3}
+#quests .qall:hover{color:#fff}
 .quest .goals{margin-top:4px;border-top:1px solid #2b323e}
 .quest .prize{color:#8df09a}
 .quest .need{color:#ff9d9d}
@@ -195,6 +214,7 @@ button.down .tip,.tier .down .tip,#tray .down .tip{bottom:auto;top:calc(100% + 6
 #tray .left{position:absolute;right:3px;bottom:1px;font-size:12px;font-weight:700;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000}
 #tray .left.none{color:#ff7b7b}
 #tray svg.azure{position:absolute;left:1px;bottom:1px;width:13px;height:13px;margin:0;filter:drop-shadow(0 0 2px #000)}
+#tray button.dreamer{display:flex;align-items:center;gap:2px;width:92px;padding:4px 3px} #tray button.dreamer svg{flex:0 0 26px;width:26px;margin:0} #tray .dream{flex:1;min-width:0;font-size:12px;font-weight:700;line-height:1.15;color:#a9c9ff} #tray .dream small{display:block;font-size:9px;font-weight:600;color:#cfd8ea;white-space:nowrap} #tray .dream i{display:block;height:4px;margin-top:2px;border-radius:2px;background:#0b0f22;overflow:hidden} #tray .dream i b{display:block;height:100%;background:#8fb4ff} #tray .dream.full{color:#ffe08a} #tray .dream.full i b{background:#ffe08a}
 #tray .mp.over{color:#ff9d5c}
 #tray .mp.fuse{color:#8df09a}
 /* 세력의 고유 자원(신앙심, 마나, 금기 죄악): 대기 칸 바로 위 */ #pool{display:flex;flex-direction:column;gap:4px;margin-top:6px;padding:3px 12px 3px 8px;border:2px solid #3d7ee0;border-radius:10px;background:linear-gradient(90deg,#1c3a6e,#1d222b)}
@@ -227,6 +247,14 @@ button.down .tip,.tier .down .tip,#tray .down .tip{bottom:auto;top:calc(100% + 6
 #ruins b{color:#ffe08a}
 #ruins [aria-disabled=true]{background:#3a3f49;color:#c3cad6}
 #plan [data-undo]{background:#2b323e;color:#ffd0c8}
+/* 전설 유닛의 등장 알림 (ui.js의 legendUi) */
+#legends{position:absolute;left:50%;top:36px;z-index:1;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:none}
+#legends>div{display:flex;align-items:center;gap:10px;padding:4px 16px 5px 10px;border:2px solid #f2c14e;border-radius:10px;background:#1b1a12f2;color:#ffe9b0;font-size:12px;line-height:1.25;white-space:nowrap;animation:cast .35s both}
+#legends>.foe{border-color:#ff6b6b;background:#3a1216f2;color:#ffd0c8}
+#legends>.out{border-color:#8a94a6;background:#1d222cf2;color:#c3ccd8}
+#legends>.out svg{opacity:.55}
+#legends svg{flex:0 0 32px;width:32px;height:32px}
+#legends b{display:block;font-size:1.5em;line-height:1.2;color:#fff}
 #foeBox{position:absolute;right:6px;bottom:6px;z-index:1;width:190px;display:flex;flex-direction:column-reverse;align-items:flex-end;gap:5px;font-size:12px;pointer-events:none}
 #foeBtn{padding:4px 10px;border-color:#a8474a;background:#14181fe6;font-size:inherit;font-weight:700;pointer-events:auto}
 #foeBtn.on{border-color:#ff6b6b}
@@ -247,7 +275,7 @@ button.down .tip,.tier .down .tip,#tray .down .tip{bottom:auto;top:calc(100% + 6
 #casts b{display:block;font-size:1.25em;line-height:1.25;color:#fff}
 #casts small{color:#f2c14e;font-size:inherit}
 @keyframes cast{from{opacity:0;transform:translateX(30px)}}
-@media (prefers-reduced-motion:reduce){#omen.show,#casts>div{animation:none}}
+@media (prefers-reduced-motion:reduce){#omen.show,#casts>div,#legends>div{animation:none}}
 /* 용의 보물: 상자를 나르는 동안 위쪽에 뜨는 카드 3장. 고르면 한 줄로 접힘 (troveui.js) */
 #trove{position:absolute;z-index:2;left:4px;right:4px;top:4px;padding:6px;border:2px solid #f2c14e;border-radius:12px;background:#14181fee;font-size:11px;line-height:1.35;text-align:center;word-break:keep-all}
 #trove[hidden]{display:none}
@@ -642,6 +670,9 @@ button.down .tip,.tier .down .tip,#tray .down .tip{bottom:auto;top:calc(100% + 6
  .questing #quests{top:80px;max-height:calc(100% - 190px)}
  #chat{top:auto;bottom:310px;width:280px}
  #warn{left:50%;right:auto;top:76px;transform:translateX(-50%);font-size:14px}
+ #legends{top:112px}
+ #legends>div{font-size:14px}
+ #legends svg{flex-basis:40px;width:40px;height:40px}
  #foeBox{right:10px;top:10px;bottom:auto;width:240px;flex-direction:column;font-size:13px}
  #foeBook{max-height:max(120px,calc(100vh - 560px))}
  #casts>div:nth-last-child(n){display:flex;width:100%;padding:5px 9px}
@@ -723,3 +754,36 @@ button.down .tip,.tier .down .tip,#tray .down .tip{bottom:auto;top:calc(100% + 6
 }
 /* 휴대폰: 라운드 중에도 종류 버튼 3개가 모두 보이므로 글자가 넘치지 않게 간격을 줄임 */
 @media (max-width:480px){.cats{gap:4px}.cats button{padding-inline:3px;gap:3px}.cats button small{font-size:11px}}
+/* 장인 아이템 (gearui.js): 대기 칸의 버튼, 단계 표시, 장비 목록 */
+#tray .lv{position:absolute;left:2px;top:1px;min-width:13px;border-radius:4px;background:#f2c14e;color:#14181f;font-size:11px;font-weight:800;line-height:13px;text-align:center}
+#tray .gtools{display:inline-flex;flex-wrap:wrap;gap:4px;align-self:center}
+#tray .gtools button{width:auto;padding:5px 8px;border-color:#8a6a24;background:#2c2618;color:#ffe08a;font-size:12px;font-weight:700;line-height:1.3;white-space:nowrap}
+#tray .gtools button.on{background:#7a5f26;color:#fff}
+#tray .gtools button[aria-disabled=true]{opacity:.45}
+#gears{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:7;max-height:44vh;display:flex;flex-direction:column;border:2px solid #f2c14e;border-radius:10px;background:#0d1016f5;font-size:12px;line-height:1.35;word-break:keep-all}
+#gears[hidden]{display:none}
+#gears .ghead{display:flex;align-items:center;gap:8px;padding:6px 8px;border-bottom:1px solid #2b323e}
+#gears .ghead b{font-size:15px;color:#fff;white-space:nowrap}
+#gears .ghead small{flex:1;color:#f2c14e;font-size:11px}
+#gears .ghead button{padding:2px 8px;border:0}
+#gears .glist{flex:1;min-height:0;overflow-y:auto;padding:4px 8px;touch-action:pan-x pan-y}
+#gears .glist p{margin:8px 0;color:#aab4c3}
+#gears .grow{display:grid;grid-template-columns:44px minmax(0,1fr) 84px 84px;align-items:center;gap:6px;padding:4px 0}
+#gears .grow+.grow{border-top:1px solid #222a36}
+#gears .gface{width:44px;height:46px;padding:0;border:1px solid #4da3ff;border-radius:7px;overflow:hidden;background:radial-gradient(circle at 50% 35%,#5a7fb5,#1b2a44)}
+#gears .gface img{display:block;width:100%;height:100%;object-fit:cover}
+#gears .gname b{display:block;color:#fff;font-size:13px}
+#gears .gname small{color:#aab4c3}
+#gears .gslot{display:flex;align-items:center;gap:3px;height:38px;padding:0 4px;border:1px solid #6b5626;border-radius:6px;background:#241f14;color:#ffe08a;font-size:11px;line-height:1.15}
+#gears .gslot svg{flex:0 0 24px;width:24px;height:24px}
+#gears .gslot small{min-width:0;font-size:11px}
+#gears .gslot.l2{border-color:#8fd0ff;color:#cfe8ff}
+#gears .gslot.l3{border-color:#ff8a3a;color:#ffc9a3}
+#gears .gslot.empty{justify-content:center;border-style:dashed;border-color:#3f4b61;background:none;color:#7f8a9c}
+#gears .gfoot{padding:5px 8px;border-top:1px solid #2b323e;color:#aab4c3;font-size:11px}
+@media (min-width:900px) and (min-height:500px){
+ #gears{position:absolute;left:0;right:auto;bottom:calc(100% + 6px);width:340px;max-height:min(420px,calc(100vh - 200px))}
+ #panel.high #gears{bottom:auto;top:calc(100% + 6px)}
+ .gearing #msg{left:346px;max-width:calc(100% - 346px)}
+ .gearing.viewing #msg{max-width:calc(100% - 620px)}
+}

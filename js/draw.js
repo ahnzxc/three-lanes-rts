@@ -219,7 +219,7 @@ function drawToss({t,since,go},now){
 function drawLaser(t,now){
  let u=t.aim;if(!u.kind){let best=40;for(const o of S.units)if(o.side!==t.side&&dist(o,t.aim)<best){best=dist(o,t.aim);u=o}} // PvP 참가자는 겨눈 곳의 좌표만 받으므로 그곳의 유닛을 찾음
  setFxPx(t);const size=buildingSize(t.kind),{max}=gunOf(t).laser,k=(laserRate(t)-1)/(max-1),d=dist(t,u)||1,x=(u.x-t.x)/d,y=(u.y-t.y)/d,h=17*unitSize()/UNIT_SCALE*(WIDE?1:.8)+(u.kind&&airUnit(u)?AIR_H*50*unitSize():0);
- const a=scr(t.x+x*24*size,t.y+y*24*size,2.2*size),b=up(u.x,u.y,h),beat=1+.13*Math.sin(now*2.3),w=(1+k*1.1)*beat;g.save();g.lineCap='round';
+ const bent=S.rifts.find(z=>z.side!==t.side&&z.t>0&&z.left>0&&riftGuards(z,u)),a=scr(t.x+x*24*size,t.y+y*24*size,2.2*size),b=bent?riftEye(bent.x,bent.y):up(u.x,u.y,h),beat=1+.13*Math.sin(now*2.3),w=(1+k*1.1)*beat;g.save();g.lineCap='round';
  for(const[r,col,al]of[[9,'#ff3d1a',.28],[5,'#ff6a2a',.75],[2,'#fff0c8',1]]){fade(al);g.strokeStyle=col;g.lineWidth=Math.max(r>8?3:r>4?1.8:.9,r*w*fxPx);g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke()}
  fade(1);for(let i=0;i<4;i++){const q=(now*.09+i/4)%1;glow({x:a.x+(b.x-a.x)*q,y:a.y+(b.y-a.y)*q},(6+4*k)*beat,'255,225,150',.8)} // 광선을 따라 흐르는 빛
  glow(a,(15+7*k)*beat,'255,120,50',.85);glow(b,(14+11*k)*beat,'255,130,50',.8);dot(b,2.4*w,'#fff6dc');g.restore();
@@ -369,6 +369,8 @@ function draw(){
   for(let a=0;a<3;a++){g.beginPath();for(let k=0;k<=12;k++){const w=a*2.09+k*.22-now*.25,d=56*(1-k/14),p=scr(q.x+Math.cos(w)*d,q.y+Math.sin(w)*d,.15);k?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y)}g.stroke()}}
  // 무효화 영역: 상대의 것은 내 주문이 막히므로 안개 속이어도 보이고, 테두리가 붉음
  for(const z of S.nulls){ring(z.x,z.y,z.r,z.side?'#ff8a8a':SPELLS.nullify.line,'#8fa3c840');for(let i=0;i<3;i++)ring(z.x,z.y,z.r*(1-(now*.02+i/3)%1),'#e4ecff66')}
+ drawRiftGround(vis);modelRifts(vis); // 뫼비우스 궤도기구의 입구와 출구 (mobiusfx.js)
+ drawWalkobsGround(vis); // 오르트고래의 얼음비가 내리는 자리
  // 성역
  for(const z of S.sanctums)if(!z.side||vis(z)){ring(z.x,z.y,z.r,SPELLS.sanctum.line,'#ffe08a30');ring(z.x,z.y,z.r*(.55+.1*Math.sin(now*.2)),'#fff3b088');drawSanctum(z,now)}
  // 타천사의 지옥불 (불꽃은 아래에서 모델 위에 그림)
@@ -402,17 +404,20 @@ function draw(){
   if(!side&&!(S.phase=='round'&&S.round<3&&S.turn>=10))for(const u of P.roster){if(u.lane===null||wagonOf(P,u)||soleOut(side,u.kind))continue;
    const solid=S.phase=='prep';let k=ghosts.get(u);if(!k)ghosts.set(u,k=[{},{}]);
    const e=S.p[1-side].base;if(solid)tag(u,side);
-   packSpots(u.kind,u.x,u.y).forEach((q,i)=>{const m=model(i?k[+solid][i]||(k[+solid][i]={}):k[+solid],()=>make(u.kind,side,!solid&&'wait'),q.x,q.y);sizeUnit(m,u.kind,side,u);faceTo(m,q.x,q.y,q.x+e.x-u.x,q.y+e.y-u.y)});
+   packSpots(u.kind,u.x,u.y).forEach((q,i)=>{const m=model(i?k[+solid][i]||(k[+solid][i]={}):k[+solid],()=>make(u.kind,side,!solid&&'wait'),q.x,q.y);sizeUnit(m,u.kind,side,u);if(u.kind=='walkobs')poseObs({carry:pickPlanet(0,u.planet)},m,null,null,null,paused?0:now,0);if(u.kind=='mobius')poseMobius(u,m,paused?0:now);if(u.debt)m.traverse(o=>{if(o.material===waitMat)o.material=debtMat;else if(o.material===waitInk)o.visible=false});else if(u.owed)m.traverse(o=>{if(o.material===debtMat)o.material=waitMat;else if(o.material===waitInk)o.visible=true});u.owed=!!u.debt;faceTo(m,q.x,q.y,q.x+e.x-u.x,q.y+e.y-u.y)});
    if(!(drag&&drag.moved&&(drag.item===u||drag.team&&team.includes(u))))drawTrio(u,u.lane,u,'trio'+u.id+'-')}
   // 준비 시간에 복구할 수 있는, 부서진 내 건물의 납작해진 잔해
   if(!side&&S.phase=='prep')for(const o of P.ruins){const m=model('ruin'+o.id,()=>make(o.kind,0,true),o.x,o.y),k=buildingSize(o.kind);m.scale.set(k,k*.35,k);ring(o.x,o.y,26,'#ffb36b','#ff9a4a33')}
   for(const t of P.towers){
    // 샀지만 아직 놓지 않은 건물: 흐릿한 모형. 끄는 동안에는 끄는 모형만 보임
    if(!side&&t.ghost&&!(drag&&drag.moved&&drag.item===t)){const m=model('plan'+t.id,()=>make(t.kind,0,true),t.x,t.y),on=!!sel&&sel.item===t||planned()===t;m.scale.setScalar(buildingSize(t.kind));if(t.dir)faceWall(m,t.dir,spotLane(t.kind,t));if(m.userData.head)faceTo(m.userData.head,t.x,t.y,S.p[1].base.x,S.p[1].base.y);
-    ring(t.x,t.y,on?34:28,on?'#ffe08a':'#ffffff',on?'#ffe08a44':'#4da3ff44')}
+    if(t.perch)drawPerch(t,paused?0:now);ring(t.x,t.y,on?34:28,on?'#ffe08a':'#ffffff',on?'#ffe08a44':'#4da3ff44')}
    if(t.lane===null||side&&!vis(t)&&!t.converted&&!t.convert)continue;const m=model(t.converted?'cv'+t.side+'_'+t.id:t.envoy?'envoy'+t.id:t,()=>make(shapeOf(t),side),t.x,t.y),a=t.aim&&t.aim.hp>0?t.aim:S.p[1-side].base;
    m.scale.setScalar(buildingSize(t.kind));if(t.dir)faceWall(m,t.dir,t.lane);
    if(m.userData.head)faceTo(m.userData.head,t.x,t.y,a.x,a.y);
+   if(t.kind=='hwacha')poseHwacha(t,m,a,paused?0:now);
+   if(t.kind=='mercamp')drawGuest(t,paused?0:now);
+   if(t.perch)drawPerch(t,paused?0:now); // 매 홰 (perchfx.js)
    if(m.userData.fig)drawStatue(t,m,now,vis);
    if(m.userData.pot)drawPour(t,m,paused?0:now);
    if(m.userData.moonMat)poseMoon(m,t.build?0:(t.charge??ENERGY.max),t.full||0,paused?0:now);
@@ -424,7 +429,7 @@ function draw(){
    if(t.build)drawBuild(t,m);
    if(t.shift)ring(t.x,t.y,t.r+14+2*Math.sin(now*.3),'#8df0e6','#8df0e633'); // 변화의 천왕성이 강화한 행성
    if(t.chill>0)ring(t.x,t.y,t.r+8,'#8fe3ff','#8fe3ff66');
-   bars.push([t,((PLANETS.includes(t.kind)?3.2:BUILDINGS[t.kind].knell?3.5:BUILDINGS[t.kind].avenge?3:2.3)+liftH)*buildingSize(t.kind),30*(WIDE?.7:1)])}
+   bars.push([t,((PLANETS.includes(t.kind)?3.2:BUILDINGS[t.kind].knell?3.5:BUILDINGS[t.kind].avenge?3:BUILDINGS[t.kind].rocket?2.8:2.3)+liftH)*buildingSize(t.kind),30*(WIDE?.7:1)])}
  }
  for(const u of S.units){
   if(u.side&&!vis(u))continue;
@@ -483,8 +488,17 @@ function draw(){
   else arm.rotation.x=fight?.1+blow*1.5:.2;
   if(fight&&UNITS[u.kind].range<50&&!u.phantom&&!paused&&!stopped(u)&&!(u.whirl>0)&&!(u.breath>0))heave(u,m,arm,blow); // 근접 공격의 몸놀림 (impact.js)
   if(u.kind=='hecate')poseWitch(m,u,paused?0:now);
+  if(u.kind==DREAM)poseDream(u,m,now);
   if(u.kind=='jester')poseJester(u,m,arm,body,l,r,paused?0:now);
   if(u.kind=='crusher')poseSlam(u,m,arm,body);
+  if(u.kind=='rightarm')poseGiant(u,m,arm,body,walk,blow,fight);
+  if(u.kind=='hawk')poseHawk(u,m,body,paused||stopped(u)?0:now,blow);
+  if(u.kind=='netter')poseNetter(u,m,arm,body,paused?0:now);
+  if(u.kind=='walkobs')poseObs(u,m,l,r,body,paused?0:now,walk);
+  if(u.kind=='mobius')poseMobius(u,m,paused?0:now,still,blow);
+  if(u.kind=='oortwhale')poseWhale(u,m,arm,body,l,r,paused?0:now,blow);
+  mercBand(u,m);
+  if(u.kind==STUDENT)poseStudent(u,m,body,l,r,walk);
   if(u.kind=='heavyinf'||u.kind=='knight')poseSkill(u,m,arm,body); // 방패 밀기와 돌파 (skillfx.js)
   if(u.kind=='wyrm')poseDragon(m,paused||stopped(u)?0:now,{walk,blow,rage:infernoRage(u),energy:energyOf(u)/ENERGY.max,fight});
   if(u.kind=='bahamut'){poseDragon(m,paused||stopped(u)?0:now,{walk,blow,rage:u.light>0?.9:0,energy:energyOf(u)/ENERGY.max,fight});if(scaleSeen(u)>=UNITS.bahamut.scales.near)ring(u.x,u.y,u.r+13+1.5*Math.sin(now*.2),'#ffd76aaa','#fffdf222');if(u.light>0)drawRadiance(u,now)}
@@ -492,6 +506,7 @@ function draw(){
   if(u.kind=='gnawer')whelpPose(u,m,now,UNITS.gnawer.cd,walk?1:0,fight);
   flinch(u,m);
   if(u.breath>0&&!stopped(u))drawBreath(u,now); // flamefx.js
+  {const r=u.phantom?0:gearOf(u,'aura');if(r)ring(u.x,u.y,r+1.5*Math.sin(now*.15),'#ff7a2e77','#ff5a1e14')} // 흑요석 검: 둘레의 적이 화상에 걸리는 범위
   if(u.kind=='mastersmith'&&ringOn(u)){
    const targetR=ringRadius(u);
    u._ringDrawR=u._ringDrawR===undefined?targetR:u._ringDrawR+(targetR-u._ringDrawR)*.18;
@@ -522,6 +537,8 @@ function draw(){
  // 비늘갉이와 둥지, 바닥의 용의 알
  S.dens.forEach((q,i)=>{const b=q.beast,on=!!b&&vis(b);nests3d[i].scale.setScalar(gnawerSize());nests3d[i].userData.prey.visible=on;if(!on)return;
   const m=model(b,makeGnawer,b.x,b.y),fight=b.cd>-.5&&!b.move&&b.blows>0;m.scale.setScalar(gnawerSize());faceTo(m,b.x,b.y,b.face.x,b.face.y);gnawPose(b,m,now,b.every,b.move?1:0,fight,dist(b,b.den)<2?1:0);flinch(b,m);if(b.flame>0)ring(b.x,b.y,b.r+6,'#ff9d2e','#ff7a2e44');if(b.hp<b.max||fight)bars.push([b,2*gnawerSize(),26*(WIDE?.7:1)])});
+ drawHurls(paused?0:now,vis);drawHurry(paused?0:now,vis); // rightarmfx.js, timestudentfx.js
+ drawDrops(now,vis);drawDreamAim(now); // dreamstarfx.js
  drawHorrors(paused?0:now,vis,bars);drawOfferings(vis);drawImages(paused?0:now,vis); // infernalfx.js, jesterfx.js
  for(const o of S.eggs)if(vis(o)){ring(o.x,o.y,13,'#f2e6c0','#f2e6c044');model(o,makeGnawEgg,o.x,o.y).scale.setScalar(WIDE?.5:.9)}
  for(const f of S.flights)if(!f.side||vis(f))flightModel(f,paused?0:now);
@@ -554,6 +571,7 @@ function draw(){
   if(!unit&&(BUILDINGS[drag.type].nova||BUILDINGS[drag.type].pool||BUILDINGS[drag.type].laser)){const hot=!BUILDINGS[drag.type].nova;ring(at.x,at.y,rangeOf({kind:drag.type,lane:l}),hot?'#ffb03a':'#8fe3ff',hot?'#ff7a2e22':'#8fe3ff33')}
   if(!unit&&BUILDINGS[drag.type].bomb&&rangeOf({kind:drag.type,lane:l})>0)ring(at.x,at.y,rangeOf({kind:drag.type,lane:l}),'#ffb03a','#ff7a2e18');
   if(!unit&&BUILDINGS[drag.type].mortar){const m=BUILDINGS[drag.type].mortar;ring(at.x,at.y,m.max+reachMore({lane:l}),'#ffb03a','#ff7a2e18');ring(at.x,at.y,m.min+reachMore({lane:l}),'#ff5a4a','#ff444422')}
+  if(!unit&&BUILDINGS[drag.type].rocket)ring(at.x,at.y,rangeOf({kind:drag.type,lane:l}),'#ffb03a','#ff7a2e18');
   if(!unit&&BUILDINGS[drag.type].cloud)for(const q of POSTS)ring(q.x,q.y,BUILDINGS[drag.type].cloud.zone,'#9aa7b8','#3a404c22');
   if(!unit&&(BUILDINGS[drag.type].study||BUILDINGS[drag.type].warp))ring(at.x,at.y,rangeOf({kind:drag.type,lane:l}),BUILDINGS[drag.type].study?'#9fe8d8':'#b48cff',BUILDINGS[drag.type].study?'#9fe8d822':'#b48cff22');
   if(!unit&&BUILDINGS[drag.type].gate)ring(at.x,at.y,rangeOf({kind:drag.type,lane:l}),'#ffe08a','#fff3b026');
@@ -587,6 +605,7 @@ function draw(){
  if(viewed&&viewOk(viewed)&&!(sel&&sel.item===viewed)){ring(viewed.x,viewed.y,(viewed.dir?WALL_W*laneK(viewed.lane??1):viewed.r||11)+6,viewed.side?'#ff9d96':'#ffffff',viewed.side?'#ff6b6b33':'#ffffff33');if(viewed.kind=='mastersmith'&&!waiting(viewed))ring(viewed.x,viewed.y,ringRadius(viewed),ringOn(viewed)?'#ff9d2e':'#9aa7b8','#ff7a2e18');if(viewed.kind=='silentmonk'&&!waiting(viewed))ring(viewed.x,viewed.y,UNITS.silentmonk.hushDeath.r,'#c9b8ea','#7c6b9a22');if(viewed.kind=='dirgepriest'&&!waiting(viewed))ring(viewed.x,viewed.y,UNITS.dirgepriest.dirge.r,'#c9b0ff','#7a5fd022');if(viewed.kind=='sixwing'&&!waiting(viewed))ring(viewed.x,viewed.y,UNITS.sixwing.sixWings.r,'#ff9d2e','#ff7a2e22');if(viewed.kind=='gatekeeper'&&!waiting(viewed))ring(viewed.x,viewed.y,UNITS.gatekeeper.garden.r,'#d4ffe0','#b8ffd022')} // 정보를 보고 있는 유닛 (inspect.js)
  // 배교자: 에너지를 주는 범위. 끄는 동안에는 놓을 곳을 중심으로. 일어난 배교자에게는 효과가 없음
  {const c=UNITS.apostate.sin.r,o=at&&drag.type=='apostate'?at:!(drag&&drag.moved)&&(holding&&holding.item&&holding.item.kind=='apostate'&&holding.item.lane!==null?holding.item:viewed&&viewOk(viewed)&&viewed.kind=='apostate'&&!viewed.turned?viewed:null);if(o)ring(o.x,o.y,c,'#ff6b78','#ff2a3a18')}
+ {const k='rightarm',o=at&&drag.type==k?at:!(drag&&drag.moved)&&(holding&&holding.item&&holding.item.kind==k&&holding.item.lane!==null?holding.item:viewed&&viewOk(viewed)&&viewed.kind==k?viewed:null);if(o)drawHurlRange(o)} // 왕의 오른팔: 던질 수 있는 거리
  if(lasso&&lasso.moved){const{a,b}=lasso;g.fillStyle='#4fdc6a22';g.strokeStyle='#8dffa0';g.lineWidth=2;g.fillRect(a.x,a.y,b.x-a.x,b.y-a.y);g.strokeRect(a.x,a.y,b.x-a.x,b.y-a.y)}
  // 겨눈 주문의 범위가 마우스를 따라다님
  if(aim&&mouse&&!(aim.units&&aimed().length)){const s=SPELLS[aim.k]||TACTICS[aim.k]||MIRACLES[aim.k],p=pos(mouse),fence=aim.k=='firewall'?firewallSpot(0,p.x,p.y):null,door=aim.k=='portal'||aim.k=='modgate'?portalAt(0,p.x,p.y):null,star=aim.k=='stargaze'?orbGoal(0,p.x,p.y):null,drop=aim.k=='m_drop'?dropSpot(0,p.x,p.y):null,no=aim.k=='stargaze'&&!star||typeof door=='string'||typeof fence=='string'||SPOT_SPELLS.includes(aim.k)&&typeof castSpot(0,aim.k,p.x,p.y)=='string'||aim.k=='encase'&&!encasePick(0,p.x,p.y)||aim.k=='isolate'&&!isoList(0,p.x,p.y).some(o=>!o.side||vis(o))||typeof drop=='string'||aim.k!='portal'&&aim.k!='modgate'&&aim.k!='decoy'&&aim.k!='mirrorworld'&&aim.k!='stargaze'&&aim.k!='m_drop'&&!!SPELLS[aim.k]&&nulled(0,p)||(aim.k=='decoy'||aim.k=='mirrorworld')&&decoyLane(p.x,p.y)===null||aim.k=='beast'&&beastLane(p.x,p.y)===null||s.sight&&!vis(p)||aim.k=='ascend'&&!canAscend(0,p.x,p.y)||s.graves&&gravesIn(p.x,p.y,s.r).length<s.graves||aim.k=='judgment'&&(S.p[0].faith<1||!judged(0,p.x,p.y).some(vis));if(star)Object.assign(p,{x:star.x,y:star.y});if(drop&&typeof drop=='object')Object.assign(p,{x:drop.x,y:drop.y});if(aim.k=='judgment')crossLine(crossAt(p.x,p.y),s.line,no?'#ff444488':s.fill);else ring(p.x,p.y,s.r,s.line,no?'#ff444488':s.fill);if(star||drop&&typeof drop=='object')ring(p.x,p.y,12,'#ffffff',s.fill); // 구체나 용병이 갈 곳은 길 가운데로 맞춰짐
@@ -626,7 +645,7 @@ function draw(){
  for(const f of S.flights)if(!f.side||vis(f))drawFlight(f,paused?0:now);
  for(const P of S.p)if(P.eye>0)drawEye(P.base,paused?0:now,P.eye);
  for(const f of S.tides){const q=point(f.lane,f.s);if(!f.side||vis(q))drawTide(f,paused?0:now)}
- drawAcademy(paused?0:now,vis);drawInfernal(paused?0:now,vis);drawSanctuary(paused?0:now,vis);drawCrusher(vis);drawJester(vis);drawBonds(paused?0:now);
+ drawAcademy(paused?0:now,vis);drawInfernal(paused?0:now,vis);drawSanctuary(paused?0:now,vis);drawCrusher(vis);drawDream(vis);drawJester(vis);drawNetter(paused?0:now,vis);drawWalkobs(paused?0:now,vis);drawMobius(paused?0:now,vis);drawBonds(paused?0:now);
  for(const u of nets)drawNetted(u);
  for(const u of brands)drawBrand(u,paused?0:now);
  for(const f of shots)drawNet(f);
@@ -644,19 +663,21 @@ function draw(){
  if(!locked())for(const u of S.p[0].roster)if(u.items&&u.items.length&&u.lane!==null&&!u.ride&&!soleOut(0,u.kind))drawGear(u);
  drawWagons();
  const gear=drag&&drag.gear?drag:sel&&ITEMS[sel.type]?sel:null;
- if(gear){const e=drag&&drag.gear?drag.moved&&drag.at&&{clientX:drag.cx,clientY:drag.cy}:mouse,q=e&&local(e),to=q&&gearAt(q);
-  for(const u of movable())ring(u.x,u.y,20,fitsGear(gear.type,u)?'#ffe08a99':'#ff444455');
-  if(to)ring(to.x,to.y,26,'#fff',fitsGear(gear.type,to)?'#ffd65a88':'#ff444488');
+ if(gear){const e=drag&&drag.gear?drag.moved&&drag.at&&{clientX:drag.cx,clientY:drag.cy}:mouse,q=e&&local(e),tower=!!ITEMS[gear.type].tower,to=q&&(tower?perchAt(q):gearAt(q));
+  if(tower)for(const t of perchSites())ring(t.x,t.y,28,perchNo(0,t)?'#aab4c3':'#5fe38a',perchNo(0,t)?'#aab4c322':'#5fe38a44');else for(const u of movable())gearRing(gear.type,u,now); // 매 홰: 달 수 있는 공격 건물은 초록
+  if(to)ring(to.x,to.y,tower?34:26,'#fff',gearNo(0,gear.type,to)?'#ff444488':'#ffd65a88');
   if(q&&drag&&drag.gear)gearIcon(gear.type,q.x,q.y,WIDE?40:30)}
  // 에너지: 체력 막대 바로 아래. 지휘관의 오라가 켜진 동안에는 오라의 남은 시간
  for(const u of powers){const p=scr(u.x,u.y,headOf(u)),w=26*(WIDE?.7:1)*mk,t=WIDE?7:4;
   g.fillStyle='#000a';g.fillRect(p.x-w/2,p.y+t+1,w,t-1);g.fillStyle=u.aura>0?'#ffe08a':'#5fd4ff';g.fillRect(p.x-w/2,p.y+t+1,w*(u.aura>0?u.aura/UNITS[u.kind].skill.aura.time:energyOf(u)/ENERGY.max),t-1)}
+ drawGearPing(now);
+ barsWalkobs(vis);
  // 드래곤의 에너지와 용의 비늘, 다시 나타날 때까지 남은 턴
  if(D&&vis(D)&&!D.asleep&&!wakeBare(D)){const p=scr(D.x,D.y,3.7),w=44*mk,t=WIDE?7:4;g.fillStyle='#000a';g.fillRect(p.x-w/2,p.y+t+1,w,t-1);g.fillStyle='#5fd4ff';g.fillRect(p.x-w/2,p.y+t+1,w*D.energy/ENERGY.max,t-1)}
  // 속죄의 종, 룬 장벽, 밀어당김의 달(및 달 흉내 수성), 천둥포, 지휘소, 수도 성채, 납 차폐탑의 에너지: 체력 막대 바로 아래
  for(const P of S.p)for(const t of P.towers)if((BUILDINGS[t.kind].knell||(BUILDINGS[t.kind].pulse||BUILDINGS[t.kind].shove||BUILDINGS[t.kind].bomb||BUILDINGS[t.kind].cloud||BUILDINGS[t.kind].command||BUILDINGS[t.kind].boil||BUILDINGS[t.kind].lead||BUILDINGS[t.kind].shrine||BUILDINGS[t.kind].warp||BUILDINGS[t.kind].gauge||t.as=='moon')&&!t.build)&&t.lane!==null&&(!t.side||vis(t))){const wall=!!BUILDINGS[t.kind].pulse,lunar=!!(BUILDINGS[t.kind].shove||t.as=='moon'),boom=!!(BUILDINGS[t.kind].bomb||BUILDINGS[t.kind].cloud),cmd=!!BUILDINGS[t.kind].command,boil=!!BUILDINGS[t.kind].boil,lead=!!BUILDINGS[t.kind].lead,shr=!!(BUILDINGS[t.kind].shrine||BUILDINGS[t.kind].gauge),wrp=!!BUILDINGS[t.kind].warp,ch=t.charge||0,full=ch>=ENERGY.max-1e-6,p=scr(t.x,t.y,(wall||boom||cmd||boil||lead||shr||wrp?2.3:lunar?3.2:3.5)*buildingSize(t.kind)),w=30*(WIDE?.7:1)*mk,n=WIDE?7:4;g.fillStyle='#000a';g.fillRect(p.x-w/2,p.y+n+1,w,n-1);g.fillStyle=wall?(!full?'#8f7fd8':'#e3d0ff'):lunar?'#9fc4ff':boom||boil?(!full?'#ffb03a':'#ffe08a'):cmd?(!full?'#5fd4ff':'#ffe08a'):lead?(full?'#e0f7ff':ch>=50?'#b8dcf5':'#8ea1ba'):shr?(full?'#fff3b0':'#f2c14e'):wrp?(full?'#5fe8dc':'#b48cff'):'#ffe08a';g.fillRect(p.x-w/2,p.y+n+1,w*ch/ENERGY.max,n-1);if(lead&&full){g.strokeStyle='#ff9d2e';g.lineWidth=1.5;g.strokeRect(p.x-w/2,p.y+n+1,w,n-1)}}
  // 천국의 문: 체력 막대 아래 금색 막대와 '7/20'(외곽이면 소수 첫째 자리까지). 상대에게도 시야 안이면 표시
- for(const P of S.p)for(const t of P.towers)if(BUILDINGS[t.kind].gate&&t.lane!==null&&!t.build&&(!t.side||vis(t))){const gn=BUILDINGS[t.kind].gate.need,st=Math.round((t.stock||0)*10)/10,p=scr(t.x,t.y,2.3*buildingSize(t.kind)),w=30*(WIDE?.7:1)*mk,n=WIDE?7:4;g.fillStyle='#000a';g.fillRect(p.x-w/2,p.y+n+1,w,n-1);g.fillStyle=st>=gn?'#fff3b0':'#f2c14e';g.fillRect(p.x-w/2,p.y+n+1,w*Math.min(1,st/gn),n-1);label(t,2.3*buildingSize(t.kind),`${st}/${gn}${!t.side&&remote(t)?' · 1명당 '+BUILDINGS.heavengate.gate.out+'명':''}`)}
+ for(const P of S.p)for(const t of P.towers)if(BUILDINGS[t.kind].gate&&t.lane!==null&&!t.build&&(!t.side||vis(t))){const gn=BUILDINGS[t.kind].gate.need,st=Math.round((t.stock||0)*10)/10,p=scr(t.x,t.y,2.3*buildingSize(t.kind)),w=30*(WIDE?.7:1)*mk,n=WIDE?7:4;g.fillStyle='#000a';g.fillRect(p.x-w/2,p.y+n+1,w,n-1);g.fillStyle=st>=gn?'#fff3b0':'#f2c14e';g.fillRect(p.x-w/2,p.y+n+1,w*Math.min(1,st/gn),n-1);label(t,2.3*buildingSize(t.kind),`${st}/${gn}${!t.side&&remote(t)?' · 1기당 '+BUILDINGS.heavengate.gate.out+'기':''}`)}
  // 납 차폐탑 차폐막 보유 유닛 표시
  // 잠, 기절, 불멸, 정화(에너지 봉인) 표시
  for(const u of marks){const p=scr(u.x,u.y,headOf(u)),[t,col]=u.encase>0?['결정','#bff0ff']:u.reborn===1?['상처 치유 중 '+(u.reviveT?secsLeft(u.reviveT):''),'#ff4a60']:u.bound>0?['깨어나기까지 '+secsLeft(u.bound),'#ffb08a']:u.sleep>0?['Zzz','#9fd0ff']:u.stun>0?['기절','#ffe08a']:u.net>0?['그물','#f5e6c0']:u.dread>0?['공포','#c9a0ff']:u.root>0?['속박','#8fe3ff']:u.miracle>0?['불멸','#ffe08a']:u.wither>0?['노쇠','#d9a8ff']:u.hush>0?['침묵','#cfd8ea']:u.silence>0?['봉인','#d9b8ff']:u.plague>0?['역병','#c5ea5a']:u.prey>0?['사냥감','#ffb35c']:u.retreat?['후퇴',TACTICS.retreat.line]:u.span>0?[secsLeft(u.span),'#ff9d7a']:['은신','#b8f0a8'];
@@ -670,6 +691,7 @@ function draw(){
  for(const q of S.graves)if(q.sin>0&&(!q.side||vis(q)))label(q,.5,secsLeft(q.sin),'#ff8a94');
  for(const u of S.units)if(u.turned&&u.hp>0&&(!u.side||vis(u))){setFxPx(u);glow(scr(u.x,u.y,headOf(u)*.58),9,'255,40,60',.5)}
  if(!locked())for(const l of[0,1,2]){const on=S.p[0].roster.filter(u=>u.lane===l&&!(drag&&drag.moved&&drag.item===u)),u=on.find(u=>u.kind=='apostate');if(u&&!on.some(u=>HEIRS.includes(u.kind)))label(u,headOf(u),'무덤을 쓸 유닛 없음','#ff9aa3')}
+ if(!locked())for(const u of S.p[0].roster)if(u.lane!==null&&!(drag&&drag.moved&&drag.item===u)){if(u.kind=='rightarm'&&!hurlTeam(0,u.lane))label(u,headOf(u),'던질 보병 없음','#ff9aa3');if(u.debt)label(u,headOf(u),'다음 턴 결석','#d9b8ff')}
  for(const u of S.units)if(u.rage>0&&(!u.side||vis(u)))label(u,headOf(u)*1.2,'공격 +'+u.rage);
  for(const u of S.units)if(u.duelCrit>0&&(!u.side||vis(u)))label(u,headOf(u)*1.15,'치명타 ×'+u.duelCrit);
  for(const u of S.units)if(u.taunted>0&&u.hp>0&&(!u.side||vis(u))){const p=scr(u.x,u.y,headOf(u)+.45);g.fillStyle='#ff5a5f';g.beginPath();g.arc(p.x,p.y,WIDE?4.5:3,0,7);g.fill()}
@@ -688,8 +710,8 @@ function draw(){
  if(D&&vis(D)&&D.asleep)label(D,2.6,'잠든 용 · 비늘갉이 '+D.felled.filter(Boolean).length+'/2');
  if(low)S.dens.forEach((q,i)=>{if(q.wait!==null)label(DENS[i],.3,'비늘갉이 '+q.wait+'턴 뒤')});
  if(S.nest!==null&&low)label(RING,.3,S.nest>0?'드래곤 '+S.nest+'턴 뒤':'맹약의 용이 쓰러지면 드래곤 등장');
- for(const P of S.p)for(const t of P.towers)if(t.numb>0&&t.lane!==null&&(!t.side||vis(t))&&(gunOf(t).atk||BUILDINGS[t.kind].bomb||BUILDINGS[t.kind].mortar||BUILDINGS[t.kind].cloud||BUILDINGS[t.kind].smite||BUILDINGS[t.kind].shove||t.as=='moon'))label(t,2.3*buildingSize(t.kind),'공격 불가');else if(t.numb>0&&t.lane!==null&&(!t.side||vis(t))&&!BUILDINGS[t.kind].wall)label(t,2.3*buildingSize(t.kind),'작동 불가');
- labelAcademy(label,vis);labelInfernal(label,vis);labelSanctuary(label,vis);
+ for(const P of S.p)for(const t of P.towers)if(t.numb>0&&t.lane!==null&&(!t.side||vis(t))&&(gunOf(t).atk||BUILDINGS[t.kind].bomb||BUILDINGS[t.kind].mortar||BUILDINGS[t.kind].rocket||BUILDINGS[t.kind].cloud||BUILDINGS[t.kind].smite||BUILDINGS[t.kind].shove||t.as=='moon'))label(t,2.3*buildingSize(t.kind),'공격 불가');else if(t.numb>0&&t.lane!==null&&(!t.side||vis(t))&&!BUILDINGS[t.kind].wall)label(t,2.3*buildingSize(t.kind),'작동 불가');
+ labelAcademy(label,vis);labelInfernal(label,vis);labelSanctuary(label,vis);labelNetter(label,vis);labelWalkobs(label,vis);labelMobius(label,vis);
  // 눈물의 성모상 쌓인 양 막대 & 심판하는 천사상 내리치는 금색 띠
  for(const P of S.p)for(const t of P.towers)if(t.lane!==null&&!t.build&&(!t.side||vis(t))){
   if(BUILDINGS[t.kind].weep){const need=BUILDINGS[t.kind].weep.need,w=30*(WIDE?.7:1)*mk,n=WIDE?7:4,p=scr(t.x,t.y,2.3*buildingSize(t.kind)),v=Math.min(1,(t.wept||0)/need);g.fillStyle='#000a';g.fillRect(p.x-w/2,p.y+n+1,w,n-1);g.fillStyle='#8fc8ff';g.fillRect(p.x-w/2,p.y+n+1,w*v,n-1)}
@@ -702,7 +724,7 @@ function draw(){
  for(const t of S.p[0].towers)if(t.ghost&&!(drag&&drag.moved&&drag.item===t))label(t,2.3*buildingSize(t.kind),'배치 전'+(remote(t)?' · '+outTextOf(0):''));
  // 외곽 효과를 받는 내 건물(준비 시간에만)과, 끌고 있는 대상 건물
  if(S.phase=='prep')for(const t of S.p[0].towers)if(t.lane!==null&&!BUILDINGS[t.kind].bank&&!BUILDINGS[t.kind].vault&&!BUILDINGS[t.kind].gate&&!doomOf(t)&&!(t.kind=='mercury'&&t.as)&&!(t.pupils>0&&BUILDINGS[t.kind].work)&&remote(t)&&!(drag&&drag.moved&&drag.item===t))label(t,2.3*buildingSize(t.kind),outTextOf(0));
- if(at&&(remoteAt(drag.type,0,at)||drag.type=='mercury'&&showOut(drag)&&dist(at,S.p[0].base)>=OUTSKIRT.r)&&spotLane(drag.type,at)!==null)label(at,2.3*buildingSize(drag.type),drag.type=='heavengate'?'1명당 '+BUILDINGS.heavengate.gate.out+'명':outTextOf(0));
+ if(at&&(remoteAt(drag.type,0,at)||drag.type=='mercury'&&showOut(drag)&&dist(at,S.p[0].base)>=OUTSKIRT.r)&&spotLane(drag.type,at)!==null)label(at,2.3*buildingSize(drag.type),drag.type=='heavengate'?'1기당 '+BUILDINGS.heavengate.gate.out+'기':outTextOf(0));
  for(const P of S.p)for(const t of P.towers)if(t.build&&t.lane!==null&&(!t.side||vis(t)))label(t,2.3*buildingSize(t.kind),t.build===2?'건설 대기 (라운드 시작)':(t.brace>0?'보강 건설 ':t.struck>0?'건설 멈춤 ':'건설 ')+Math.floor(100*t.hp/t.max)+'%');
  // 고대 감시탑(무적 포탑)과 숲속 교역소 라벨 (간단히)
  {const po=S.posts[0].known[0],busy=S.turret.wait>0&&po!==null;
@@ -720,13 +742,14 @@ function draw(){
  for(const t of S.p[0].towers)if(BUILDINGS[t.kind].vault&&t.lane!==null&&!t.build){const v=BUILDINGS[t.kind].vault,s=Math.round((t.stock||0)*10)/10;label(t,2.3*buildingSize(t.kind),(s>0?`중첩 ${s}/${v.max} · ${vaultPayOf(t)}G`:'중첩 0/'+v.max)+(t.order?' · 꺼내기 예약':remote(t)?' · 외곽':''))}
  for(const t of S.p[0].towers)if(t.kind=='mercury'&&t.lane!==null&&!t.build&&!doomOf(t)&&t.as)label(t,3.2*buildingSize(t.kind),'흉내: '+nameOf(t.as)+(remote(t)?' · 외곽':''));
  for(const P of S.p)for(const t of P.towers)if(doomOf(t)&&t.lane!==null&&!t.build&&(!t.side||vis(t)))label(t,3.2*buildingSize(t.kind),'중첩 '+(t.stock||0)+' · 피해 '+Math.round(stoneDmg(t))+(!t.side&&remote(t)?' · 외곽':'')); // 시련의 토성(및 토성 흉내 수성): 상대의 것도 보이면 표시
- for(const t of S.p[0].towers)if(t.pupils>0&&t.lane!==null)label(t,2.3*buildingSize(t.kind),BUILDINGS[t.kind].work?'장인'+(remote(t)?' · 외곽':''):'종자 '+t.pupils+'명');
+ for(const t of S.p[0].towers)if(t.pupils>0&&t.lane!==null)label(t,2.3*buildingSize(t.kind),BUILDINGS[t.kind].work?'장인'+(remote(t)?' · 외곽':''):'종자 '+t.pupils+'기');
  for(const P of S.p){const b=P.base,p=scr(b.x,b.y+62,.2);g.fillStyle='#000b';const s=WIDE?1.35:1;g.fillRect(p.x-21*s,p.y-8*s,42*s,16*s);text(Math.max(0,Math.ceil(b.hp)),p.x,p.y,12,COL[b.side]);
   const lines=[...aegisLines(P),guardText()&&['피해 -'+guardText(),'#a9d4ff'],baseFlanked(b.side)&&(!b.side||vis(b))&&['양면 포위 +'+Math.round(BASE_FLANK*100)+'%','#ff7b6b'],disarmed(b.side)&&['공격 불가','#ffb36b']].filter(Boolean); // 라운드에 따른 피해 감소, 양면 포위, 왕실 보병이 출격한 턴
   lines.forEach(([m,c],i)=>{const y=p.y+(10+18*i)*s;g.font='bold '+12*s+'px system-ui,sans-serif';const w=Math.max(60*s,g.measureText(m).width+10*s);g.fillStyle='#000b';g.fillRect(p.x-w/2,y,w,16*s);text(m,p.x,y+8*s,12,c)})}
  for(const side of[0,1]){const k=S.p[side].lock,b=S.p[1-side].base,on=BUILDINGS.bombard.bomb.lock.on;if(k.on){drawLock(b,!side,1,now);label({x:b.x,y:b.y},4.2,'락온')}else if(!side&&k.t>0)drawLock(b,true,Math.min(.99,k.t/on),now)} // 천둥포
  for(const P of S.p)if(P.genesis>0&&(!P.base.side||vis(P.base))){ring(P.base.x,P.base.y,P.base.r+20,'#fff3b0','#fff3b033');label({x:P.base.x,y:P.base.y-90},.3,'만물 창조 '+secsLeft(P.genesis))}
  for(const f of S.fx){
+  if(f.salvo||f.arrows){drawRockets(f,vis);continue} // 화차: 떨어질 자리는 안개와 관계없이 보임 (netterfx.js)
   if(f.wake||f.miracle||f.trove||f.advent||f.clash||f.turretPulse)continue; // 기적·감시탑 펄스는 따로 그림
   if(!(f.side===0||f.rise||vis(f)||f.tx!==undefined&&vis({x:f.tx,y:f.ty})))continue;
   if(f.rise){drawRise(f);continue}

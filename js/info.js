@@ -7,10 +7,10 @@ const KIND='[data-info],[data-buy],[data-item],[data-tactic],[data-miracle]';
 const infoOf=o=>{const d=o.dataset;return d.info||d.buy||d.item||d.tactic||d.miracle};
 // 기본 수치: [이름, 값]의 목록
 function statsOf(k){
- const u=UNITS[k],b=BUILDINGS[k],s=SPELLS[k],o=u||b,sec=n=>secs(n,2),list=[],add=(n,v)=>{if(v)list.push([n,v])};
+ const u=UNITS[ITEMS[k]?.tower?'hawk':k],b=BUILDINGS[k],s=SPELLS[k],o=u||b,sec=n=>secs(n,2),list=[],add=(n,v)=>{if(v)list.push([n,v])};
  if(BUILDINGS[k]?.outpost)add('가격',OUTPOST.cost+'G');
  else if(MARKET_ITEMS[k])add('가격',marketPrice(0,k,true)+'G');
- else if(COST[k])add('가격',priceOf(0,k)+'G');
+ else if(COST[k])add('가격',priceOf(0,k)+'G');else if(ITEMS[k])add('판매',ITEMS[k].sell+'G');
  if(o){
   const ven=k=='icespire'&&starDone(0);
   add('체력',o.hp+(ven?o.star.hp:0));if(u&&u.blast)add('자폭 피해',o.atk);

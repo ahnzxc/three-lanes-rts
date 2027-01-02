@@ -34,7 +34,7 @@ function studyText(t){
 
 // ---- 공간 왜곡기 ----
 // 겨눌 수 있는 유닛: 같은 길의 보이는 적. 마차, 대형 유닛, 명왕신, 바하무트, 불의 정령, 관측 구체, 불멸이거나 차폐막이 있거나 격리된 유닛, 공간 멀미가 남은 유닛은 제외
-const warpable=(t,u)=>u.side!==t.side&&u.hp>0&&u.lane===t.lane&&!isCart(u)&&!isOrb(u)&&!BIG_SHOVE.includes(u.kind)&&!UNITS[u.kind].star&&!UNITS[u.kind].dart&&!UNITS[u.kind].sacred&&!(u.veil>0)&&!(u.miracle>0)&&!(u.iso>0)&&!(u.dizzy>0)&&!warded(u);
+const warpable=(t,u)=>u.side!==t.side&&u.hp>0&&u.lane===t.lane&&!isCart(u)&&!isOrb(u)&&!BIG_SHOVE.includes(u.kind)&&!UNITS[u.kind].star&&!UNITS[u.kind].dart&&!UNITS[u.kind].hawk&&!lofty(u.kind,u.side)&&!(u.veil>0)&&!(u.miracle>0)&&!(u.iso>0)&&!(u.dizzy>0)&&!warded(u);
 function distortStep(towers,dt){
  for(const u of S.units)u.aimed=false;
  for(const t of towers){const v=BUILDINGS[t.kind].warp;if(!v||!built(t)||t.numb>0||laneTruce(t.lane))continue; // 멈춰 있는 동안에는 시전도 함께 멈춤
@@ -91,7 +91,7 @@ function castAcademy(side,k,at,spot,mix){
   return true}
  if(k=='isolate'){
   const list=isoList(side,at.x,at.y),eye=eyes(side);if(!list.some(o=>o.side===side||seenBy(eye,o)))return false;
-  for(const o of list){o.iso=sp.time;o.isoMix=mix&&o.side!==side?{side,mix}:null; // 격리된 동안에는 걸리지 않으므로 풀릴 때 걺
+  for(const o of list){o.iso=sp.time;o.booked=0;o.isoMix=mix&&o.side!==side?{side,mix}:null; // 격리된 동안에는 걸리지 않으므로 풀릴 때 걺
    o.isoAt={x:o.x,y:o.y};if(BUILDINGS[o.kind]){o.aim=null;o.heat=0}}
   return true}
  if(k=='salamander'){S.hells.push({side,x:at.x,y:at.y,r:sp.r,t:sp.omen,every:sp.every,next:sp.every,dmg:sp.dmg,pyre:true,mix,lane:spot.lane});return true}
@@ -111,7 +111,7 @@ function pyreStep(z,dt){
 // to: 보낼 길. 아랫길에서 열면 포탈이 열리는 순간 정해지고 그 전에는 -1. got: 이미 보낸 유닛의 id. 남은 시간 t가 time보다 길면 아직 전조
 const faultOpen=z=>z.t<=SPELLS.fault.time+1e-6;
 // 같은 길의 적 유닛만. 마차와 수레, 대형 유닛, 명왕신, 바하무트, 불의 정령, 관측 구체, 불멸이거나 차폐막이 있거나 격리된 유닛은 제외. 은신한 유닛은 드러나며 옮겨짐
-const faultable=(z,u)=>u.side!==z.side&&u.hp>0&&u.lane===z.lane&&!z.got.includes(u.id)&&!isCart(u)&&!isOrb(u)&&!BIG_SHOVE.includes(u.kind)&&!UNITS[u.kind].star&&!UNITS[u.kind].dart&&!UNITS[u.kind].sacred&&!(u.miracle>0)&&!(u.iso>0)&&!warded(u);
+const faultable=(z,u)=>u.side!==z.side&&u.hp>0&&u.lane===z.lane&&!z.got.includes(u.id)&&!isCart(u)&&!isOrb(u)&&!BIG_SHOVE.includes(u.kind)&&!UNITS[u.kind].star&&!UNITS[u.kind].dart&&!UNITS[u.kind].hawk&&!lofty(u.kind,u.side)&&!(u.miracle>0)&&!(u.iso>0)&&!warded(u);
 // 자기 본부 쪽의 출발 지점: 배치 범위 안에 차례로 나누어 섬
 function faultSpot(u,l,i){
  const s=UNIT_S[0]+20+i%6*24,q=point(l,u.side?len(l)-s:s),far=32*laneK(l),hold=v=>Math.max(-far,Math.min(far,v)),off={x:hold(u.off?.x||0),y:hold(u.off?.y||0)};
@@ -130,7 +130,7 @@ function faultStep(z){
 // 시간 격리가 걸린 것의 시간만 흐름. 다른 시간은 battle.js의 step이 건너뛰어 모두 멈춤
 function isoStep(dt){
  for(const o of[...S.units,...S.p.flatMap(P=>P.towers)]){
-  if(o.iso>0){if((o.iso-=dt)<=1e-6){o.iso=0;o.isoAt=null;o.isoGuard=SPELLS.isolate.rest;if(o.isoMix)fuseHit(o.isoMix.side,o,o.isoMix.mix);o.isoMix=null}}else if(o.isoGuard>0)o.isoGuard-=dt}
+  if(o.iso>0){if((o.iso-=dt)<=1e-6){o.iso=0;o.booked=0;o.isoAt=null;o.isoGuard=SPELLS.isolate.rest;if(o.isoMix)fuseHit(o.isoMix.side,o,o.isoMix.mix);o.isoMix=null}}else if(o.isoGuard>0)o.isoGuard-=dt}
 }
 // 격리된 유닛은 밀치기, 해일, 끌어당김, 겹침으로도 움직이지 않음
 function isoPin(){for(const u of S.units)if(u.iso>0&&u.isoAt){u.x=u.isoAt.x;u.y=u.isoAt.y;u.sv=0}}

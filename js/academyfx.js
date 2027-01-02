@@ -86,7 +86,7 @@ function drawAcademy(now,vis){
   if(o.cast>0&&BUILDINGS[o.kind].warp){const k=1-o.cast/BUILDINGS[o.kind].warp.cast;rift(o.x,o.y,o.r+34-22*k,t*(1+k*2),.95);fade(.95);glow(up(o.x,o.y,44),16+26*k,'120,240,225',.7);glow(up(o.x,o.y,44),30+14*k,'150,90,255',.45)}
   if(o.kind=='icewall'){const r=SPELLS.iceform.r;fade(.7);ring(o.x,o.y,r,'#bfeaff88','#8fe3ff1c');for(let i=0;i<8;i++){const a=i*2.4,v=(t*.35+i*.29)%1;fade(Math.sin(v*Math.PI)*.8);dot(up(o.x+Math.cos(a+v)*r*(.3+.6*wob(i,1)),o.y+Math.sin(a+v)*r*(.3+.6*wob(i,2)),8+v*20),1.7,'#ffffff')}}
   if(o.numb>0){fade(.6);glow(up(o.x,o.y,20),30,'150,220,255',.5)}}
- for(const o of[...S.units,...S.p.flatMap(P=>P.towers)])if(o.iso>0&&o.lane!==null&&seen(o)){ // 시간이 멈춘 막
+ for(const o of[...S.units,...S.p.flatMap(P=>P.towers)])if(o.iso>0&&!(o.booked>0)&&o.lane!==null&&seen(o)){ // 시간이 멈춘 막
   setFxPx(o);const unit=!!UNITS[o.kind],c=up(o.x,o.y,unit?18:26),r=(unit?24:46)*fxPx;fade(.9);g.fillStyle='#8f74e033';g.strokeStyle='#e4d8ff';g.lineWidth=Math.max(1,1.5*fxPx);g.beginPath();g.arc(c.x,c.y,r,0,7);g.fill();g.stroke();
   g.beginPath();g.moveTo(c.x,c.y);g.lineTo(c.x,c.y-r*.62);g.moveTo(c.x,c.y);g.lineTo(c.x+r*.42,c.y);g.stroke()} // 멈춘 시계바늘
  for(const u of S.units)if(u.hp>0&&seen(u)){const o=studyOf(u);if(!o||o.side&&!vis(o))continue; // 약점이 분석된 적: 작은 돋보기
@@ -96,6 +96,7 @@ function drawAcademy(now,vis){
 // 건물과 차원 단층 위의 글자: 연구실의 진행, 왜곡기의 시전, 빙벽과 시간 격리의 남은 시간
 function labelAcademy(label,vis){
  for(const P of S.p)for(const t of P.towers){if(t.lane===null||t.build||t.side&&!vis(t))continue;const h=2.3*buildingSize(t.kind);
+  if(t.booked>0&&t.iso>0)continue; // 봉인의 책갈피 (walkobsfx.js)
   if(t.iso>0)label(t,h,'시간 격리'+(isGuest()?'':' '+secsLeft(t.iso)));
   else if(BUILDINGS[t.kind].study)label(t,h,studyText(t));
   else if(t.cast>0&&BUILDINGS[t.kind].warp)label(t,h,'왜곡 '+secsTenth(t.cast));

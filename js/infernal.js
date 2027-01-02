@@ -62,7 +62,7 @@ function infernalStep(towers,dt){
  horrorStep(towers,dt);
 }
 // ---- 저주 : 부정한 흉물 ----
-const canDefile=u=>{const s=UNITS[u.kind];return!u.phantom&&!u.turned&&!u.chest&&!u.bond&&!(u.hush>0)&&!(u.defile>0)&&!s.sacred&&!s.cargo&&!s.cart&&!s.tribute&&!s.star&&!s.dart&&!s.span&&s.hp>0};
+const canDefile=u=>{const s=UNITS[u.kind];return!u.phantom&&!u.turned&&!u.chest&&!u.bond&&!(u.hush>0)&&!(u.defile>0)&&!lofty(u.kind,u.side)&&!s.cargo&&!s.cart&&!s.tribute&&!s.star&&!s.dart&&!s.hawk&&!s.span&&s.hp>0};
 function defileUnit(u,dt){
  const stop=why=>{u.defile=0;tell(u.side,`저주받은 ${josa(nameOf(u.kind,u.side),'이','가')} ${why} 부정한 흉물이 되지 못했습니다.`);S.fx.push({side:u.side,x:u.x,y:u.y,text:'저주 실패',col:'#c3ccd8',life:1})};
  if(u.hp<=0){stop('쓰러져');return}if(u.hush>0){stop('침묵에 걸려');return}if(u.iso>0)return;
@@ -93,7 +93,7 @@ const liveHorrors=()=>S.horrors.filter(h=>h.hp>0);
 const strays=()=>[...beasts(),...liveHorrors()];
 // 유닛이 맞서 싸울 가까운 흉물. 더 가까운 적이 있으면 적이 먼저 (battle.js의 step)
 function horrorFor(u,far){
- if(!S.horrors.length||u.phantom||u.fetch||UNITS[u.kind].volley)return null;
+ if(!S.horrors.length||u.phantom||u.fetch||UNITS[u.kind].volley||UNITS[u.kind].razer)return null;
  const near=Math.max(AGGRO,Math.min(far,GAP_MAX));let tg=null,best=near;for(const h of S.horrors){if(h.hp<=0)continue;const d=gapTo(u,h);if(d<best){best=d;tg=h}}return tg;
 }
 // 공격 건물과 본부가 흉물을 쏨: 사거리 안에 더 가까운 적이 없을 때만. 수호상과 박격포대, 천둥포는 제외. 쏠 흉물이 있으면 true
@@ -101,7 +101,7 @@ function shootHorror(b,st,range,dt){
  if(!S.horrors.length||st.wake||!st.atk||b.hp<=0||b.base&&disarmed(b.side))return false;
  let h=null,best=range;for(const o of S.horrors)if(o.hp>0&&(b.base||o.lane===b.lane)&&dist(b,o)<best){best=dist(b,o);h=o}if(!h)return false;
  if(S.units.some(u=>u.side!==b.side&&u.hp>0&&!(u.veil>0)&&!(u.iso>0)&&(b.base||u.lane===b.lane)&&gunHits(b,u)&&dist(b,u)<best))return false;
- b.cd-=dt;if(b.cd<=0){b.cd=st.cd;shot(b,h,st.atk,false,st.laser||st.pool?'fire':st.nova?'ice':'')}return true;
+ b.cd-=dt;if(b.cd<=0){b.cd=st.cd;if(!b.base)hawkCall(b,h);shot(b,h,st.atk,false,st.laser||st.pool?'fire':st.nova?'ice':'')}return true;
 }
 // ---- 저주 : 융합 ----
 const fuseList=(side,x,y)=>gravesIn(x,y,SPELLS.fuse.r).filter(q=>q.side===side).sort((a,b)=>dist(a,{x,y})-dist(b,{x,y})).slice(0,SPELLS.fuse.cap);
@@ -125,7 +125,7 @@ function boneChips(u,tg,foes){
 function prowlFor(u,towers){
  const r=UNITS[u.kind].prowl;if(!r||u.phantom||u.stand||u.whirl>0)return null;
  const tg=towers.filter(t=>t.side!==u.side&&t.lane===u.lane&&t.hp>0&&!(t.iso>0)&&!t.dir&&gapTo(u,t)<=r+reachMore(t)).sort((a,b)=>gapTo(u,a)-gapTo(u,b))[0];if(!tg)return null;
- const dir=u.side?-1:1;return towers.filter(w=>w.dir&&w.hp>0&&!w.build&&w.side!==u.side&&w.lane===u.lane&&along(w,u)*dir<0&&along(w,tg)*dir>0).sort((a,b)=>gapTo(u,a)-gapTo(u,b))[0]||tg;
+ const dir=u.side?-1:1;return towers.filter(w=>w.dir&&!fliesOver(u,w)&&w.hp>0&&!w.build&&w.side!==u.side&&w.lane===u.lane&&along(w,u)*dir<0&&along(w,tg)*dir>0).sort((a,b)=>gapTo(u,a)-gapTo(u,b))[0]||tg;
 }
 // 마왕의 '멸망의 참격': 겨눈 쪽으로 길게 땅을 가름. 구조물은 더 크게 맞고 한동안 멈춤. 공중 유닛과 본부는 맞지 않음
 function hellcleave(u,s,foes,towers){

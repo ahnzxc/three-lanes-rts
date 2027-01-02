@@ -27,6 +27,7 @@ function turretStep(dt){
  T.cd=OUTPOST.cd;T.aim={x:foes[0].x,y:foes[0].y};
  for(const u of foes){
   const dmg=cfg.flat+u.max*cfg.pct;
+  if(riftTake(u,T.owner,{x:OUTPOST.x,y:OUTPOST.y},{n:dmg,k:'relic'}))continue; // 뫼비우스 궤도기구
   const lag=Math.min(SHOTS.relic.slow,.1+dist(OUTPOST,u)/1600);
   scorch(u,dmg,false,'',{k:'relic',from:OUTPOST,side:T.owner,lag},{tx:OUTPOST.x,ty:OUTPOST.y,src:'turret',tier:Math.min(3,Math.max(1,S.round))});
   if(u.hp>0&&!(u.miracle>0)){u.tSlow=OUTPOST.slowTime;u.tSlowRate=cfg.slow}
@@ -95,7 +96,7 @@ function buyMarket(side,idx){
    u.energy=Math.min(ENERGY.max,(u.energy||0)+item.energy);n++;
    S.fx.push({side,x:u.x,y:u.y,r:u.r+14,life:.45,line:'#5fd4ff',fill:'#5fd4ff33'});
   }
-  tell(side,`작은 활력 종! 전장의 아군 스킬 유닛 ${n}명의 에너지가 +${item.energy} 충전되었습니다.`);
+  tell(side,`작은 활력 종! 전장의 아군 스킬 유닛 ${n}기의 에너지가 +${item.energy} 충전되었습니다.`);
  }else if(k=='m_scaffold'){
   const hit=applyBrace(side);
   tell(side,hit?`긴급 비계 보강! 건설 중인 구조물의 진행도가 +${Math.round(item.boost*100)}% 오르고 ${secs(item.brace)}간 공격받아도 멈추지 않습니다.`:`긴급 비계 보강 예약! 다음에 짓는 구조물 1채에 진행도 +${Math.round(item.boost*100)}%와 ${secs(item.brace)} 보강이 자동 적용됩니다.`);

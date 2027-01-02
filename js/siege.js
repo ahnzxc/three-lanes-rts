@@ -93,7 +93,7 @@ function bombStep(towers,dt){
   b.charge=Math.min(ENERGY.max,(b.charge||0)+dt*towerRate(b)*(ENERGY.max/g.every)*leadEnergyMul(b));
   if(b.charge<ENERGY.max-1e-6)continue;
   const tg=pickBombTarget(b.side,g);if(!tg){b.aim=null;continue}
-  b.charge=0;b.aim={x:tg.x,y:tg.y,hp:1};
+  b.charge=0;b.aim={x:tg.x,y:tg.y,hp:1};hawkCall(b,b.aim);
   S.shells.push({b,side:b.side,id:tg.id,spied:tg.spied,base:!!tg.base,x:tg.x,y:tg.y,r:g.splash,dmg:g.dmg,t:g.fall});
   // 쏜 자리와 떨어질 자리의 이펙트를 나눔: 상대는 맞을 지점만 보이고, 천둥포가 어디 있는지는 시야 안일 때만 알 수 있음
   S.fx.push({id:newId(),muzzle:.9,side:b.side,x:b.x,y:b.y,life:.9,a:Math.atan2(tg.y-b.y,tg.x-b.x)},{id:newId(),drop:g.fall,r:g.splash,side:b.side,x:tg.x,y:tg.y,life:g.fall});
@@ -113,10 +113,11 @@ function mortarStep(towers,dt){
   b.cd=Math.max(0,(b.cd||0)-dt*towerRate(b));
   if(blind||b.cd>1e-6||laneTruce(b.lane))continue;
   const list=mortarHits(b);if(!list.length){b.aim=null;continue}
+  const[lo,hi]=m.fall,fall=(lo+Math.random()*(hi-lo))/(b.lane===1?1:SIDE_SPEED); // 걸어서 지나가는 적도 가끔 맞게 떨어지는 시간이 조금씩 다름. 옆길은 유닛이 빠른 만큼 빨리 떨어짐
   const best=list.map(u=>[list.filter(o=>dist(o,u)<=m.r).length,-dist(b,u),u]).sort((a,c)=>c[0]-a[0]||c[1]-a[1])[0][2];
-  b.cd=m.every;b.aim={x:best.x,y:best.y,hp:1};
-  S.shells.push({mortar:b,side:b.side,x:best.x,y:best.y,r:m.r,dmg:m.dmg,t:m.fall});
-  S.fx.push({id:newId(),muzzle:.9,side:b.side,x:b.x,y:b.y,life:.9,a:Math.atan2(best.y-b.y,best.x-b.x)},{id:newId(),drop:m.fall,r:m.r,side:b.side,x:best.x,y:best.y,life:m.fall});
+  b.cd=m.every;b.aim={x:best.x,y:best.y,hp:1};hawkCall(b,best);
+  S.shells.push({mortar:b,side:b.side,x:best.x,y:best.y,r:m.r,dmg:m.dmg,t:fall});
+  S.fx.push({id:newId(),muzzle:.9,side:b.side,x:b.x,y:b.y,life:.9,a:Math.atan2(best.y-b.y,best.x-b.x)},{id:newId(),drop:fall,r:m.r,side:b.side,x:best.x,y:best.y,life:fall});
  }
 }
 function cloudStep(towers,dt){
@@ -133,7 +134,7 @@ function cloudStep(towers,dt){
   });
   if(!counts[0]&&!counts[1]){b.aim=null;continue}
   const pick=counts[0]>counts[1]?0:counts[1]>counts[0]?1:(b.lastPost===0?1:0);
-  b.lastPost=pick;b.charge=0;const q=POSTS[pick],s0=project(q.lane,q),{dir}=onLane(q.lane,q);b.aim={x:q.x,y:q.y,hp:1};
+  b.lastPost=pick;b.charge=0;const q=POSTS[pick],s0=project(q.lane,q),{dir}=onLane(q.lane,q);b.aim={x:q.x,y:q.y,hp:1};hawkCall(b,b.aim);
   const offs=[-75,-45,-15,15,45,75].sort(()=>Math.random()-.5),hit=new Set();
   const smokeLife=c.fall+c.gap*(c.n-1)+1;
   S.smokes.push({side:b.side,x:q.x,y:q.y,r:c.zone,life:smokeLife,full:smokeLife});
@@ -148,6 +149,9 @@ function cloudStep(towers,dt){
 }
 function shellStep(dt){
  for(const s of S.shells){s.t-=dt;if(s.t>1e-6)continue;
+  if(riftShell(s))continue; // 뫼비우스 궤도기구 (mobius.js)
+  if(s.rocket){rocketLand(s);continue} // 화차의 불화살 (netter.js)
+  if(s.star){starLand(s);continue} // 천구 거상의 운석 (walkobs.js)
   if(s.mortar||s.cloud){
    const src=s.mortar||s.cloud,foe=S.p[1-s.side],r=s.r||60;
    S.fx.push({boom:true,x:s.x,y:s.y,r,side:s.side,flare:1,soot:1,life:.9,full:.9},{id:newId(),clash:'blast',res:'hit',w:1.2,a:0,to:0,side:s.side,x:s.x,y:s.y,life:.3,full:.3});

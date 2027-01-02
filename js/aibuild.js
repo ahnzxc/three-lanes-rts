@@ -184,6 +184,7 @@ function aiPlanBuy(b,lane){
  for(let i=0,miss=0;i<80&&miss<b.loop.length;i++){
   let k=b.loop[M.step%b.loop.length];
   if(e.air>.2&&UNITS[k].range<50&&!UNITS[k].antiAir&&M.step%2)k=AI_FAR[P.nation];
+  if(!UNITS[k]?.golem&&P.nation=='academy'&&aiGolems(lane)>=AI_GOLEMS&&priceOf(1,STUDENT)<=P.gold&&aiHolds(STUDENT)&&Math.random()<.5)k=STUDENT; // 앞에 설 골렘이 있으면 가끔 시간을 달리는 학생
   M.step++;if(aiSend(k,lane))miss=0;else miss++}
 }
 function aiRally(){
@@ -197,7 +198,7 @@ function aiRally(){
  for(const k of b.spells||[])if(!P.spells[k].length)buy(1,k);
  for(const k in b.guard||{})for(let n=P.towers.filter(t=>t.kind===k&&t.lane===1).length;n<(S.advAi||!AI_NEW_K.has(id)||k!='tower'?b.guard[k]:Math.max(1,b.guard[k]-1));n++)aiSet(k,1,[330,300,270,240,210]);
  for(const u of P.roster)if(u.lane!==M.lane)aiShift(u,M.lane);
- aiQuest();aiPlanBuy(b,M.lane);aiQuest();aiGear();return true;
+ aiSkyBuy();aiCamp(500);aiQuest();aiPlanBuy(b,M.lane);aiQuest();aiGear();return true;
 }
 function aiShift(u,lane){if(lane===1){musterMid(1,u);if(u.lane!==1)aiPlace(u,1)}else aiPlace(u,lane)}
 // 다른 길로 오는 적을 막을 만큼만 옮기고, 필요 없어지면 다시 모음. cover: 본 적의 가치에 곱함, most: 옮기는 병력의 최대 비율, back: 가운데에서 본 적의 가치가 이만큼이면 가운데로 돌아옴

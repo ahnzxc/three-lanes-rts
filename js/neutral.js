@@ -51,7 +51,7 @@ function postStep(){
  if(typeof tutorOff=='function'&&tutorOff('post'))return;
  POSTS.forEach((q,i)=>{
   const mid=project(q.lane,q);
-  for(const u of S.units){if(u.lane!==q.lane||u.hp<=0||u.phantom)continue;
+  for(const u of S.units){if(u.lane!==q.lane||u.hp<=0||u.phantom||isHawk(u))continue;
    const d=(project(u.lane,u)-mid)*(u.side?-1:1);
    if(u.homeGuard&&d>=0){u.homeGuard=false;note(u,'수비 버프 종료','#cbd5e1')}
    if(u.past===undefined)u.past=d>=0;

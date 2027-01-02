@@ -102,6 +102,9 @@ const WIDE_SOUNDS={
  miracle({tone,noise}){tone({f:98,to:36,dur:1.3,vol:.6});noise({f:180,to:3200,dur:1,vol:.2,rise:.7});[131,196,262,330,392,523].forEach((f,i)=>{tone({f,type:'sawtooth',at:.12+i*.05,dur:2.9,vol:.085,rise:.7,cut:1300,wobble:[5,2.5]});tone({f:f*2,type:'triangle',at:.3+i*.05,dur:2.4,vol:.04,rise:.8})});[1047,1319,1568,2093,2637].forEach((f,i)=>{tone({f,at:.55+i*.13,dur:1.6,vol:.075});tone({f:f*2.01,at:.55+i*.13,dur:.6,vol:.02})})},
  // 낮게 두 번 울리는 종
  omen({tone}){for(const at of[0,.7])[165,196,392,466].forEach((f,i)=>tone({f,at,dur:1.7-i*.25,vol:.2-i*.04}))},
+ // 전설 유닛의 등장: 낮은 북 뒤에 이어지는 나팔. 적의 것은 어둡게 내려감
+ legend({tone,noise}){tone({f:82,to:55,dur:.6,vol:.35});noise({f:240,to:90,dur:.3,vol:.14});[[262,.1,.25],[392,.3,.25],[523,.5,.9]].forEach(([f,at,dur])=>tone({f,type:'sawtooth',at,dur,vol:.1,rise:.04,cut:1500}))},
+ legendFoe({tone,noise}){tone({f:73,to:41,dur:.9,vol:.45});noise({f:200,to:70,dur:.4,vol:.18});[[311,.1,.25],[262,.3,.25],[185,.5,.9]].forEach(([f,at,dur])=>tone({f,type:'sawtooth',at,dur,vol:.1,rise:.04,cut:1100}))},
  // 상대가 주문을 썼을 때: 짧게 내려오는 두 음
  cast({tone}){[[740,0],[523,.13]].forEach(([f,at])=>{tone({f,type:'triangle',at,dur:.35,vol:.16});tone({f:f*2,at,dur:.2,vol:.05})})}
 };
